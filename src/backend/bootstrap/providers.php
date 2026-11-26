@@ -2,6 +2,7 @@
 
 use App\Plugins\AfricasTalking\Providers\AfricasTalkingServiceProvider;
 use App\Plugins\AirtelPaymentProvider\Providers\AirtelPaymentProviderServiceProvider;
+use App\Plugins\AirtelSmsGateway\Providers\AirtelSmsGatewayServiceProvider;
 use App\Plugins\AngazaSHS\Providers\AngazaSHSServiceProvider;
 use App\Plugins\BulkRegistration\Providers\BulkRegistrationServiceProvider;
 use App\Plugins\BuyiMeter\Providers\BuyiMeterServiceProvider;
@@ -84,4 +85,5 @@ return [
     AirtelPaymentProviderServiceProvider::class,
     BuyiMeterServiceProvider::class,
     EgoSmsGatewayServiceProvider::class,
+    AirtelSmsGatewayServiceProvider::class,
 ];

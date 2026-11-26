@@ -6,6 +6,8 @@ use App\Exceptions\NoActiveSmsProviderException;
 use App\Models\Sms;
 use App\Plugins\AfricasTalking\AfricasTalkingGateway;
 use App\Plugins\AfricasTalking\Providers\AfricasTalkingServiceProvider;
+use App\Plugins\AirtelSmsGateway\AirtelSmsGateway;
+use App\Plugins\AirtelSmsGateway\Providers\AirtelSmsGatewayServiceProvider;
 use App\Plugins\EgoSmsGateway\EgoSmsGateway;
 use App\Plugins\EgoSmsGateway\Providers\EgoSmsGatewayServiceProvider;
 use App\Plugins\TextbeeSmsGateway\Providers\TextbeeSmsGatewayServiceProvider;
@@ -19,6 +21,7 @@ use Illuminate\Support\Facades\Log;
 class SmsGatewayResolverService {
     private const array SMS_GATEWAY_PLUGINS = [
         AfricasTalkingServiceProvider::SLUG,
+        AirtelSmsGatewayServiceProvider::SLUG,
         EgoSmsGatewayServiceProvider::SLUG,
         TextbeeSmsGatewayServiceProvider::SLUG,
         ViberMessagingServiceProvider::SLUG,
@@ -74,7 +77,7 @@ class SmsGatewayResolverService {
         if ($gateway === null) {
             Log::warning('No active SMS provider configured', ['receiver' => $receiver]);
 
-            throw new NoActiveSmsProviderException('No active SMS provider is configured. Please configure an SMS gateway in Main Settings or enable a plugin (AfricasTalking, TextBee, EgoSMS, or Viber Messaging).');
+            throw new NoActiveSmsProviderException('No active SMS provider is configured. Please configure an SMS gateway in Main Settings or enable a plugin (AfricasTalking, TextBee, EgoSMS, Airtel SMS, or Viber Messaging).');
         }
 
         return [$gateway, $viberId];
@@ -95,7 +98,7 @@ class SmsGatewayResolverService {
      *
      * @param array{body?: string, receiver?: string, viberId?: string|null} $params
      *
-     * @return array{gateway: ViberGateway|AfricasTalkingGateway|TextbeeSmsGateway|EgoSmsGateway, args: array<int, mixed>}
+     * @return array{gateway: ViberGateway|AfricasTalkingGateway|TextbeeSmsGateway|EgoSmsGateway|AirtelSmsGateway, args: array<int, mixed>}
      */
     public function resolveGatewayAndArgs(string $gateway, Sms $sms, array $params = []): array {
         $body = $params['body'] ?? $sms->body;
@@ -117,6 +120,10 @@ class SmsGatewayResolverService {
             ],
             EgoSmsGatewayServiceProvider::SLUG => [
                 'gateway' => resolve(EgoSmsGateway::class),
+                'args' => [$body, $receiver, $sms],
+            ],
+            AirtelSmsGatewayServiceProvider::SLUG => [
+                'gateway' => resolve(AirtelSmsGateway::class),
                 'args' => [$body, $receiver, $sms],
             ],
             default => throw new \InvalidArgumentException("Unsupported SMS gateway: {$gateway}"),
