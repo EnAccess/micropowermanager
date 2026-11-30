@@ -33,7 +33,7 @@ jobs:
         with:
           php-version: 8.5
           extensions: mbstring, dom, fileinfo, mysql
-          coverage: xdebug
+          coverage: none
 
       - name: Install Composer Dependencies
         run: |
@@ -104,7 +104,7 @@ jobs:
         with:
           php-version: 8.5
           extensions: mbstring, dom, fileinfo, mysql
-          coverage: xdebug
+          coverage: none
 
       - name: Install Composer Dependencies
         working-directory: ./src/backend
