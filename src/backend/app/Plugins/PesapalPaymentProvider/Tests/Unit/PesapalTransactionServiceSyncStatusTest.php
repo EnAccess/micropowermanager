@@ -9,12 +9,9 @@ use App\Plugins\PesapalPaymentProvider\Models\PesapalTransaction;
 use App\Plugins\PesapalPaymentProvider\Modules\Api\PesapalApiService;
 use App\Plugins\PesapalPaymentProvider\Services\PesapalTransactionService;
 use Illuminate\Support\Facades\Bus;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class PesapalTransactionServiceSyncStatusTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     /**
      * @param array<string, mixed> $statusResponse
      */

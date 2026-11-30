@@ -16,13 +16,10 @@ use App\Models\Tariff;
 use App\Models\Token;
 use App\Models\Transaction\Transaction;
 use App\Plugins\MesombPaymentProvider\Services\MesomTransactionService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class PaymentProcessTests extends TestCase {
-    use RefreshDatabase;
-
     public function testProcessPaymentStartsEnergyTransactionProcessor(): void {
         Queue::fake();
         $this->initializeData();

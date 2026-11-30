@@ -14,11 +14,9 @@ use App\Models\User;
 use App\Plugins\SwiftaPaymentProvider\Models\SwiftaTransaction;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\Concerns\InteractsWithAuthentication;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ValidationTests extends TestCase {
-    use RefreshDatabase;
     use InteractsWithAuthentication;
 
     public function testOnlyAuthenticatedSwiftaUserSendsTransaction(): void {

@@ -41,7 +41,6 @@ use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\WithFaker;
 
 trait CreateEnvironments {
-    use RefreshMultipleDatabases;
     use WithFaker;
     private const string FAKE_VENDING_PLUGIN = 'test_vending_plugin';
     private const string FAKE_MANUFACTURER_PLUGIN = 'test_manufacturer_plugin';

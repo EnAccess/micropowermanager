@@ -6,12 +6,9 @@ namespace App\Plugins\CalinMeter\Tests\Unit;
 
 use App\Plugins\CalinMeter\Models\CalinCredential;
 use App\Plugins\CalinMeter\Services\CalinCredentialService;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class CalinCredentialServiceTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     public function testUpdateCredentialsCreatesTheRowWhenItIsMissing(): void {
         CalinCredential::query()->delete();
 

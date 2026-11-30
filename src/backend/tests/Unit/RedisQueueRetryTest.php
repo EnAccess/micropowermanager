@@ -5,8 +5,11 @@ namespace Tests\Unit;
 use App\Queue\RedisQueue;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
 use Illuminate\Redis\Connections\Connection;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
+use Laravel\Horizon\Events\JobPending;
+use Laravel\Horizon\Events\JobPushed;
 use Predis\Connection\ConnectionException;
 use Predis\Connection\NodeConnectionInterface;
 use Predis\Connection\Parameters;
@@ -25,6 +28,8 @@ class RedisQueueRetryTest extends TestCase {
         $this->redisFactory->shouldReceive('connection')->andReturn($this->redisConnection);
 
         Sleep::fake();
+        // Horizon's job listeners record pushed jobs in the real Redis, bypassing the mocked connection.
+        Event::fake([JobPending::class, JobPushed::class]);
     }
 
     public function testPushSucceedsOnFirstAttempt(): void {
