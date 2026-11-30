@@ -41,7 +41,7 @@ trait RefreshMultipleDatabases {
     /**
      * Overrides RefreshDatabase::refreshTestDatabase(), which would only migrate the default connection.
      */
-    protected function refreshTestDatabase() {
+    protected function refreshTestDatabase(): void {
         if (!RefreshDatabaseState::$migrated) {
             Artisan::call(
                 'migrate:fresh',
