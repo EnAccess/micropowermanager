@@ -26,6 +26,7 @@ abstract class AbstractPaymentAggregatorTransactionService {
     use HasCrudOperations;
 
     private const int MINIMUM_TRANSACTION_AMOUNT = 0;
+    private const string UNKNOWN_SENDER = '-';
     protected string $payerPhoneNumber;
     public protected(set) string $meterSerialNumber;
     public protected(set) float $minimumPurchaseAmount;
@@ -269,7 +270,8 @@ abstract class AbstractPaymentAggregatorTransactionService {
                     }
                 )->where('is_primary', 1)->firstOrFail();
 
-            return $address->phone;
+            // A customer does not need a phone number on record to pay.
+            return (string) ($address->phone ?? self::UNKNOWN_SENDER);
         } catch (ModelNotFoundException $exception) {
             throw new \Exception('No phone number record found by customer.', $exception->getCode(), $exception);
         }
