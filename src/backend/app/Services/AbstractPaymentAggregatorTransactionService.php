@@ -66,7 +66,8 @@ abstract class AbstractPaymentAggregatorTransactionService {
         $this->customerId = $customerId;
         $this->amount = $amount;
 
-        $this->payerPhoneNumber = $this->getTransactionSender($meterSerialNumber);
+        // A customer does not need a phone number on record to pay.
+        $this->payerPhoneNumber = $this->getTransactionSender($meterSerialNumber) ?? self::UNKNOWN_SENDER;
     }
 
     /**
@@ -251,7 +252,7 @@ abstract class AbstractPaymentAggregatorTransactionService {
         }
     }
 
-    private function getTransactionSender(string $meterSerialNumber): string {
+    private function getTransactionSender(string $meterSerialNumber): ?string {
         $meter = $this->meter->newQuery()
             ->where(
                 'serial_number',
@@ -270,8 +271,9 @@ abstract class AbstractPaymentAggregatorTransactionService {
                     }
                 )->where('is_primary', 1)->firstOrFail();
 
-            // A customer does not need a phone number on record to pay.
-            return (string) ($address->phone ?? self::UNKNOWN_SENDER);
+            $phone = $address->phone;
+
+            return $phone === null ? null : (string) $phone;
         } catch (ModelNotFoundException $exception) {
             throw new \Exception('No phone number record found by customer.', $exception->getCode(), $exception);
         }
