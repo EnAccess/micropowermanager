@@ -271,9 +271,7 @@ abstract class AbstractPaymentAggregatorTransactionService {
                     }
                 )->where('is_primary', 1)->firstOrFail();
 
-            $phone = $address->phone;
-
-            return $phone === null ? null : (string) $phone;
+            return $address->phone;
         } catch (ModelNotFoundException $exception) {
             throw new \Exception('No phone number record found by customer.', $exception->getCode(), $exception);
         }
