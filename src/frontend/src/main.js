@@ -19,6 +19,7 @@ import {
 } from "@/Helpers/PermissionGuard.js"
 import AgentTransactionDetail from "@/modules/Agent/AgentTransactionDetail.vue"
 import Settings from "@/modules/Settings/Configuration/MainSettings.vue"
+import AirtelTransactionDetail from "@/modules/Transactions/AirtelTransactionDetail.vue"
 import FlutterwaveTransactionDetail from "@/modules/Transactions/FlutterwaveTransactionDetail.vue"
 import MesombTransactionDetail from "@/modules/Transactions/MesombTransactionDetail.vue"
 import PaystackTransactionDetail from "@/modules/Transactions/PaystackTransactionDetail.vue"
@@ -31,6 +32,7 @@ import VodacomMzTransactionDetail from "@/modules/Transactions/VodacomMzTransact
 import WaveComTransactionDetail from "@/modules/Transactions/WaveComTransactionDetail.vue"
 import WaveMoneyTransactionDetail from "@/modules/Transactions/WaveMoneyTransactionDetail.vue"
 import AfricasTalking from "@/plugins/africas-talking/modules/Overview/Credential.vue"
+import AirtelPaymentProvider from "@/plugins/airtel-payment-provider/modules/Overview/Credential.vue"
 import Angaza from "@/plugins/angaza-shs/modules/Overview/Credential.vue"
 import Calin from "@/plugins/calin-meter/modules/Overview/Credential.vue"
 import CalinSmart from "@/plugins/calin-smart-meter/modules/Overview/Credential.vue"
@@ -63,6 +65,7 @@ Vue.component("Snackbar", Snackbar)
 Vue.component("WaveComTransaction", WaveComTransaction)
 Vue.component("WaveComTransactionDetail", WaveComTransactionDetail)
 Vue.component("SwiftaTransactionDetail", SwiftaTransactionDetail)
+Vue.component("AirtelTransactionDetail", AirtelTransactionDetail)
 Vue.component("ThirdPartyTransactionDetail", ThirdPartyTransactionDetail)
 Vue.component("VodacomMzTransactionDetail", VodacomMzTransactionDetail)
 Vue.component("WaveMoneyTransactionDetail", WaveMoneyTransactionDetail)
@@ -75,32 +78,33 @@ Vue.component("AgentTransactionDetail", AgentTransactionDetail)
 Vue.component("SmsTransactionDetail", SmsTransactionDetail)
 
 // Registration tail components. The registration tail keys each step on the
-// plugin's name (MpmPlugin.name), so these must be registered under that exact
-// name. A plugin without a registration step simply has no entry here.
+// plugin's slug (MpmPlugin value), so these must be registered under that exact
+// slug. A plugin without a registration step simply has no entry here.
 Vue.component("Settings", Settings)
-Vue.component("SparkMeter", Spark)
-Vue.component("SteamaMeter", Steamaco)
-Vue.component("CalinMeter", Calin)
-Vue.component("CalinSmartMeter", CalinSmart)
-Vue.component("KelinMeter", Kelin)
-Vue.component("StronMeter", Stron)
-Vue.component("ViberMessaging", Viber)
-Vue.component("WaveMoneyPayment", WaveMoney)
-Vue.component("MicroStarMeter", MicroStar)
-Vue.component("SunKingSHS", SunKing)
-Vue.component("GomeLongMeter", GomeLong)
-Vue.component("AngazaSHS", Angaza)
-Vue.component("DalyBms", DalyBms)
-Vue.component("PaystackPaymentProvider", PaystackPaymentProvider)
-Vue.component("PesapalPaymentProvider", PesapalPaymentProvider)
-Vue.component("AfricasTalking", AfricasTalking)
-Vue.component("ChintMeter", ChintMeter)
-Vue.component("Prospect", Prospect)
-Vue.component("TextbeeSmsGateway", TextbeeSmsGateway)
-Vue.component("SparkShs", SparkShs)
-Vue.component("SmsTransactionParser", SmsTransactionParserSetup)
-Vue.component("VodacomMzPaymentProvider", VodacomMzPaymentProvider)
-Vue.component("FlutterwavePaymentProvider", FlutterwavePaymentProvider)
+Vue.component("spark_meter", Spark)
+Vue.component("steama_meter", Steamaco)
+Vue.component("calin_meter", Calin)
+Vue.component("calin_smart_meter", CalinSmart)
+Vue.component("kelin_meter", Kelin)
+Vue.component("stron_meter", Stron)
+Vue.component("viber_messaging", Viber)
+Vue.component("wave_money_payment_provider", WaveMoney)
+Vue.component("micro_star_meter", MicroStar)
+Vue.component("sun_king_shs", SunKing)
+Vue.component("gome_long_meter", GomeLong)
+Vue.component("angaza_shs", Angaza)
+Vue.component("daly_bms", DalyBms)
+Vue.component("paystack_payment_provider", PaystackPaymentProvider)
+Vue.component("pesapal_payment_provider", PesapalPaymentProvider)
+Vue.component("africas_talking", AfricasTalking)
+Vue.component("chint_meter", ChintMeter)
+Vue.component("prospect", Prospect)
+Vue.component("textbee_sms_gateway", TextbeeSmsGateway)
+Vue.component("spark_shs", SparkShs)
+Vue.component("sms_transaction_parser", SmsTransactionParserSetup)
+Vue.component("vodacom_mz_payment_provider", VodacomMzPaymentProvider)
+Vue.component("flutterwave_payment_provider", FlutterwavePaymentProvider)
+Vue.component("airtel_payment_provider", AirtelPaymentProvider)
 // NEW PLUGIN PLACEHOLDER (DO NOT REMOVE THIS LINE)
 
 const toArray = (value) => {
