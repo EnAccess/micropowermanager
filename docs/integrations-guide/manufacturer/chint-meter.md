@@ -1,5 +1,4 @@
 ---
-order: 31
 mpm_plugin_status: ✅ Ready
 mpm_plugin_doc: ✅ Ready
 mpm_plugin_comment: Vends STS tokens for keypad meters through the Chint prepaid web service
