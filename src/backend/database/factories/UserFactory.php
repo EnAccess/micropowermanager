@@ -33,7 +33,7 @@ class UserFactory extends Factory {
             'name' => $this->faker->name,
             'company_id' => DemoCompany::DEMO_COMPANY_ID,
             'email' => $this->faker->unique()->safeEmail,
-            'password' => Hash::make($this->faker->password()),
+            'password' => $this->faker->password(),
             'remember_token' => str_random(10),
         ];
     }
