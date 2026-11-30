@@ -31,9 +31,23 @@
           >
             {{ city.name }}
           </md-menu-item>
-          <md-menu-item v-if="!options.length && !loading" disabled>
-            {{ $tc("phrases.noRecords") }}
-          </md-menu-item>
+          <template v-if="!options.length && !loading">
+            <md-menu-item v-if="searchTerm" disabled>
+              {{ $tc("phrases.noRecords") }}
+            </md-menu-item>
+            <md-menu-item
+              v-else
+              class="register-village-item"
+              @mousedown.native.prevent
+              @click="$router.push({ name: 'villages' })"
+            >
+              <md-icon>location_on</md-icon>
+              <span class="md-list-item-text register-village">
+                {{ $tc("phrases.noVillagesYet") }}
+              </span>
+              <md-icon>open_in_new</md-icon>
+            </md-menu-item>
+          </template>
           <md-menu-item
             v-if="page < lastPage"
             :disabled="appending"
@@ -215,5 +229,9 @@ export default {
 
 .load-more {
   font-weight: 500;
+}
+
+.register-village {
+  white-space: normal;
 }
 </style>
