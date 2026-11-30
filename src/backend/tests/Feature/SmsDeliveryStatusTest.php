@@ -14,12 +14,9 @@ use App\Sms\SmsTypes;
 use Database\Factories\UserFactory;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class SmsDeliveryStatusTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private const string RECEIVER = '+255712345678';
     private const string MESSAGE = 'Your token is 1234';
 

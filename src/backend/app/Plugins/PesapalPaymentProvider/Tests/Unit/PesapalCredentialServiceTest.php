@@ -10,12 +10,9 @@ use App\Plugins\PesapalPaymentProvider\Modules\Api\PesapalApiService;
 use App\Plugins\PesapalPaymentProvider\Services\PesapalCredentialService;
 use App\Plugins\PesapalPaymentProvider\Services\PesapalTokenService;
 use Illuminate\Http\Request;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class PesapalCredentialServiceTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     public function testSavingCredentialsRegistersTenantIpnAndEncryptsSecrets(): void {
         config()->set('app.url', 'https://backend.example.test');
 

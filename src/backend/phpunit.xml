@@ -39,6 +39,8 @@
   <php>
     <ini name="memory_limit" value="1024M"/>
     <env name="APP_ENV" value="testing" force="true"/>
+    <env name="BCRYPT_ROUNDS" value="4"/>
+    <env name="CACHE_DRIVER" value="array"/>
   </php>
   <source>
     <include>

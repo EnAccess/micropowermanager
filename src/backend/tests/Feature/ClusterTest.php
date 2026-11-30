@@ -10,11 +10,9 @@ use Database\Factories\UserFactory;
 use GeoJson\Feature\Feature;
 use GeoJson\Geometry\Polygon;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class ClusterTest extends TestCase {
-    use RefreshMultipleDatabases;
     use WithFaker;
 
     private $user;

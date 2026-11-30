@@ -11,6 +11,7 @@ use Tymon\JWTAuth\Facades\JWTAuth;
 
 abstract class TestCase extends BaseTestCase {
     use CreateTenantCompany;
+    use RefreshMultipleDatabases;
 
     /**
      * generates an jwt for the given user
@@ -38,7 +39,7 @@ abstract class TestCase extends BaseTestCase {
         $token = JWTAuth::fromUser($user);
         $this->withHeader('Authorization', "Bearer {$token}");
 
-        $guard = $driver ?? ($user instanceof Agent ? 'agent_api' : 'api');
+        $guard ??= $user instanceof Agent ? 'agent_api' : 'api';
 
         parent::actingAs($user, $guard);
 
@@ -60,7 +61,11 @@ abstract class TestCase extends BaseTestCase {
     protected function setUp(): void {
         parent::setUp();
 
-        $this->setUpCreateTenantCompany();
+        // Some mailables and jobs pin themselves to the redis connection, e.g. HtmlEmail.
+        // Tests never run a queue worker, so discard those pushes instead of requiring Redis.
+        config(['queue.connections.redis.driver' => 'null']);
+
+        // setUpCreateTenantCompany() already ran as part of Laravel's setUpTraits().
         DB::connection('tenant')->beginTransaction();
     }
 
