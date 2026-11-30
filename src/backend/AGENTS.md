@@ -38,9 +38,9 @@ Please avoid the following (non-exclusive) list of anti-patterns
 Run tests directly from `src/backend/` (not via Docker). Requires MySQL on port 53306.
 
 ```bash
-php artisan test                                # all tests
-php artisan test --parallel --stop-on-failure   # CI default
-php artisan test --filter=TestName              # single class or method
+php artisan test                                          # all tests
+php artisan test --parallel --testdox --stop-on-failure   # CI default
+php artisan test --filter=TestName                        # single class or method
 ```
 
 PHPUnit config: `phpunit.xml`. Suites: `Unit` (`tests/Unit/`), `Feature` (`tests/Feature/`).

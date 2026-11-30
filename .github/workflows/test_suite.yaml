@@ -54,6 +54,6 @@ jobs:
         working-directory: ./src/backend
 
       - name: Run Tests
-        run: php artisan test --parallel --stop-on-failure
+        run: php artisan test --parallel --testdox --stop-on-failure
         working-directory: ./src/backend
         continue-on-error: false
