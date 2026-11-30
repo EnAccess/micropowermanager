@@ -2,47 +2,52 @@
   <div class="city-autocomplete">
     <md-field
       md-clearable
-      :class="{ 'md-invalid': error !== null }"
+      :class="{ 'md-invalid': !!error }"
       @md-clear="focusInput"
     >
       <label :for="name">{{ label || $tc("words.city") }}</label>
-      <md-input
-        ref="input"
-        :id="name"
-        :name="name"
-        v-model="searchTerm"
-        v-validate="required ? 'required' : ''"
-        autocomplete="off"
-        @focus="openOptions"
-        @blur="closeOptionsSoon"
-      />
+      <md-menu
+        md-direction="bottom-start"
+        md-full-width
+        :md-offset-y="4"
+        :md-active.sync="optionsVisible"
+      >
+        <md-input
+          ref="input"
+          :id="name"
+          :name="name"
+          v-model="searchTerm"
+          autocomplete="off"
+          @focus="openOptions"
+          @click.stop.prevent="openOptions"
+          @blur="closeOptions"
+        />
+        <md-menu-content class="md-select-menu">
+          <md-menu-item
+            v-for="city in options"
+            :key="city.id"
+            @mousedown.native.prevent
+            @click="onSelected(city)"
+          >
+            {{ city.name }}
+          </md-menu-item>
+          <md-menu-item v-if="!options.length && !loading" disabled>
+            {{ $tc("phrases.noRecords") }}
+          </md-menu-item>
+          <md-menu-item
+            v-if="page < lastPage"
+            :disabled="appending"
+            @mousedown.native.prevent
+            @click="loadMore"
+          >
+            <span class="load-more">
+              {{ $tc("phrases.loadMore") }}{{ appending ? "…" : "" }}
+            </span>
+          </md-menu-item>
+        </md-menu-content>
+      </md-menu>
       <span class="md-error">{{ error }}</span>
     </md-field>
-    <md-list
-      v-if="optionsVisible"
-      class="city-options"
-      @mousedown.native.prevent
-    >
-      <md-list-item
-        v-for="city in options"
-        :key="city.id"
-        @click="onSelected(city)"
-      >
-        {{ city.name }}
-      </md-list-item>
-      <md-list-item v-if="!options.length && !loading" disabled>
-        {{ $tc("phrases.noRecords") }}
-      </md-list-item>
-      <md-list-item
-        v-if="page < lastPage"
-        :disabled="appending"
-        @click="loadMore"
-      >
-        <span class="load-more">
-          {{ $tc("phrases.loadMore") }}{{ appending ? "…" : "" }}
-        </span>
-      </md-list-item>
-    </md-list>
     <md-progress-bar md-mode="indeterminate" v-if="loading && !appending" />
   </div>
 </template>
@@ -56,11 +61,6 @@ const debounce = require("debounce")
 export default {
   name: "CityAutocomplete",
   mixins: [notify],
-  // Share the parent's validator so the field takes part in the surrounding
-  // form's validation scope instead of validating on its own.
-  inject: {
-    $validator: "$validator",
-  },
   props: {
     value: {
       type: Number,
@@ -73,10 +73,6 @@ export default {
     name: {
       type: String,
       default: "city",
-    },
-    required: {
-      type: Boolean,
-      default: false,
     },
     error: {
       type: String,
@@ -98,7 +94,6 @@ export default {
       lastPage: 1,
       loadingPage: null,
       optionsVisible: false,
-      closeTimeout: null,
     }
   },
   created() {
@@ -109,9 +104,6 @@ export default {
   async mounted() {
     await this.loadFirstPage()
     await this.showSelected(this.value)
-  },
-  beforeDestroy() {
-    clearTimeout(this.closeTimeout)
   },
   computed: {
     options() {
@@ -151,7 +143,6 @@ export default {
   },
   methods: {
     openOptions() {
-      clearTimeout(this.closeTimeout)
       this.optionsVisible = true
     },
     // Clearing the field leaves it ready for the next search: focusing reopens
@@ -159,12 +150,8 @@ export default {
     focusInput() {
       if (this.$refs.input) this.$refs.input.$el.focus()
     },
-    // The list sits in the layout flow, so hiding it the moment the input blurs
-    // pulls the clear button out from under the pointer before its click lands.
-    closeOptionsSoon() {
-      this.closeTimeout = setTimeout(() => {
-        this.optionsVisible = false
-      }, 200)
+    closeOptions() {
+      this.optionsVisible = false
     },
     async loadFirstPage() {
       this.page = 1
@@ -221,12 +208,9 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.city-options {
-  max-height: 12rem;
-  overflow-y: auto;
-  padding: 0;
-  border: solid 1px #dedede;
-  border-radius: 2px;
+.md-menu {
+  width: 100%;
+  display: flex;
 }
 
 .load-more {

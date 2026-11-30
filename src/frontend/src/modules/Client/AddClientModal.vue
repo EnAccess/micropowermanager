@@ -206,8 +206,8 @@
               </div>
               <div class="md-layout-item md-size-50 md-small-size-100">
                 <city-autocomplete
-                  v-model="selectedCityId"
-                  required
+                  v-model="personService.person.address.cityId"
+                  v-validate="'required'"
                   :error="errors.first('customer-add-form.city')"
                 />
               </div>
@@ -276,7 +276,6 @@ export default {
     return {
       personService: new PersonService(),
       loading: false,
-      selectedCityId: null,
       phone: {
         valid: true,
       },
@@ -335,11 +334,6 @@ export default {
     },
     onPhoneInput(_, phone) {
       this.phone = phone
-    },
-  },
-  watch: {
-    selectedCityId: function (val) {
-      this.personService.person.address.cityId = val
     },
   },
 }
