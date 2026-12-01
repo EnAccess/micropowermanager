@@ -1,0 +1,1 @@
+# export PHP_INI_SCAN_DIR=":$(expand_path dev/php/conf.d)"
