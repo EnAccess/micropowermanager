@@ -12,14 +12,49 @@ With this plugin MicroPowerManager sends its SMS, for example token and payment 
 The plugin only sends SMS.
 Incoming SMS and delivery reports are not supported.
 
+## Supported countries
+
+The plugin is tested with Airtel Tanzania, where it is used in production.
+
+It uses standard SMPP 3.4 and nothing specific to Tanzania.
+An Airtel bulk SMS account in another country is expected to work the same way, but this has not been tested.
+
 ## Prerequisites
 
 - Access to the MPM admin panel
-- An Airtel bulk SMS account with SMPP access.
-  Airtel gives you a host, a port, a system ID and a password.
+- An Airtel bulk SMS account with SMPP access, see [Getting an Airtel SMPP account](#getting-an-airtel-smpp-account)
 - A sender name registered with Airtel, at most 11 characters
-- The server that runs MicroPowerManager can open a TCP connection to the host and port Airtel gave you.
-  This is an outgoing connection; check your firewall, and ask Airtel whether they need to allow your server's IP address.
+- A server for MicroPowerManager that can reach Airtel's SMS server, see [Network access](#network-access)
+
+## Getting an Airtel SMPP account
+
+Airtel runs bulk SMS for businesses on its **Airtel IQ** platform.
+There is no self-service sign-up; you get the account through a bulk SMS contract with Airtel.
+
+1. Contact Airtel Business in your country and ask for a bulk SMS contract.
+   For Tanzania, use **Talk to an Expert** on the [Airtel bulk SMS page](https://www.airtel.co.tz/tz/business/bulk-sms).
+   In Tanzania bulk SMS is handled by Airtel's Wholesale and Carrier Services team.
+2. Airtel creates your account on Airtel IQ and gives you a login for its dashboard.
+3. Register your sender name, at most 11 characters.
+   In the Airtel IQ dashboard, open the asset management section and create a request for a **Sender ID** of the type **Transactional**.
+   Airtel asks for a description of what you send and may ask for supporting documents.
+   You can use the sender name once Airtel has approved it.
+4. Ask Airtel for the **SMPP bind details** for **transactional** messages.
+   Airtel IQ also has an HTTP API, but this plugin uses SMPP.
+5. Airtel sends you four values: an IP address, a port, a system ID and a password.
+   You enter them in [step 2](#step-2-enter-the-connection-details); the IP address goes into the **Host** field.
+
+## Network access
+
+For every SMS, MicroPowerManager opens an outgoing TCP connection to the IP address and port Airtel gave you.
+Your firewall has to allow this connection.
+
+Airtel Tanzania does not restrict the connection by IP address.
+Airtel confirmed this to us, and we connected from an address Airtel had not been told about.
+MicroPowerManager therefore does not need a fixed outgoing IP address for Airtel Tanzania.
+
+Other countries are not tested.
+If Airtel restricts your account to fixed IP addresses, MicroPowerManager has to reach Airtel from a static IP address: run it on a server with a fixed outgoing IP address and give that address to Airtel.
 
 ## Step 1: Enable the Airtel SMS plugin in MPM
 
