@@ -64,7 +64,7 @@
               'md-invalid': errors.has('Credential-Form.sgc'),
             }"
           >
-            <label for="sgc">Supply group code (SGC)</label>
+            <label for="sgc">Supply Group Code (SGC)</label>
             <md-input
               id="sgc"
               name="sgc"
@@ -81,7 +81,7 @@
               'md-invalid': errors.has('Credential-Form.ti'),
             }"
           >
-            <label for="ti">Tariff index (TI)</label>
+            <label for="ti">Tariff Index (TI)</label>
             <md-input
               id="ti"
               name="ti"
@@ -98,7 +98,7 @@
               'md-invalid': errors.has('Credential-Form.krn'),
             }"
           >
-            <label for="krn">Key revision number (KRN)</label>
+            <label for="krn">Key Revision Number (KRN)</label>
             <md-input
               id="krn"
               name="krn"

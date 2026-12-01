@@ -1,9 +1,18 @@
 ---
-exclude_from_sidebar: true
 mpm_plugin_status: ✅ Ready
 mpm_plugin_doc: ✅ Ready
 mpm_plugin_comment: Vends kWh tokens for BuYi STS keypad meters
 ---
+
+<p align="center">
+  <a href="https://www.xzbuyi.cn/">
+    <img
+      src="../images/buyi-logo.png"
+      alt="SparkMeter"
+      width="267"
+    >
+  </a>
+</p>
 
 # BuYi Meter
 
@@ -15,7 +24,7 @@ When a customer pays, MPM asks the BuYi vending API for a token and sends it to 
 - Access to the MPM admin panel.
 - The address of the BuYi vending API.
 - The secret key for that API: 32 characters, digits and the letters A to F.
-- The STS values of your meters: supply group code (SGC), tariff index (TI) and key revision number (KRN).
+- The STS values of your meters: Supply Group Code (SGC), Tariff Index (TI) and Key Revision Number (KRN).
 
 BuYi gives you all of these.
 
@@ -27,8 +36,6 @@ BuYi gives you all of these.
 4. Enter the secret key.
 5. Enter the SGC, TI and KRN of your meters.
 6. Click **Save**.
-
-The secret key is stored encrypted.
 
 ## Registering Meters
 
