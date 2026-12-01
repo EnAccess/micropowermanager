@@ -4,6 +4,7 @@ use App\Plugins\AfricasTalking\Providers\AfricasTalkingServiceProvider;
 use App\Plugins\AirtelPaymentProvider\Providers\AirtelPaymentProviderServiceProvider;
 use App\Plugins\AngazaSHS\Providers\AngazaSHSServiceProvider;
 use App\Plugins\BulkRegistration\Providers\BulkRegistrationServiceProvider;
+use App\Plugins\BuyiMeter\Providers\BuyiMeterServiceProvider;
 use App\Plugins\CalinMeter\Providers\CalinMeterServiceProvider;
 use App\Plugins\CalinSmartMeter\Providers\CalinSmartMeterServiceProvider;
 use App\Plugins\ChintMeter\Providers\ChintMeterServiceProvider;
@@ -11,6 +12,7 @@ use App\Plugins\DalyBms\Providers\DalyBmsServiceProvider;
 use App\Plugins\DemoMeterManufacturer\Providers\DemoMeterManufacturerServiceProvider;
 use App\Plugins\DemoShsManufacturer\Providers\DemoShsManufacturerServiceProvider;
 use App\Plugins\EcreeeETender\Providers\EcreeeETenderServiceProvider;
+use App\Plugins\EgoSmsGateway\Providers\EgoSmsGatewayServiceProvider;
 use App\Plugins\FlutterwavePaymentProvider\Providers\FlutterwavePaymentProviderServiceProvider;
 use App\Plugins\GomeLongMeter\Providers\GomeLongMeterServiceProvider;
 use App\Plugins\KelinMeter\Providers\KelinMeterServiceProvider;
@@ -80,4 +82,6 @@ return [
     FlutterwavePaymentProviderServiceProvider::class,
     StsMeterVendServiceProvider::class,
     AirtelPaymentProviderServiceProvider::class,
+    BuyiMeterServiceProvider::class,
+    EgoSmsGatewayServiceProvider::class,
 ];

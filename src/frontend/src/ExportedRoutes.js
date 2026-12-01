@@ -55,11 +55,13 @@ import AfricasTalkingOverview from "@/plugins/africas-talking/modules/Overview/O
 import AirtelPaymentProviderOverview from "@/plugins/airtel-payment-provider/modules/Overview/Overview.vue"
 import AngazaShsOverview from "@/plugins/angaza-shs/modules/Overview/Overview.vue"
 import BulkRegistrationCsv from "@/plugins/bulk-registration/modules/Csv.vue"
+import BuyiMeterOverview from "@/plugins/buyi-meter/modules/Overview/Overview.vue"
 import CalinMeterOverview from "@/plugins/calin-meter/modules/Overview/Overview.vue"
 import CalinSmartMeterOverview from "@/plugins/calin-smart-meter/modules/Overview/Overview.vue"
 import ChintMeterOverview from "@/plugins/chint-meter/modules/Overview/Overview.vue"
 import DalyBmsOverview from "@/plugins/daly-bms/modules/Overview/Overview.vue"
 import EcreeeETenderOverview from "@/plugins/ecreee-e-tender/modules/Overview/Overview.vue"
+import EgoSmsGatewayOverview from "@/plugins/ego-sms-gateway/modules/Overview/Overview.vue"
 import FlutterwaveCredential from "@/plugins/flutterwave-payment-provider/modules/Overview/Credential.vue"
 import FlutterwaveOverview from "@/plugins/flutterwave-payment-provider/modules/Overview/Overview.vue"
 import FlutterwavePublicPayment from "@/plugins/flutterwave-payment-provider/modules/Payment/PublicPaymentForm.vue"
@@ -2052,6 +2054,54 @@ export const exportedRoutes = [
       {
         path: "overview",
         component: AirtelPaymentProviderOverview,
+        meta: {
+          layout: "default",
+          sidebar: {
+            enabled: true,
+            name: "Overview",
+          },
+        },
+      },
+    ],
+  },
+  {
+    path: "/buyi-meter",
+    component: ChildRouteWrapper,
+    meta: {
+      sidebar: {
+        enabled_by_mpm_plugin: "buyi_meter",
+        name: "BuYi Meter",
+        icon: "bolt",
+      },
+    },
+    children: [
+      {
+        path: "overview",
+        component: BuyiMeterOverview,
+        meta: {
+          layout: "default",
+          sidebar: {
+            enabled: true,
+            name: "Overview",
+          },
+        },
+      },
+    ],
+  },
+  {
+    path: "/ego-sms-gateway",
+    component: ChildRouteWrapper,
+    meta: {
+      sidebar: {
+        enabled_by_mpm_plugin: "ego_sms_gateway",
+        name: "EgoSMS Gateway",
+        icon: "sms",
+      },
+    },
+    children: [
+      {
+        path: "overview",
+        component: EgoSmsGatewayOverview,
         meta: {
           layout: "default",
           sidebar: {
