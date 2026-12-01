@@ -18,8 +18,8 @@
           :name="name"
           v-model="searchTerm"
           autocomplete="off"
-          @focus="openOptions"
-          @click.stop.prevent="openOptions"
+          @click="openOptions"
+          @input.native="openOptions"
           @blur="closeOptions"
         />
         <md-menu-content class="md-select-menu">
@@ -156,11 +156,13 @@ export default {
     },
   },
   methods: {
+    // Like md-select, open on click rather than focus: focus fires on mousedown,
+    // and a list shifted up over the field to fit the window would then catch
+    // the mouseup and close again.
     openOptions() {
       this.optionsVisible = true
     },
-    // Clearing the field leaves it ready for the next search: focusing reopens
-    // the list, which the reload has meanwhile refilled.
+    // Clearing the field leaves it ready to type the next search.
     focusInput() {
       if (this.$refs.input) this.$refs.input.$el.focus()
     },
