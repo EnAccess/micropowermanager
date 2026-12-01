@@ -253,6 +253,8 @@ class PluginGenerator extends Command {
             '/^import \\w+ from "@\\/plugins\\/([^"]+)"$/m',
             "import {$nameSpace}Overview from \"@/plugins/{$pluginName}/modules/Overview/Overview.vue\"",
         );
+        // Only plugin registrations use lowercase snake_case slugs, other global components are PascalCase.
+        // `default` (the layout) is the one lowercase exception.
         $mainJsFileContent = $this->insertSortedLine(
             $mainJsFileContent,
             '/^Vue\\.component\\("(?!default")([a-z0-9_]+)", \\w+\\)$/m',
