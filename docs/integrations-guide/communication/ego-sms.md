@@ -4,6 +4,16 @@ mpm_plugin_doc: ✅ Ready
 mpm_plugin_comment: Bulk SMS provider in Uganda, sending only
 ---
 
+<p align="center">
+  <a href="https://www.egosms.co/">
+    <img
+      src="https://www.egosms.co/img_v2/egosms-logo.png"
+      alt="SparkMeter"
+      width="267"
+    >
+  </a>
+</p>
+
 # EgoSMS Gateway
 
 [EgoSMS](https://www.egosms.co/) is a bulk SMS provider in Uganda.
