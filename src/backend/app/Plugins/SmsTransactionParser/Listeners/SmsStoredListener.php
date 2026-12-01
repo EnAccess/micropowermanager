@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugins\SmsTransactionParser\Listeners;
 
-use App\Events\SmsStoredEvent;
+use App\Events\MessageStoredEvent;
 use App\Plugins\SmsTransactionParser\Models\SmsTransaction;
 use App\Plugins\SmsTransactionParser\Services\SmsTransactionService;
 use Illuminate\Support\Facades\Log;
@@ -14,9 +14,9 @@ class SmsStoredListener {
         private SmsTransactionService $smsTransactionService,
     ) {}
 
-    public function handle(SmsStoredEvent $event): void {
+    public function handle(MessageStoredEvent $event): void {
         $result = $this->smsTransactionService->processIncomingSms(
-            $event->message,
+            $event->body,
             $event->sender,
         );
 

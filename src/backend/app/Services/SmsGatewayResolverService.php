@@ -2,8 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\MessageChannel;
 use App\Exceptions\NoActiveSmsProviderException;
-use App\Models\Sms;
+use App\Models\Message;
 use App\Plugins\AfricasTalking\AfricasTalkingGateway;
 use App\Plugins\AfricasTalking\Providers\AfricasTalkingServiceProvider;
 use App\Plugins\AirtelSmsGateway\AirtelSmsGateway;
@@ -100,27 +101,27 @@ class SmsGatewayResolverService {
      *
      * @return array{gateway: ViberGateway|AfricasTalkingGateway|TextbeeSmsGateway|EgoSmsGateway|AirtelSmsGateway, args: array<int, mixed>}
      */
-    public function resolveGatewayAndArgs(string $gateway, Sms $sms, array $params = []): array {
-        $body = $params['body'] ?? $sms->body;
-        $receiver = $params['receiver'] ?? $sms->receiver;
+    public function resolveGatewayAndArgs(string $gateway, Message $message, array $params = []): array {
+        $body = $params['body'] ?? $message->body;
+        $receiver = $params['receiver'] ?? $message->receiver;
         $viberId = $params['viberId'] ?? null;
 
         return match ($gateway) {
             ViberMessagingServiceProvider::SLUG => [
                 'gateway' => resolve(ViberGateway::class),
-                'args' => [$body, $viberId, $sms],
+                'args' => [$body, $viberId, $message],
             ],
             AfricasTalkingServiceProvider::SLUG => [
                 'gateway' => resolve(AfricasTalkingGateway::class),
-                'args' => [$body, $receiver, $sms],
+                'args' => [$body, $receiver, $message],
             ],
             TextbeeSmsGatewayServiceProvider::SLUG => [
                 'gateway' => resolve(TextbeeSmsGateway::class),
-                'args' => [$body, $receiver, $sms],
+                'args' => [$body, $receiver, $message],
             ],
             EgoSmsGatewayServiceProvider::SLUG => [
                 'gateway' => resolve(EgoSmsGateway::class),
-                'args' => [$body, $receiver, $sms],
+                'args' => [$body, $receiver, $message],
             ],
             AirtelSmsGatewayServiceProvider::SLUG => [
                 'gateway' => resolve(AirtelSmsGateway::class),
@@ -128,6 +129,10 @@ class SmsGatewayResolverService {
             ],
             default => throw new \InvalidArgumentException("Unsupported SMS gateway: {$gateway}"),
         };
+    }
+
+    public function channelFor(string $gateway): MessageChannel {
+        return $gateway === ViberMessagingServiceProvider::SLUG ? MessageChannel::Viber : MessageChannel::Sms;
     }
 
     private function configuredGateway(): ?string {

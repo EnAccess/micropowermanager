@@ -150,7 +150,7 @@
 import moment from "moment"
 
 import { notify } from "@/mixins/notify.js"
-import { SmsService } from "@/services/SmsService.js"
+import { MessageService } from "@/services/MessageService.js"
 import { TicketCommentService } from "@/services/TicketCommentService.js"
 import { TicketService } from "@/services/TicketService.js"
 import { EventBus } from "@/shared/eventbus.js"
@@ -173,7 +173,7 @@ export default {
     return {
       ticketCommentService: new TicketCommentService(),
       ticketService: new TicketService(),
-      smsService: new SmsService(),
+      messageService: new MessageService(),
       showComments: false,
       newComment: "",
       showTicket: null,
@@ -232,7 +232,7 @@ export default {
           username,
         )
         if (ticket.category !== null && ticket.category.out_source) {
-          await this.smsService.sendToPerson(
+          await this.messageService.sendToPerson(
             this.newComment,
             ticket.owner.id,
             this.senderId,

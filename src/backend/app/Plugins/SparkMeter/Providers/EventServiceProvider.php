@@ -2,7 +2,7 @@
 
 namespace App\Plugins\SparkMeter\Providers;
 
-use App\Events\SmsStoredEvent;
+use App\Events\MessageStoredEvent;
 use App\Events\TransactionSuccessfulEvent;
 use App\Plugins\SparkMeter\Listeners\SmsListener;
 use App\Plugins\SparkMeter\Listeners\TransactionListener;
@@ -10,7 +10,7 @@ use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvi
 
 class EventServiceProvider extends ServiceProvider {
     protected $listen = [
-        SmsStoredEvent::class => [SmsListener::class],
+        MessageStoredEvent::class => [SmsListener::class],
         TransactionSuccessfulEvent::class => [TransactionListener::class],
     ];
 

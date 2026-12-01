@@ -2,6 +2,8 @@
 
 namespace App\Plugins\SparkMeter\Tests\Unit;
 
+use App\Messaging\MessageTypes;
+use App\Messaging\Senders\MessageConfigs;
 use App\Models\Address\Address;
 use App\Models\Device;
 use App\Models\MainSettings;
@@ -23,9 +25,7 @@ use App\Plugins\SparkMeter\Models\SmSyncSetting;
 use App\Plugins\SparkMeter\Models\SmTransaction;
 use App\Plugins\SparkMeter\Sms\Senders\SparkSmsConfig;
 use App\Plugins\SparkMeter\Sms\SparkSmsTypes;
-use App\Services\SmsService;
-use App\Sms\Senders\SmsConfigs;
-use App\Sms\SmsTypes;
+use App\Services\MessageService;
 use Carbon\CarbonInterval;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
@@ -72,8 +72,8 @@ class SmsNotifyTest extends TestCase {
                 return true;
             }
 
-            $smsService = app()->make(SmsService::class);
-            $smsService->sendSms($customer, SparkSmsTypes::LOW_BALANCE_LIMIT_NOTIFIER, SparkSmsConfig::class);
+            $messageService = app()->make(MessageService::class);
+            $messageService->send($customer, SparkSmsTypes::LOW_BALANCE_LIMIT_NOTIFIER, SparkSmsConfig::class);
 
             SmSmsNotifiedCustomer::query()->create([
                 'customer_id' => $customer->customer_id,
@@ -126,11 +126,11 @@ class SmsNotifyTest extends TestCase {
                 return true;
             }
 
-            $smsService = app()->make(SmsService::class);
-            $smsService->sendSms(
+            $messageService = app()->make(MessageService::class);
+            $messageService->send(
                 $sparkTransaction->thirdPartyTransaction->transaction->toArray(),
-                SmsTypes::TRANSACTION_CONFIRMATION,
-                SmsConfigs::class
+                MessageTypes::TRANSACTION_CONFIRMATION,
+                MessageConfigs::class
             );
 
             SmSmsNotifiedCustomer::query()->create([
@@ -175,8 +175,8 @@ class SmsNotifyTest extends TestCase {
                         ' synchronization has failed by unrealizable reason that occurred on source API. It is going to be retried at '.$nextSync,
                     'phone' => $adminAddress->phone,
                 ];
-                $smsService = app()->make(SmsService::class);
-                $smsService->sendSms($data, SmsTypes::MANUAL_SMS, SmsConfigs::class);
+                $messageService = app()->make(MessageService::class);
+                $messageService->send($data, MessageTypes::MANUAL, MessageConfigs::class);
             }
 
             return true;
@@ -190,8 +190,8 @@ class SmsNotifyTest extends TestCase {
     private function initializeData(): array {
         $this->addSmsSettings();
         $this->addSmsBodies();
-        // AbstractJob (the base of the queued SmsProcessor job dispatched by
-        // SmsSender::sendSms()) resolves its tenant company via
+        // AbstractJob (the base of the queued MessageProcessor job dispatched by
+        // MessageSender::send()) resolves its tenant company via
         // UserService::getCompanyId(), which naively grabs the first user row;
         // without one the job's constructor throws.
         User::factory()->createOne();

@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Sms;
+use App\Models\Message;
+use App\Services\MessageService;
 use App\Services\SmsGatewayResolverService;
-use App\Services\SmsService;
 use Illuminate\Support\Facades\Log;
 
 class ResendRejectedMessages extends AbstractSharedCommand {
@@ -14,20 +14,20 @@ class ResendRejectedMessages extends AbstractSharedCommand {
     /**
      * The name and signature of the console command.
      */
-    protected $signature = 'sms:resend-rejected {amount}';
+    protected $signature = 'messages:resend-rejected {amount}';
 
     /**
      * The console command description.
      */
-    protected $description = 'Takes unsent messages from the sms table and send them via the registered SMS-Provide';
+    protected $description = 'Takes failed outgoing messages and resends them via the configured messaging provider';
 
     /**
      * Create a new command instance.
      */
     public function __construct(
-        private Sms $sms,
+        private Message $message,
         private SmsGatewayResolverService $gatewayResolver,
-        private SmsService $smsService,
+        private MessageService $messageService,
     ) {
         parent::__construct();
     }
@@ -38,35 +38,35 @@ class ResendRejectedMessages extends AbstractSharedCommand {
         }
 
         $amountToSend = (int) $this->argument('amount');
-        $this->sms
-            ->where('direction', Sms::DIRECTION_OUTGOING)
-            ->where('status', Sms::STATUS_FAILED)
+        $this->message
+            ->where('direction', Message::DIRECTION_OUTGOING)
+            ->where('status', Message::STATUS_FAILED)
             ->where('attempts', '<', self::MAX_ATTEMPTS)
             ->orderBy('id')
             ->take($amountToSend)
-            ->get()->each(function (Sms $sms) {
+            ->get()->each(function (Message $message) {
                 try {
-                    Log::info("Resending rejected message {$sms->id} to {$sms->receiver}");
-                    [$gateway, $viberId] = $this->gatewayResolver->determineGateway($sms->receiver);
+                    Log::info("Resending rejected message {$message->id} to {$message->receiver}");
+                    [$gateway, $viberId] = $this->gatewayResolver->determineGateway($message->receiver);
 
-                    $resolved = $this->gatewayResolver->resolveGatewayAndArgs($gateway, $sms, [
+                    $resolved = $this->gatewayResolver->resolveGatewayAndArgs($gateway, $message, [
                         'viberId' => $viberId,
                     ]);
 
                     $resolved['gateway']->sendSms(...$resolved['args']);
 
-                    $this->smsService->markSent($sms, $gateway);
+                    $this->messageService->markSent($message, $gateway, $this->gatewayResolver->channelFor($gateway));
                 } catch (\Throwable $exception) {
-                    $this->smsService->markFailed($sms, $exception);
-                    $message = "Failed to resend message {$sms->id}: {$exception->getMessage()}";
+                    $this->messageService->markFailed($message, $exception);
+                    $logMessage = "Failed to resend message {$message->id}: {$exception->getMessage()}";
 
-                    if ($sms->attempts >= self::MAX_ATTEMPTS) {
-                        Log::error($message);
+                    if ($message->attempts >= self::MAX_ATTEMPTS) {
+                        Log::error($logMessage);
                     } else {
-                        Log::warning($message);
+                        Log::warning($logMessage);
                     }
 
-                    $this->error($message);
+                    $this->error($logMessage);
                 }
             });
     }

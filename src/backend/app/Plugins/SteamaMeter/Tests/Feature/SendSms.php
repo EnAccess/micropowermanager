@@ -4,8 +4,8 @@ namespace App\Plugins\SteamaMeter\Tests\Feature;
 
 use App\Models\Address\Address;
 use App\Models\MainSettings;
+use App\Models\Message;
 use App\Models\Person\Person;
-use App\Models\Sms;
 use App\Models\SmsBody;
 use App\Models\User;
 use App\Plugins\SteamaMeter\Models\SteamaCustomer;
@@ -32,9 +32,9 @@ class SendSms extends TestCase {
             'sender' => $person->addresses[0]->phone,
             'message' => 'Balance',
         ];
-        $response = $this->actingAs($user)->post('/api/sms', $data);
+        $response = $this->actingAs($user)->post('/api/messages', $data);
         $response->assertStatus(201);
-        $smsCount = Sms::query()->first()->count();
+        $smsCount = Message::query()->first()->count();
         $this->assertEquals(2, $smsCount);
     }
 

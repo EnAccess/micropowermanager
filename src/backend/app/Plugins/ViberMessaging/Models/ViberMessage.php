@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int         $id
- * @property int         $sms_id
+ * @property int         $message_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */

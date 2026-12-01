@@ -3,7 +3,8 @@
 namespace Tests\Feature;
 
 use App\Console\Commands\ResendRejectedMessages;
-use App\Models\Sms;
+use App\Enums\MessageChannel;
+use App\Models\Message;
 use App\Plugins\AfricasTalking\AfricasTalkingGateway;
 use App\Plugins\AfricasTalking\Providers\AfricasTalkingServiceProvider;
 use App\Services\SmsGatewayResolverService;
@@ -14,12 +15,12 @@ use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\TestCase;
 
 class ResendRejectedMessagesTest extends TestCase {
-    private function createFailedSms(int $attempts = 0): Sms {
-        return Sms::query()->create([
+    private function createFailedSms(int $attempts = 0): Message {
+        return Message::query()->create([
             'receiver' => '255700000001',
             'body' => 'test message',
-            'direction' => Sms::DIRECTION_OUTGOING,
-            'status' => Sms::STATUS_FAILED,
+            'direction' => Message::DIRECTION_OUTGOING,
+            'status' => Message::STATUS_FAILED,
             'attempts' => $attempts,
         ]);
     }
@@ -52,9 +53,10 @@ class ResendRejectedMessagesTest extends TestCase {
         $this->mock(SmsGatewayResolverService::class, function (MockInterface $mock) use ($gateway) {
             $mock->shouldReceive('isSmsGatewayConfigured')->andReturn(true);
             $mock->shouldReceive('determineGateway')->andReturn([AfricasTalkingServiceProvider::SLUG, null]);
+            $mock->shouldReceive('channelFor')->andReturn(MessageChannel::Sms);
             $mock->shouldReceive('resolveGatewayAndArgs')->andReturn([
                 'gateway' => $gateway,
-                'args' => ['test message', '255700000001', new Sms()],
+                'args' => ['test message', '255700000001', new Message()],
             ]);
         });
     }
@@ -68,7 +70,7 @@ class ResendRejectedMessagesTest extends TestCase {
 
         $sms->refresh();
         $this->assertEquals(1, $sms->attempts);
-        $this->assertEquals(Sms::STATUS_FAILED, $sms->status);
+        $this->assertEquals(Message::STATUS_FAILED, $sms->status);
         $this->assertEquals('gateway unreachable', $sms->error_message);
         Log::shouldHaveReceived('warning')->with("Failed to resend message {$sms->id}: gateway unreachable");
         Log::shouldNotHaveReceived('error');
@@ -99,7 +101,7 @@ class ResendRejectedMessagesTest extends TestCase {
 
         $sms->refresh();
         $this->assertEquals(ResendRejectedMessages::MAX_ATTEMPTS, $sms->attempts);
-        $this->assertEquals(Sms::STATUS_FAILED, $sms->status);
+        $this->assertEquals(Message::STATUS_FAILED, $sms->status);
     }
 
     public function testSuccessfulResendMarksMessageSent(): void {
@@ -109,8 +111,9 @@ class ResendRejectedMessagesTest extends TestCase {
         $this->assertEquals(0, $this->runCommand());
 
         $sms->refresh();
-        $this->assertEquals(Sms::STATUS_SENT, $sms->status);
-        $this->assertSame(AfricasTalkingServiceProvider::SLUG, $sms->sms_gateway_plugin_slug);
+        $this->assertEquals(Message::STATUS_SENT, $sms->status);
+        $this->assertSame(AfricasTalkingServiceProvider::SLUG, $sms->messaging_plugin_slug);
+        $this->assertSame(MessageChannel::Sms, $sms->channel);
         $this->assertNull($sms->error_message);
         $this->assertEquals(2, $sms->attempts);
     }
@@ -127,16 +130,16 @@ class ResendRejectedMessagesTest extends TestCase {
         $this->assertEquals(0, $this->runCommand());
 
         $sms->refresh();
-        $this->assertEquals(Sms::STATUS_SENT, $sms->status);
+        $this->assertEquals(Message::STATUS_SENT, $sms->status);
         $this->assertEquals(2, $sms->attempts);
 
-        $sms->update(['status' => Sms::STATUS_FAILED]);
+        $sms->update(['status' => Message::STATUS_FAILED]);
 
         $this->assertEquals(0, $this->runCommand());
 
         $sms->refresh();
         $this->assertEquals(2, $sms->attempts);
-        $this->assertEquals(Sms::STATUS_FAILED, $sms->status);
+        $this->assertEquals(Message::STATUS_FAILED, $sms->status);
     }
 
     public function testNoResendWhenGatewayIsNotConfigured(): void {
@@ -151,6 +154,6 @@ class ResendRejectedMessagesTest extends TestCase {
 
         $sms->refresh();
         $this->assertEquals(1, $sms->attempts);
-        $this->assertEquals(Sms::STATUS_FAILED, $sms->status);
+        $this->assertEquals(Message::STATUS_FAILED, $sms->status);
     }
 }

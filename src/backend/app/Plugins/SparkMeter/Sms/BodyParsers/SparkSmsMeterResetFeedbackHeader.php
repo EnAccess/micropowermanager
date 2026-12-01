@@ -2,8 +2,8 @@
 
 namespace App\Plugins\SparkMeter\Sms\BodyParsers;
 
+use App\Messaging\BodyParsers\SmsBodyParser;
 use App\Models\Person\Person;
-use App\Sms\BodyParsers\SmsBodyParser;
 
 class SparkSmsMeterResetFeedbackHeader extends SmsBodyParser {
     protected $variables = ['name', 'surname'];
