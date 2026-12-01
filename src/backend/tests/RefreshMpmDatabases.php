@@ -12,22 +12,21 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Gives every test a clean central database and a clean tenant database.
+ * Prepares the central and the tenant test database and isolates every test in transactions.
  *
- * Laravel's own RefreshDatabase trait only knows the default connection: it migrates the default
- * migration path and wraps only that connection in a transaction. On its own it would never create
- * or migrate the tenant database and would leave tenant writes from one test visible to the next.
+ * Laravel's own RefreshDatabase trait only handles the default connection. This trait extends it to
+ * both MPM connections:
+ * - Once per PHP process it runs all DDL and migrations: `migrate:fresh` on the central database,
+ *   then drop, create and migrate of the tenant database, named by the test company convention
+ *   (TestCompany::TEST_COMPANY_DATABASE_NAME). It also seeds the default roles and permissions
+ *   every tenant needs. Running this once per process keeps it cheap, and it has to happen before
+ *   any transaction is opened because MySQL implicitly commits an open transaction on DDL.
+ * - Before every test it points the `tenant` connection at that database and opens a transaction
+ *   on both connections, rolled back when the test finishes.
  *
- * This trait extends RefreshDatabase for both MPM databases:
- * - Once per PHP process: it runs `migrate:fresh` on the central database, then drops, recreates
- *   and migrates the tenant database and seeds the default roles and permissions.
- * - Before every test: it configures the tenant connection, which every freshly booted test
- *   application starts without, then opens a transaction on both connections and rolls them back
- *   when the test finishes.
- *
- * The tenant database is set up here, before any transaction starts, because MySQL commits an open
- * transaction implicitly on DDL such as CREATE DATABASE. Running it inside a test would commit
- * that test's central rows and leak them into later tests.
+ * The result is a structurally complete schema: every table exists in both databases. It is not
+ * yet a consistent MPM setup, because no central record links a company to the tenant database.
+ * Creating those records is the responsibility of CreateTenantCompany.
  */
 trait RefreshMpmDatabases {
     use RefreshDatabase;

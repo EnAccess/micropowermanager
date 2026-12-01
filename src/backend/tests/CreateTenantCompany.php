@@ -13,15 +13,22 @@ class TestCompany {
     public const TEST_COMPANY_ID = 1;
 }
 
+/**
+ * Turns the schema prepared by RefreshMpmDatabases into a consistent MPM setup by inserting the
+ * central records that link the test company to the conventionally named tenant database.
+ *
+ * This is deliberately a slimmed-down version of CompanyRegistrationService::register(), which
+ * additionally creates and migrates the database, creates the admin user and sends emails.
+ *
+ * Here only plain inserts run, inside the test's transaction. Keep these records in sync whenever
+ * register() changes which central records a company needs.
+ */
 trait CreateTenantCompany {
     protected int $companyId = TestCompany::TEST_COMPANY_ID;
 
     /**
-     * Only inserts central records. The tenant database itself is created and migrated once per
-     * process in RefreshMpmDatabases, because DDL like CREATE DATABASE implicitly commits the
-     * open central transaction and would leak rows between tests.
-     *
-     * Note: Laravel calls automatically by convention (see `InteractsWithTestCaseLifecycle.php`).
+     * Laravel calls this for every test by convention (`setUp` + trait name, see
+     * InteractsWithTestCaseLifecycle::setUpTraits()), so it must not be called explicitly.
      */
     protected function setUpCreateTenantCompany(): void {
         // Fixed id because factories such as UserFactory reference the company by a constant id.
