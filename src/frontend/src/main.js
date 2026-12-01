@@ -39,6 +39,7 @@ import Calin from "@/plugins/calin-meter/modules/Overview/Credential.vue"
 import CalinSmart from "@/plugins/calin-smart-meter/modules/Overview/Credential.vue"
 import ChintMeter from "@/plugins/chint-meter/modules/Overview/Credential.vue"
 import DalyBms from "@/plugins/daly-bms/modules/Overview/Credential.vue"
+import EgoSmsGatewayOverview from "@/plugins/ego-sms-gateway/modules/Overview/Overview.vue"
 import FlutterwavePaymentProvider from "@/plugins/flutterwave-payment-provider/Component.vue"
 import GomeLong from "@/plugins/gome-long-meter/modules/Overview/Credential.vue"
 import Kelin from "@/plugins/kelin-meter/modules/Overview/Credential.vue"
@@ -90,6 +91,7 @@ Vue.component("calin_meter", Calin)
 Vue.component("calin_smart_meter", CalinSmart)
 Vue.component("chint_meter", ChintMeter)
 Vue.component("daly_bms", DalyBms)
+Vue.component("ego_sms_gateway", EgoSmsGatewayOverview)
 Vue.component("flutterwave_payment_provider", FlutterwavePaymentProvider)
 Vue.component("gome_long_meter", GomeLong)
 Vue.component("kelin_meter", Kelin)
