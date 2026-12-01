@@ -53,7 +53,7 @@ jobs:
         with:
           php-version: 8.5
           extensions: mbstring, dom, fileinfo, mysql
-          coverage: xdebug
+          coverage: none
 
       - name: Get version
         run: |
