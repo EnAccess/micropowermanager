@@ -55,6 +55,7 @@ import AfricasTalkingOverview from "@/plugins/africas-talking/modules/Overview/O
 import AirtelPaymentProviderOverview from "@/plugins/airtel-payment-provider/modules/Overview/Overview.vue"
 import AngazaShsOverview from "@/plugins/angaza-shs/modules/Overview/Overview.vue"
 import BulkRegistrationCsv from "@/plugins/bulk-registration/modules/Csv.vue"
+import BuyiMeterOverview from "@/plugins/buyi-meter/modules/Overview/Overview.vue"
 import CalinMeterOverview from "@/plugins/calin-meter/modules/Overview/Overview.vue"
 import CalinSmartMeterOverview from "@/plugins/calin-smart-meter/modules/Overview/Overview.vue"
 import ChintMeterOverview from "@/plugins/chint-meter/modules/Overview/Overview.vue"
@@ -2052,6 +2053,30 @@ export const exportedRoutes = [
       {
         path: "overview",
         component: AirtelPaymentProviderOverview,
+        meta: {
+          layout: "default",
+          sidebar: {
+            enabled: true,
+            name: "Overview",
+          },
+        },
+      },
+    ],
+  },
+  {
+    path: "/buyi-meter",
+    component: ChildRouteWrapper,
+    meta: {
+      sidebar: {
+        enabled_by_mpm_plugin: "buyi_meter",
+        name: "BuYi Meter",
+        icon: "bolt",
+      },
+    },
+    children: [
+      {
+        path: "overview",
+        component: BuyiMeterOverview,
         meta: {
           layout: "default",
           sidebar: {

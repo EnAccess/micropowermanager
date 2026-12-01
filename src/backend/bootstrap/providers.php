@@ -4,6 +4,7 @@ use App\Plugins\AfricasTalking\Providers\AfricasTalkingServiceProvider;
 use App\Plugins\AirtelPaymentProvider\Providers\AirtelPaymentProviderServiceProvider;
 use App\Plugins\AngazaSHS\Providers\AngazaSHSServiceProvider;
 use App\Plugins\BulkRegistration\Providers\BulkRegistrationServiceProvider;
+use App\Plugins\BuyiMeter\Providers\BuyiMeterServiceProvider;
 use App\Plugins\CalinMeter\Providers\CalinMeterServiceProvider;
 use App\Plugins\CalinSmartMeter\Providers\CalinSmartMeterServiceProvider;
 use App\Plugins\ChintMeter\Providers\ChintMeterServiceProvider;
@@ -80,4 +81,5 @@ return [
     FlutterwavePaymentProviderServiceProvider::class,
     StsMeterVendServiceProvider::class,
     AirtelPaymentProviderServiceProvider::class,
+    BuyiMeterServiceProvider::class,
 ];
