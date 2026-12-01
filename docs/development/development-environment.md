@@ -104,10 +104,18 @@ This can be helpful if
 The above instructions describe how to set up a simple local environment of MicroPowerManager.
 This is great for exploring the project both by interacting with the app and potentially some smaller code changes.
 
-However, if you are considering to **contribute to MicroPowerManager** code base it is recommended to set up some additional steps and tools for developer's convienience.
+However, if you are considering to **contribute to MicroPowerManager** code base it is recommended to set up some additional steps and tools for developer's convenience.
 
 We describe an example set up that has proven to work well based on [VS Code](https://code.visualstudio.com/).
-Configurations for a different editor will work a like.
+Configurations for a different editor will work alike.
+
+### Direnv
+
+Some of the steps below use [direnv](https://direnv.net/) to set environment variables per project.
+
+- [Install direnv](https://direnv.net/#basic-installation) and hook it into your shell
+- Copy `.envrc.example` to `.envrc`
+- Run `direnv allow`
 
 ### Local PHP installation
 
@@ -121,7 +129,7 @@ Install the following tools
 - [Composer](https://getcomposer.org/)
 - [PhpRedis](https://github.com/phpredis/phpredis)
 
-The actual steps for installation are highly dependant on your system setup.
+The actual steps for installation are highly dependent on your system setup.
 Please refer to the individual tools documentation.
 
 For example using `brew` on MacOS
@@ -133,6 +141,18 @@ pie install phpredis/phpredis
 ```
 
 Alternatively [Laravel Herd](https://herd.laravel.com/) can be used.
+
+It is highly recommended to enable [OPcache](https://www.php.net/manual/en/book.opcache.php) for command-line PHP.
+Without it, every test recompiles all config and route files, and a full test run can exceed PHP's memory limit.
+
+- Uncomment `PHP_INI_SCAN_DIR` in `.envrc` copied from `.envrc.example`
+- Run `direnv allow`
+- Check with
+
+  ```sh
+  >>> php -r "phpinfo();" | grep opcache.enable_cli
+  opcache.enable_cli => On => On
+  ```
 
 ### Scramble PRO
 
@@ -372,8 +392,12 @@ We recommend the following settings
 To run the backend tests, cd into the backend directory `src/backend` and then use the command:
 
 ```sh
-php artisan test
+composer test
 ```
+
+PHPUnit options are passed after `--`, for example `composer test -- --filter=TestName`.
+
+`php artisan test` works as well, provided OPcache is enabled as described in [Local PHP installation](#local-php-installation).
 
 > [!NOTE]
 > Tests are run on a test database (`mpm_testing`) that is created when docker compose is run.

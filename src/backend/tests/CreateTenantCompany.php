@@ -2,10 +2,8 @@
 
 namespace Tests;
 
-use App\Helpers\RolesPermissionsPopulator;
+use App\Models\Company;
 use App\Services\CompanyDatabaseService;
-use App\Services\CompanyService;
-use App\Services\DatabaseProxyManagerService;
 
 class TestCompany {
     public const TEST_COMPANY_NAME = 'Test Company';
@@ -15,23 +13,27 @@ class TestCompany {
     public const TEST_COMPANY_ID = 1;
 }
 
+/**
+ * Turns the schema prepared by RefreshMpmDatabases into a consistent MPM setup by inserting the
+ * central records that link the test company to the conventionally named tenant database.
+ *
+ * This is deliberately a slimmed-down version of CompanyRegistrationService::register(), which
+ * additionally creates and migrates the database, creates the admin user and sends emails.
+ *
+ * Here only plain inserts run, inside the test's transaction. Keep these records in sync whenever
+ * register() changes which central records a company needs.
+ */
 trait CreateTenantCompany {
-    protected int $companyId = 1;
+    protected int $companyId = TestCompany::TEST_COMPANY_ID;
 
+    /**
+     * Laravel calls this for every test by convention (`setUp` + trait name, see
+     * InteractsWithTestCaseLifecycle::setUpTraits()), so it must not be called explicitly.
+     */
     protected function setUpCreateTenantCompany(): void {
-        $databaseProxyManagerService = resolve(DatabaseProxyManagerService::class);
-
-        $databaseProxyManagerService->buildDatabaseConnectionTestCompany(TestCompany::TEST_COMPANY_DATABASE_NAME);
-
-        $this->companyId = $this->createCompany();
-    }
-
-    public function createCompany(): int {
-        $companyService = resolve(CompanyService::class);
-        $companyDatabaseService = resolve(CompanyDatabaseService::class);
-        $databaseProxyManagerService = resolve(DatabaseProxyManagerService::class);
-
-        $company = $companyService->create([
+        // Fixed id because factories such as UserFactory reference the company by a constant id.
+        Company::query()->forceCreate([
+            'id' => TestCompany::TEST_COMPANY_ID,
             'name' => TestCompany::TEST_COMPANY_NAME,
             'address' => 'Sample Test Address',
             'phone' => '+255000456789',
@@ -39,19 +41,9 @@ trait CreateTenantCompany {
             'email' => TestCompany::TEST_COMPANY_ADMIN_EMAIL,
         ]);
 
-        $companyDatabaseService->create([
-            'company_id' => $company->id,
+        resolve(CompanyDatabaseService::class)->createRecord([
+            'company_id' => TestCompany::TEST_COMPANY_ID,
             'database_name' => TestCompany::TEST_COMPANY_DATABASE_NAME,
         ]);
-
-        // Populate roles and permissions for the demo company
-        $databaseProxyManagerService->runForCompany(
-            $company->id,
-            function (): void {
-                RolesPermissionsPopulator::populate();
-            }
-        );
-
-        return $company->id;
     }
 }

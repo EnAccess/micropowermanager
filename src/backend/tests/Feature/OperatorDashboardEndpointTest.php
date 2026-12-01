@@ -6,12 +6,9 @@ use App\Jobs\OperatorDashboardRebuildJob;
 use App\Services\OperatorDashboardService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class OperatorDashboardEndpointTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private const string USERNAME = 'operator';
     private const string PASSWORD = 'operator-secret';
 

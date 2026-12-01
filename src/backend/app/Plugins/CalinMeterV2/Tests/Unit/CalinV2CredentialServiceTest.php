@@ -13,12 +13,9 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Psr\Http\Message\RequestInterface;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class CalinV2CredentialServiceTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     /** @var list<array{request: RequestInterface}> */
     private array $history = [];
 

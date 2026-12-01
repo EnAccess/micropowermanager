@@ -10,12 +10,9 @@ use App\Plugins\PesapalPaymentProvider\Models\PesapalTransaction;
 use App\Plugins\PesapalPaymentProvider\Modules\Api\PesapalApiService;
 use App\Plugins\PesapalPaymentProvider\Services\PesapalCredentialService;
 use App\Plugins\PesapalPaymentProvider\Services\PesapalTransactionService;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class PesapalTransactionServiceInitiatePaymentTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     /**
      * @param array<string, mixed> $apiResponse
      */
