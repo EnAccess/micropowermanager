@@ -107,8 +107,8 @@ Vue.component("sms_transaction_parser", SmsTransactionParserSetup)
 Vue.component("vodacom_mz_payment_provider", VodacomMzPaymentProvider)
 Vue.component("flutterwave_payment_provider", FlutterwavePaymentProvider)
 Vue.component("airtel_payment_provider", AirtelPaymentProvider)
-Vue.component("ego_sms_gateway", EgoSmsGatewayOverview)
 Vue.component("buyi_meter", BuyiMeter)
+Vue.component("ego_sms_gateway", EgoSmsGatewayOverview)
 // NEW PLUGIN PLACEHOLDER (DO NOT REMOVE THIS LINE)
 
 const toArray = (value) => {

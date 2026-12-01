@@ -82,6 +82,6 @@ return [
     FlutterwavePaymentProviderServiceProvider::class,
     StsMeterVendServiceProvider::class,
     AirtelPaymentProviderServiceProvider::class,
-    EgoSmsGatewayServiceProvider::class,
     BuyiMeterServiceProvider::class,
+    EgoSmsGatewayServiceProvider::class,
 ];
