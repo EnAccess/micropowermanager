@@ -2,10 +2,8 @@
 
 namespace Tests;
 
-use App\Helpers\RolesPermissionsPopulator;
+use App\Models\Company;
 use App\Services\CompanyDatabaseService;
-use App\Services\CompanyService;
-use App\Services\DatabaseProxyManagerService;
 
 class TestCompany {
     public const TEST_COMPANY_NAME = 'Test Company';
@@ -16,22 +14,19 @@ class TestCompany {
 }
 
 trait CreateTenantCompany {
-    protected int $companyId = 1;
+    protected int $companyId = TestCompany::TEST_COMPANY_ID;
 
+    /**
+     * Only inserts central records. The tenant database itself is created and migrated once per
+     * process in RefreshMpmDatabases, because DDL like CREATE DATABASE implicitly commits the
+     * open central transaction and would leak rows between tests.
+     *
+     * Note: Laravel calls automatically by convention (see `InteractsWithTestCaseLifecycle.php`).
+     */
     protected function setUpCreateTenantCompany(): void {
-        $databaseProxyManagerService = resolve(DatabaseProxyManagerService::class);
-
-        $databaseProxyManagerService->buildDatabaseConnectionTestCompany(TestCompany::TEST_COMPANY_DATABASE_NAME);
-
-        $this->companyId = $this->createCompany();
-    }
-
-    public function createCompany(): int {
-        $companyService = resolve(CompanyService::class);
-        $companyDatabaseService = resolve(CompanyDatabaseService::class);
-        $databaseProxyManagerService = resolve(DatabaseProxyManagerService::class);
-
-        $company = $companyService->create([
+        // Fixed id because factories such as UserFactory reference the company by a constant id.
+        Company::query()->forceCreate([
+            'id' => TestCompany::TEST_COMPANY_ID,
             'name' => TestCompany::TEST_COMPANY_NAME,
             'address' => 'Sample Test Address',
             'phone' => '+255000456789',
@@ -39,19 +34,9 @@ trait CreateTenantCompany {
             'email' => TestCompany::TEST_COMPANY_ADMIN_EMAIL,
         ]);
 
-        $companyDatabaseService->create([
-            'company_id' => $company->id,
+        resolve(CompanyDatabaseService::class)->createRecord([
+            'company_id' => TestCompany::TEST_COMPANY_ID,
             'database_name' => TestCompany::TEST_COMPANY_DATABASE_NAME,
         ]);
-
-        // Populate roles and permissions for the demo company
-        $databaseProxyManagerService->runForCompany(
-            $company->id,
-            function (): void {
-                RolesPermissionsPopulator::populate();
-            }
-        );
-
-        return $company->id;
     }
 }

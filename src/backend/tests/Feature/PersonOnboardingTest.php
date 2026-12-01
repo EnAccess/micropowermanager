@@ -7,11 +7,9 @@ use App\Models\Person\Person;
 use Database\Factories\Person\PersonFactory;
 use Database\Factories\UserFactory;
 use Tests\CreateEnvironments;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class PersonOnboardingTest extends TestCase {
-    use RefreshMultipleDatabases;
     use CreateEnvironments;
 
     public function testItStoresOnboardingAnswersForAPerson(): void {

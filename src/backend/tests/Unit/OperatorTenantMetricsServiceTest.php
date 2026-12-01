@@ -16,12 +16,9 @@ use Database\Factories\Person\PersonFactory;
 use Database\Factories\TransactionFactory;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class OperatorTenantMetricsServiceTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private OperatorTenantMetricsService $operatorTenantMetricsService;
     private Company $company;
 

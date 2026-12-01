@@ -8,12 +8,9 @@ use App\Models\Transaction\Transaction;
 use App\Plugins\PaystackPaymentProvider\Models\PaystackTransaction;
 use App\Plugins\PaystackPaymentProvider\Modules\Api\PaystackApiService;
 use App\Plugins\PaystackPaymentProvider\Services\PaystackTransactionService;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class PaystackTransactionServiceInitiatePaymentTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     /**
      * @param array<string, mixed> $apiResponse
      */

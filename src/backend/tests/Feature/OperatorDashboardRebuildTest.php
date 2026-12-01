@@ -12,13 +12,10 @@ use Database\Factories\TransactionFactory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 use Tests\TestCompany;
 
 class OperatorDashboardRebuildTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private OperatorDashboardService $operatorDashboardService;
 
     protected function setUp(): void {
