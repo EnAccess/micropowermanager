@@ -26,12 +26,10 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\CreateEnvironments;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class BuyiMeterTest extends TestCase {
     use CreateEnvironments;
-    use RefreshMultipleDatabases;
 
     private const string SECRET_KEY = '000102030405060708090A0B0C0D0E0F';
     private const array CREDENTIALS = [
