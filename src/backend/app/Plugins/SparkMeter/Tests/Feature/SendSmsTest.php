@@ -16,13 +16,10 @@ use App\Plugins\SparkMeter\Models\SmCustomer;
 use App\Plugins\SparkMeter\Models\SmSite;
 use App\Plugins\SparkMeter\Models\SmSmsBody;
 use App\Plugins\SparkMeter\Models\SmSmsFeedbackWord;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class SendSmsTest extends TestCase {
-    use RefreshDatabase;
-
     /** @test */
     public function isMeterResetFeedbackSend(): void {
         Queue::fake();

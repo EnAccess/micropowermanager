@@ -29,11 +29,9 @@ use Database\Factories\Person\PersonFactory;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class AgentSellApplianceTest extends TestCase {
-    use RefreshMultipleDatabases;
     use WithFaker;
 
     public function testAgentSaleRecordsTheDownPaymentAsAnOutstandingRateAndPaysItThroughTheQueue(): void {

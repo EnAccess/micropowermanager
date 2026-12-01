@@ -11,12 +11,9 @@ use App\Plugins\SwiftaPaymentProvider\Exceptions\TransactionNotSettleableExcepti
 use App\Plugins\SwiftaPaymentProvider\Models\SwiftaTransaction;
 use App\Plugins\SwiftaPaymentProvider\Services\SwiftaTransactionService;
 use Illuminate\Support\Facades\Bus;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class SwiftaTransactionCallbackTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private const int COMPANY_ID = 42;
 
     private function makeService(): SwiftaTransactionService {

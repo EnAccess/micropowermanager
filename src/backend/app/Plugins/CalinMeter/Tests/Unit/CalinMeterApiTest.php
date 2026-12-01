@@ -26,12 +26,9 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Psr\Http\Message\RequestInterface;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class CalinMeterApiTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     /** @var list<array{request: RequestInterface}> */
     private array $history = [];
 

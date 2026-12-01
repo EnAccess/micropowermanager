@@ -10,12 +10,9 @@ use Database\Factories\Address\AddressFactory;
 use Database\Factories\Person\PersonFactory;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class TextbeeIncomingSmsTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private string $webhookUrl;
     private string $webhookSecret = 'test-webhook-secret';
 

@@ -7,12 +7,9 @@ use App\Models\User;
 use Database\Factories\Address\AddressFactory;
 use Database\Factories\Person\PersonFactory;
 use Database\Factories\UserFactory;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class SmsConversationSearchTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private const string CUSTOMER_PHONE = '+255712345678';
     private const string STRANGER_PHONE = '+255799887766';
 

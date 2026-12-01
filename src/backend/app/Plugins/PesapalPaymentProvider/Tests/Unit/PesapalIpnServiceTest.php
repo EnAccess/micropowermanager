@@ -9,12 +9,9 @@ use App\Plugins\PesapalPaymentProvider\Services\PesapalIpnService;
 use App\Plugins\PesapalPaymentProvider\Services\PesapalTransactionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class PesapalIpnServiceTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     protected function setUp(): void {
         parent::setUp();
         Log::spy();

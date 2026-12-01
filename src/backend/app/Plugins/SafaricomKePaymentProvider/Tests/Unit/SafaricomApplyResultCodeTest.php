@@ -8,12 +8,9 @@ use App\Jobs\ProcessPayment;
 use App\Plugins\SafaricomKePaymentProvider\Models\SafaricomTransaction;
 use App\Plugins\SafaricomKePaymentProvider\Services\SafaricomTransactionService;
 use Illuminate\Support\Facades\Bus;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class SafaricomApplyResultCodeTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private const int COMPANY_ID = 42;
     private const int RESULT_SUCCESS = 0;
     private const int RESULT_INSUFFICIENT_FUNDS = 1;

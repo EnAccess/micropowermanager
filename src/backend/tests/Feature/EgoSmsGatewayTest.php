@@ -20,12 +20,9 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class EgoSmsGatewayTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private const string RECEIVER = '+256712345678';
     private const string MESSAGE = 'Your token is 1234';
     private const array CREDENTIALS = [
