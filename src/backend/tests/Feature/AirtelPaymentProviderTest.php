@@ -67,6 +67,15 @@ class AirtelPaymentProviderTest extends TestCase {
         $this->assertSame((string) $airtelTransaction->id, $this->xml($enquiry)['REF']);
     }
 
+    public function testACustomerWithoutAPhoneNumberOnRecordCanPay(): void {
+        Address::query()->update(['phone' => null]);
+
+        $this->assertXml($this->callValidation(), 200, 'Success');
+
+        $transaction = AirtelTransaction::query()->firstOrFail()->transaction()->firstOrFail();
+        $this->assertSame('+255712345678', $transaction->sender);
+    }
+
     public function testAFailedPaymentIsReportedAsFailed(): void {
         $this->callValidation();
         $this->callProcess();
