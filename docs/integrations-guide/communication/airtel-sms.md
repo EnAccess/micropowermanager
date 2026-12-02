@@ -14,10 +14,11 @@ Incoming SMS and delivery reports are not supported.
 
 ## Supported countries
 
-The plugin is tested with Airtel Tanzania, where it is used in production.
+This integration has been confirmed to work in production by MicroPowerManager users with Airtel Tanzania.
 
-It uses standard SMPP 3.4 and nothing specific to Tanzania.
-An Airtel bulk SMS account in another country is expected to work the same way, but this has not been tested.
+The plugin implements the [SMPP v3.4 specification](https://smpp.org/SMPP_v3_4_Issue1_2.pdf) and relies on no country-specific behaviour.
+Airtel operating companies in other countries that provide SMPP access according to the same specification are therefore expected to be compatible.
+Such deployments have not yet been verified.
 
 ## Prerequisites
 
@@ -46,15 +47,16 @@ There is no self-service sign-up; you get the account through a bulk SMS contrac
 
 ## Network access
 
-For every SMS, MicroPowerManager opens an outgoing TCP connection to the IP address and port Airtel gave you.
-Your firewall has to allow this connection.
+For each SMS, MicroPowerManager establishes an outgoing TCP connection to the IP address and port provided by Airtel.
+Any firewall between MicroPowerManager and Airtel must permit this connection.
 
-Airtel Tanzania does not restrict the connection by IP address.
-Airtel confirmed this to us, and we connected from an address Airtel had not been told about.
-MicroPowerManager therefore does not need a fixed outgoing IP address for Airtel Tanzania.
+Airtel Tanzania does not restrict SMPP connections by source IP address.
+This has been confirmed by Airtel and verified in practice by connecting from an IP address that had not been registered with Airtel.
+Consequently, a fixed outgoing IP address is not required for Airtel Tanzania.
 
-Other countries are not tested.
-If Airtel restricts your account to fixed IP addresses, MicroPowerManager has to reach Airtel from a static IP address: run it on a server with a fixed outgoing IP address and give that address to Airtel.
+The network requirements of Airtel operating companies in other countries have not yet been verified.
+Where Airtel restricts an account to registered IP addresses, MicroPowerManager must connect from a static IP address.
+In that case, deploy MicroPowerManager on a server with a fixed outgoing IP address and register that address with Airtel.
 
 ## Step 1: Enable the Airtel SMS plugin in MPM
 
