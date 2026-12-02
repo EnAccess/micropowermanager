@@ -6,9 +6,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
-    private const array GATEWAY_TABLES_WITH_PROVIDER_ID = ['africas_talking_messages', 'textbee_messages'];
+    private const array GATEWAY_TABLES_WITH_PROVIDER_ID = ['africas_talking_messages', 'textbee_messages', 'airtel_sms_messages'];
 
-    private const array GATEWAY_TABLES = ['africas_talking_messages', 'textbee_messages', 'viber_messages', 'ego_sms_messages'];
+    private const array GATEWAY_TABLES = ['africas_talking_messages', 'textbee_messages', 'viber_messages', 'ego_sms_messages', 'airtel_sms_messages'];
 
     public function up(): void {
         $schema = Schema::connection('tenant');

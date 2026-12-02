@@ -125,7 +125,7 @@ class SmsGatewayResolverService {
             ],
             AirtelSmsGatewayServiceProvider::SLUG => [
                 'gateway' => resolve(AirtelSmsGateway::class),
-                'args' => [$body, $receiver, $sms],
+                'args' => [$body, $receiver, $message],
             ],
             default => throw new \InvalidArgumentException("Unsupported SMS gateway: {$gateway}"),
         };

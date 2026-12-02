@@ -2,7 +2,7 @@
 
 namespace App\Plugins\AirtelSmsGateway;
 
-use App\Models\Sms;
+use App\Models\Message;
 use App\Plugins\AirtelSmsGateway\Exceptions\MessageNotSentException;
 use App\Plugins\AirtelSmsGateway\Models\AirtelSmsCredential;
 use App\Plugins\AirtelSmsGateway\Models\AirtelSmsMessage;
@@ -16,7 +16,7 @@ class AirtelSmsGateway {
         private SmppTransmitter $smppTransmitter,
     ) {}
 
-    public function sendSms(string $body, string $phoneNumber, Sms $registeredSms): void {
+    public function sendSms(string $body, string $phoneNumber, Message $message): void {
         $credentials = $this->credentialService->getCredentials();
 
         if (!$credentials instanceof AirtelSmsCredential
@@ -32,7 +32,7 @@ class AirtelSmsGateway {
             throw new MessageNotSentException('Invalid phone number');
         }
 
-        $messageId = $this->smppTransmitter->send(
+        $providerMessageId = $this->smppTransmitter->send(
             $credentials->host,
             $credentials->port,
             $credentials->system_id,
@@ -43,8 +43,8 @@ class AirtelSmsGateway {
         );
 
         $this->airtelSmsMessage->newQuery()->create([
-            'sms_id' => $registeredSms->id,
-            'message_id' => $messageId,
+            'message_id' => $message->id,
+            'provider_message_id' => $providerMessageId,
         ]);
     }
 }
