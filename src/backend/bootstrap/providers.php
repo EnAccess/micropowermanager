@@ -2,6 +2,7 @@
 
 use App\Plugins\AfricasTalking\Providers\AfricasTalkingServiceProvider;
 use App\Plugins\AirtelPaymentProvider\Providers\AirtelPaymentProviderServiceProvider;
+use App\Plugins\AirtelSmsGateway\Providers\AirtelSmsGatewayServiceProvider;
 use App\Plugins\AngazaSHS\Providers\AngazaSHSServiceProvider;
 use App\Plugins\BulkRegistration\Providers\BulkRegistrationServiceProvider;
 use App\Plugins\BuyiMeter\Providers\BuyiMeterServiceProvider;
@@ -43,23 +44,23 @@ use App\Providers\HorizonServiceProvider;
 use App\Providers\QueueServiceProvider;
 use App\Providers\ServicesProvider;
 
-return [
-    ApiKeyServiceProvider::class,
-    AppServiceProvider::class,
-    HorizonServiceProvider::class,
-    QueueServiceProvider::class,
-    ServicesProvider::class,
+$pluginProviders = [
     AfricasTalkingServiceProvider::class,
-    TextbeeSmsGatewayServiceProvider::class,
-    SmsTransactionParserServiceProvider::class,
+    AirtelPaymentProviderServiceProvider::class,
+    AirtelSmsGatewayServiceProvider::class,
     AngazaSHSServiceProvider::class,
     BulkRegistrationServiceProvider::class,
+    BuyiMeterServiceProvider::class,
     CalinMeterServiceProvider::class,
+    CalinMeterV2ServiceProvider::class,
     CalinSmartMeterServiceProvider::class,
     ChintMeterServiceProvider::class,
     DalyBmsServiceProvider::class,
     DemoMeterManufacturerServiceProvider::class,
     DemoShsManufacturerServiceProvider::class,
+    EcreeeETenderServiceProvider::class,
+    EgoSmsGatewayServiceProvider::class,
+    FlutterwavePaymentProviderServiceProvider::class,
     GomeLongMeterServiceProvider::class,
     KelinMeterServiceProvider::class,
     MesombServiceProvider::class,
@@ -69,21 +70,26 @@ return [
     PesapalPaymentProviderServiceProvider::class,
     ProspectServiceProvider::class,
     SafaricomKePaymentProviderServiceProvider::class,
+    SmsTransactionParserServiceProvider::class,
     SparkMeterServiceProvider::class,
+    SparkShsServiceProvider::class,
     SteamaMeterServiceProvider::class,
     StronMeterServiceProvider::class,
+    StsMeterVendServiceProvider::class,
     SunKingSHSServiceProvider::class,
     SwiftaServiceProvider::class,
+    TextbeeSmsGatewayServiceProvider::class,
     ViberMessagingServiceProvider::class,
     VodacomMzPaymentProviderServiceProvider::class,
-    WaveMoneyPaymentProviderServiceProvider::class,
     WavecomPaymentProviderServiceProvider::class,
-    EcreeeETenderServiceProvider::class,
-    SparkShsServiceProvider::class,
-    FlutterwavePaymentProviderServiceProvider::class,
-    StsMeterVendServiceProvider::class,
-    CalinMeterV2ServiceProvider::class,
-    AirtelPaymentProviderServiceProvider::class,
-    BuyiMeterServiceProvider::class,
-    EgoSmsGatewayServiceProvider::class,
+    WaveMoneyPaymentProviderServiceProvider::class,
+];
+
+return [
+    ApiKeyServiceProvider::class,
+    AppServiceProvider::class,
+    HorizonServiceProvider::class,
+    QueueServiceProvider::class,
+    ServicesProvider::class,
+    ...$pluginProviders,
 ];

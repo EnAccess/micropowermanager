@@ -73,6 +73,7 @@ The backend integration process involves several key steps to make your plugin d
 #### The Plugin's Service Provider
 
 Every plugin has one main service provider, registered in `src/backend/bootstrap/providers.php`.
+Plugin providers go into the alphabetically sorted `$pluginProviders` array, so plugins developed in parallel don't conflict.
 It implements `App\Lib\IMpmPluginProvider` and so describes the plugin itself; there is no central list of plugins to add it to.
 MicroPowerManager's plugin catalog, `App\Services\MpmPluginCatalog`, is the set of registered providers of that type.
 
@@ -308,16 +309,20 @@ The package generation command creates a default Overview page and registers a f
 
 ![New Plugin Sidebar](images/new-plugin-sidebar.png)
 
-If your plugin requires a more complex routing or sidebar structure, you can modify your plugin’s section in `ExportedRoutes.js` accordingly.
+Each plugin owns its routes in `src/frontend/src/plugins/your-plugin/routes.js`.
+These files are picked up automatically, so `ExportedRoutes.js` never needs to change when adding a plugin.
+Plugins appear in the sidebar in the alphabetical order of their folder names.
+If your plugin requires a more complex routing or sidebar structure, extend this file accordingly.
 The sidebar icon can also be customized in this file to better match your plugin’s functionality or branding.
 
 ```js
-// src/frontend/src/ExportedRoutes.js
+// src/frontend/src/plugins/your-plugin/routes.js
 
-import YourPluginOverview from "./plugins/your-plugin/modules/Overview/Overview"
+import YourPluginOverview from "./modules/Overview/Overview.vue"
 
-export const exportedRoutes = [
-  // ...other routes
+import ChildRouteWrapper from "@/shared/ChildRouteWrapper.vue"
+
+export default [
   {
     path: "/your-plugin",
     component: ChildRouteWrapper,
@@ -352,6 +357,7 @@ The Registration Trail is displayed after each login once your plugin has been e
 Its purpose is to indicate that additional configuration steps may still be required.
 
 The component shown in the trail is configured by registering a global component under your plugin's slug in `main.js`.
+Imports and registrations there are kept in alphabetical order (by import path and by slug).
 
 By default, the package generation command registers the plugin’s overview page.
 
@@ -363,7 +369,7 @@ For example a configuration screen or credentials setup page to guide users thro
 ```js
 // src/frontend/src/main.js
 
-import YourPluginsOtherComponent from "@/plugins/your-plugin/modules/Overview/SomeOtherComponent"
+import YourPluginsOtherComponent from "@/plugins/your-plugin/modules/Overview/SomeOtherComponent.vue"
 
 Vue.component("your_plugin", YourPluginsOtherComponent)
 ```
