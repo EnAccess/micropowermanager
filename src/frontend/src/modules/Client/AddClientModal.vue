@@ -12,12 +12,9 @@
       </md-dialog-title>
 
       <md-dialog-content class="md-layout-item md-size-100">
-        <div v-if="loading">
-          <loader />
-        </div>
-        <div v-else class="md-layout md-gutter">
+        <div class="md-layout md-gutter">
           <div class="md-layout-item md-size-100">
-            <form class="md-layout md-gutter" data-vv-scope="customer-add-form">
+            <form class="md-layout md-gutter" :data-vv-scope="formScope">
               <div class="md-layout-item md-size-100">
                 <div class="divider-title">
                   {{ $tc("phrases.personalInformation") }}
@@ -26,7 +23,7 @@
               <div class="md-layout-item md-size-50 md-small-size-100">
                 <md-field
                   :class="{
-                    'md-invalid': errors.has('customer-add-form.title'),
+                    'md-invalid': !!fieldError('title'),
                   }"
                 >
                   <label for="title">
@@ -39,14 +36,14 @@
                     v-model="personService.person.title"
                   />
                   <span class="md-error">
-                    {{ errors.first("customer-add-form.title") }}
+                    {{ fieldError("title") }}
                   </span>
                 </md-field>
               </div>
               <div class="md-layout-item md-size-50 md-small-size-100">
                 <md-field
                   :class="{
-                    'md-invalid': errors.has('customer-add-form.name'),
+                    'md-invalid': !!fieldError('name'),
                   }"
                 >
                   <label for="name">
@@ -60,14 +57,14 @@
                     v-model="personService.person.name"
                   />
                   <span class="md-error">
-                    {{ errors.first("customer-add-form.name") }}
+                    {{ fieldError("name") }}
                   </span>
                 </md-field>
               </div>
               <div class="md-layout-item md-size-50 md-small-size-100">
                 <md-field
                   :class="{
-                    'md-invalid': errors.has('customer-add-form.surname'),
+                    'md-invalid': !!fieldError('surname'),
                   }"
                 >
                   <label for="surname">
@@ -81,14 +78,14 @@
                     v-validate="'required|min:2'"
                   />
                   <span class="md-error">
-                    {{ errors.first("customer-add-form.surname") }}
+                    {{ fieldError("surname") }}
                   </span>
                 </md-field>
               </div>
               <div class="md-layout-item md-size-50 md-small-size-100">
                 <md-field
                   :class="{
-                    'md-invalid': errors.has('customer-add-form.birthDate'),
+                    'md-invalid': !!fieldError('birthDate', 'birth_date'),
                   }"
                 >
                   <md-datepicker
@@ -105,14 +102,14 @@
                     </label>
                   </md-datepicker>
                   <span class="md-error">
-                    {{ errors.first("customer-add-form.birthDate") }}
+                    {{ fieldError("birthDate", "birth_date") }}
                   </span>
                 </md-field>
               </div>
               <div class="md-layout-item md-size-50 md-small-size-100">
                 <md-field
                   :class="{
-                    'md-invalid': errors.has('customer-add-form.gender'),
+                    'md-invalid': !!fieldError('gender'),
                   }"
                 >
                   <label for="gender">{{ $tc("words.gender") }} :</label>
@@ -132,7 +129,7 @@
                     </md-option>
                   </md-select>
                   <span class="md-error">
-                    {{ errors.first("customer-add-form.gender") }}
+                    {{ fieldError("gender") }}
                   </span>
                 </md-field>
               </div>
@@ -152,7 +149,7 @@
               <div class="md-layout-item md-size-50 md-small-size-100">
                 <md-field
                   :class="{
-                    'md-invalid': errors.has('customer-add-form.email'),
+                    'md-invalid': !!fieldError('email'),
                   }"
                 >
                   <label for="email">
@@ -166,38 +163,18 @@
                     v-model="personService.person.address.email"
                   />
                   <span class="md-error">
-                    {{ errors.first("customer-add-form.email") }}
+                    {{ fieldError("email") }}
                   </span>
                 </md-field>
               </div>
               <div class="md-layout-item md-size-50 md-small-size-100">
-                <template>
-                  <vue-tel-input
-                    id="phone"
-                    name="phone"
-                    ref="phoneInput"
-                    :validCharactersOnly="true"
-                    mode="international"
-                    invalidMsg="invalid phone number"
-                    :disabledFetchingCountry="false"
-                    :disabledFormatting="false"
-                    placeholder="Enter a phone number"
-                    :required="true"
-                    :preferredCountries="['TZ', 'CM', 'KE', 'NG', 'UG']"
-                    autocomplete="off"
-                    enabledCountryCode="true"
-                    v-model="personService.person.address.phone"
-                    @validate="validatePhone"
-                    @input="onPhoneInput"
-                  ></vue-tel-input>
-                  <span
-                    v-if="!phone.valid && firstStepClicked"
-                    style="color: red"
-                    class="md-error"
-                  >
-                    invalid phone number
-                  </span>
-                </template>
+                <phone-input
+                  v-model="personService.person.address.phone"
+                  data-vv-name="phone"
+                  v-validate="'required'"
+                  :error="fieldError('phone')"
+                  @input="onPhoneInput"
+                />
               </div>
               <div class="md-layout-item md-size-100">
                 <div class="divider-title">
@@ -207,14 +184,15 @@
               <div class="md-layout-item md-size-50 md-small-size-100">
                 <city-autocomplete
                   v-model="personService.person.address.cityId"
+                  data-vv-name="city"
                   v-validate="'required'"
-                  :error="errors.first('customer-add-form.city')"
+                  :error="fieldError('city', 'city_id')"
                 />
               </div>
               <div class="md-layout-item md-size-50 md-small-size-100">
                 <md-field
                   :class="{
-                    'md-invalid': errors.has('customer-add-form.street'),
+                    'md-invalid': !!fieldError('street'),
                   }"
                 >
                   <label for="street">
@@ -228,7 +206,7 @@
                     v-validate="'min:5'"
                   />
                   <span class="md-error">
-                    {{ errors.first("customer-add-form.street") }}
+                    {{ fieldError("street") }}
                   </span>
                 </md-field>
               </div>
@@ -257,38 +235,49 @@
 <script>
 import moment from "moment"
 
-import { notify } from "@/mixins/notify.js"
+import { fieldErrors } from "@/mixins/fieldErrors.js"
 import { PersonService } from "@/services/PersonService.js"
 import CityAutocomplete from "@/shared/CityAutocomplete.vue"
-import Loader from "@/shared/Loader.vue"
+import PhoneInput from "@/shared/PhoneInput.vue"
+
+// Request fields this form shows an error for; see `showRequestError`.
+const FORM_FIELDS = [
+  "title",
+  "name",
+  "surname",
+  "birth_date",
+  "gender",
+  "email",
+  "phone",
+  "city_id",
+  "street",
+]
 
 export default {
   name: "AddClientModal",
-  mixins: [notify],
+  mixins: [fieldErrors],
   props: {
     showAddClient: {
       required: true,
       type: Boolean,
     },
   },
-  components: { CityAutocomplete, Loader },
+  components: { CityAutocomplete, PhoneInput },
   data() {
     return {
       personService: new PersonService(),
+      formScope: "customer-add-form",
       loading: false,
-      phone: {
-        valid: true,
-      },
-      firstStepClicked: false,
+      phoneCountryCode: null,
     }
   },
   methods: {
     async save() {
-      this.firstStepClicked = true
-      const validator = await this.$validator.validateAll("customer-add-form")
-      if (!validator) return
+      this.serverErrors = {}
+      const valid = await this.$validator.validateAll(this.formScope)
+      if (!valid) return
 
-      if (!this.phone.valid) return
+      this.loading = true
       try {
         const personParams = {
           email: this.personService.person.address.email,
@@ -298,7 +287,7 @@ export default {
           street: this.personService.person.address.street,
           cityId: this.personService.person.address.cityId,
           isPrimary: true,
-          country_code: this.phone.countryCode,
+          country_code: this.phoneCountryCode,
           title: this.personService.person.title,
           education: this.personService.person.education,
           birthDate: this.personService.person.birthDate
@@ -317,8 +306,10 @@ export default {
           }),
         )
         await this.$router.push(`/people/${person.id}`)
-      } catch (e) {
-        this.alertNotify("error", e.message)
+      } catch (error) {
+        this.showRequestError(error, FORM_FIELDS)
+      } finally {
+        this.loading = false
       }
     },
     cancel() {
@@ -329,11 +320,9 @@ export default {
     onDialogToggled(active) {
       if (!active) this.$emit("hideAddCustomer")
     },
-    validatePhone(phone) {
-      this.phone = phone
-    },
     onPhoneInput(_, phone) {
-      this.phone = phone
+      this.phoneCountryCode = phone?.countryCode ?? null
+      this.clearServerError("phone")
     },
   },
 }

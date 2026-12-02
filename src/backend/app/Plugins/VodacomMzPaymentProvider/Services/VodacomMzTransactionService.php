@@ -9,6 +9,7 @@ use App\Models\Transaction\Transaction;
 use App\Plugins\VodacomMzPaymentProvider\Exceptions\VodacomMzApiResponseException;
 use App\Plugins\VodacomMzPaymentProvider\Http\Clients\VodacomMzApiClient;
 use App\Plugins\VodacomMzPaymentProvider\Models\VodacomMzTransaction;
+use App\Rules\InternationalPhoneNumber;
 use App\Services\AbstractPaymentAggregatorTransactionService;
 use App\Services\Interfaces\PaymentInitiator;
 use Illuminate\Support\Facades\Validator;
@@ -85,7 +86,7 @@ class VodacomMzTransactionService extends AbstractPaymentAggregatorTransactionSe
         // Unlike redirect-based providers, the C2B push has nowhere to go without a real MSISDN:
         // the OpenAPI prompts the payer on this number. Rejecting it here keeps the failure
         // readable and avoids persisting a transaction that could never have been paid.
-        if (Validator::make(['sender' => $sender], ['sender' => ['required', 'phone:INTERNATIONAL']])->fails()) {
+        if (Validator::make(['sender' => $sender], ['sender' => ['required', new InternationalPhoneNumber()]])->fails()) {
             throw new PayerPhoneNotFoundException("'{$sender}' is not a phone number the M-Pesa payment request can be sent to. Send payer_phone with the request.");
         }
 
