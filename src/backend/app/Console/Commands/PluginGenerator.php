@@ -34,6 +34,32 @@ class PluginGenerator extends Command {
         File::put($path, $content);
     }
 
+    /**
+     * Inserts `$line` among the lines matching `$pattern`, keeping them sorted by the pattern's first capture group.
+     * Plugin registries are kept sorted so that plugins developed in parallel add lines at different places and don't conflict.
+     */
+    private function insertSortedLine(string $content, string $pattern, string $line): string {
+        if (str_contains($content, $line)) {
+            return $content;
+        }
+
+        preg_match($pattern, $line, $lineMatch);
+        preg_match_all($pattern, $content, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        if ($lineMatch === [] || $matches === []) {
+            throw new \RuntimeException("Could not find where to insert `{$line}`.");
+        }
+
+        foreach ($matches as $match) {
+            if (strcasecmp($match[1][0], $lineMatch[1]) > 0) {
+                return substr_replace($content, $line."\n", $match[0][1], 0);
+            }
+        }
+
+        $lastMatch = end($matches)[0];
+
+        return substr_replace($content, "\n".$line, $lastMatch[1] + strlen($lastMatch[0]), 0);
+    }
+
     private function guessDocsCategory(string $pluginName): string {
         foreach (self::DOCS_CATEGORY_PATTERNS as $docsCategory => $pattern) {
             if (preg_match($pattern, $pluginName) === 1) {
@@ -200,101 +226,42 @@ class PluginGenerator extends Command {
         // Step 2.1: Register plugin provider with Laravel
         $this->outputComponents()->info('Registering ServiceProvider in bootstrap/providers.php...');
         $providersFile = "{$projectRootBackend}/bootstrap/providers.php";
-        $providersContent = File::get($providersFile);
+        $providersContent = $this->insertSortedLine(
+            File::get($providersFile),
+            '/^use App\\\\Plugins\\\\(\\w+)\\\\.*;$/m',
+            "use App\\Plugins\\{$nameSpace}\\Providers\\{$nameSpace}ServiceProvider;",
+        );
 
-        $useStatement = "use App\Plugins\\{$nameSpace}\\Providers\\{$nameSpace}ServiceProvider;";
-        if (!str_contains($providersContent, $useStatement)) {
-            $providersContent = preg_replace(
-                '/(use App\\\Plugins\\\\\S*ServiceProvider;)(?!.*use App\\\Plugins\\\)/s',
-                "$1\n{$useStatement}",
-                $providersContent
-            );
-        }
-
-        // Add to providers array before closing bracket
-        $providersContent = preg_replace(
-            '/];\s*$/m',
-            "    {$nameSpace}ServiceProvider::class,\n];\n",
-            $providersContent
+        $providersContent = preg_replace_callback(
+            '/^\$pluginProviders = \[$.*?^\];$/ms',
+            fn (array $pluginProviders): string => $this->insertSortedLine(
+                $pluginProviders[0],
+                '/^    (\w+)::class,$/m',
+                "    {$nameSpace}ServiceProvider::class,",
+            ),
+            $providersContent,
         );
 
         File::put($providersFile, $providersContent);
 
         $this->outputComponents()->success("Plugin provider {$nameSpace}ServiceProvider added to {$providersFile}.");
 
-        // Step 2.2: Add plugin UI component to ExportedRoutes.js (this generates the sidebar entry)
-        $exportedRoutesFile = "{$projectRootFrontend}/src/ExportedRoutes.js";
-        $exportedRoutesFileContent = File::get($exportedRoutesFile);
-
-        $importStatement = "import {$nameSpace}Overview from \"@/plugins/{$pluginName}/modules/Overview/Overview.vue\"";
-        if (!str_contains($exportedRoutesFileContent, $importStatement)) {
-            $exportedRoutesFileContent = preg_replace(
-                '/(import.*from "@\\/plugins\\/\\S*)(?!import.*)/s',
-                "$1\n{$importStatement}",
-                $exportedRoutesFileContent
-            );
-        }
-
-        $exportedRoutesSnippet = <<<JS
-{
-    path: "/{$pluginName}",
-    component: ChildRouteWrapper,
-    meta: {
-      sidebar: {
-        enabled_by_mpm_plugin: "{$pluginSlug}",
-        name: "{$pluginNameHumanReadable}",
-        icon: "cloud_upload",
-      },
-    },
-    children: [
-      {
-        path: "overview",
-        component: {$nameSpace}Overview,
-        meta: {
-          layout: "default",
-          sidebar: {
-            enabled: true,
-            name: "Overview",
-          },
-        },
-      },
-    ],
-  },
-JS;
-
-        $exportedRoutesFileContent = preg_replace(
-            '/^(\s*)(\/\/ NEW PLUGIN PLACEHOLDER \(DO NOT REMOVE THIS LINE\))/m',
-            '$1'.$exportedRoutesSnippet."\n".'$1$2',
-            $exportedRoutesFileContent,
-            1,
-        );
-
-        File::put($exportedRoutesFile, $exportedRoutesFileContent);
-
-        $this->outputComponents()->success("Plugin frontend routes added to {$exportedRoutesFile}.");
-
-        // Step 2.3: Export a global component to be displayed in
+        // Step 2.2: Register the global component shown in the registration tail
         $mainJsFile = "{$projectRootFrontend}/src/main.js";
-        $mainJsFileFileContent = File::get($mainJsFile);
-
-        $mainJsImportStatement = "import {$nameSpace}Overview from \"@/plugins/{$pluginName}/modules/Overview/Overview.vue\"";
-        if (!str_contains($mainJsFileFileContent, $mainJsImportStatement)) {
-            $mainJsFileFileContent = preg_replace(
-                '/(import.*from "@\\/plugins\\/\\S*)(?!import.*)/s',
-                "$1\n{$mainJsImportStatement}",
-                $mainJsFileFileContent
-            );
-        }
-
-        $mainJsSnippet = "Vue.component(\"{$pluginSlug}\", {$nameSpace}Overview)";
-        $mainJsFileFileContent = preg_replace(
-            '/^(\s*)(\/\/ NEW PLUGIN PLACEHOLDER \(DO NOT REMOVE THIS LINE\))/m',
-            '$1'.$mainJsSnippet."\n".'$1$2',
-            $mainJsFileFileContent,
-            1,
+        $mainJsFileContent = $this->insertSortedLine(
+            File::get($mainJsFile),
+            '/^import \\w+ from "@\\/plugins\\/([^"]+)"$/m',
+            "import {$nameSpace}Overview from \"@/plugins/{$pluginName}/modules/Overview/Overview.vue\"",
+        );
+        // Only plugin registrations use lowercase snake_case slugs, other global components are PascalCase.
+        // `default` (the layout) is the one lowercase exception.
+        $mainJsFileContent = $this->insertSortedLine(
+            $mainJsFileContent,
+            '/^Vue\\.component\\("(?!default")([a-z0-9_]+)", \\w+\\)$/m',
+            "Vue.component(\"{$pluginSlug}\", {$nameSpace}Overview)",
         );
 
-        File::put($mainJsFile, $mainJsFileFileContent);
+        File::put($mainJsFile, $mainJsFileContent);
 
         $this->outputComponents()->success("Global Overview component added to {$mainJsFile}.");
 
