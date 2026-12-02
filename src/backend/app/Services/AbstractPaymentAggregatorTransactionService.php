@@ -26,7 +26,6 @@ abstract class AbstractPaymentAggregatorTransactionService {
     use HasCrudOperations;
 
     private const int MINIMUM_TRANSACTION_AMOUNT = 0;
-    private const string UNKNOWN_SENDER = '-';
     protected string $payerPhoneNumber;
     public protected(set) string $meterSerialNumber;
     public protected(set) float $minimumPurchaseAmount;
@@ -48,7 +47,26 @@ abstract class AbstractPaymentAggregatorTransactionService {
         return $this->paymentProviderTransaction;
     }
 
+    /**
+     * For a payment that is credited to the customer's phone number on record.
+     */
     public function validatePaymentOwner(string $meterSerialNumber, float $amount): void {
+        $this->validateMeterAndCustomer($meterSerialNumber, $amount);
+
+        $this->payerPhoneNumber = $this->getTransactionSender($meterSerialNumber);
+    }
+
+    /**
+     * For a provider whose own request names the paying phone number, like Airtel Money.
+     * The customer then needs no phone number on record.
+     */
+    public function validatePaymentOwnerPaidFrom(string $meterSerialNumber, float $amount, string $payerPhoneNumber): void {
+        $this->validateMeterAndCustomer($meterSerialNumber, $amount);
+
+        $this->payerPhoneNumber = $payerPhoneNumber;
+    }
+
+    private function validateMeterAndCustomer(string $meterSerialNumber, float $amount): void {
         if (!($meter = $this->meter->findBySerialNumber($meterSerialNumber)) instanceof Meter) {
             throw new ModelNotFoundException('Meter not found with serial number you entered');
         }
@@ -65,9 +83,6 @@ abstract class AbstractPaymentAggregatorTransactionService {
         $this->minimumPurchaseAmount = $meterTariff->minimum_purchase_amount ?? self::MINIMUM_TRANSACTION_AMOUNT;
         $this->customerId = $customerId;
         $this->amount = $amount;
-
-        // A customer does not need a phone number on record to pay.
-        $this->payerPhoneNumber = $this->getTransactionSender($meterSerialNumber) ?? self::UNKNOWN_SENDER;
     }
 
     /**
@@ -252,7 +267,7 @@ abstract class AbstractPaymentAggregatorTransactionService {
         }
     }
 
-    private function getTransactionSender(string $meterSerialNumber): ?string {
+    private function getTransactionSender(string $meterSerialNumber): string {
         $meter = $this->meter->newQuery()
             ->where(
                 'serial_number',

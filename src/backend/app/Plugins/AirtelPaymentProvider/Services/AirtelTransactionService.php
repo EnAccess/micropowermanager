@@ -55,8 +55,8 @@ class AirtelTransactionService extends AbstractPaymentAggregatorTransactionServi
         }
 
         $amount = (float) $command['AMOUNT'];
-        $this->validatePaymentOwner($command['REFERENCE'], $amount);
-        $this->payerPhoneNumber = $this->internationalPhoneNumber($command['CUSTOMERMSISDN']);
+        // Airtel names the paying number, so the customer needs no phone number on record.
+        $this->validatePaymentOwnerPaidFrom($command['REFERENCE'], $amount, $this->internationalPhoneNumber($command['CUSTOMERMSISDN']));
 
         $this->imitateTransactionForValidation([
             'amount' => $amount,
