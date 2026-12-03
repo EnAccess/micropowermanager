@@ -1,7 +1,7 @@
 <template>
   <div class="row">
     <widget :title="$tc('words.profile')">
-      <form class="md-layout" data-vv-scope="address">
+      <form class="md-layout" :data-vv-scope="formScope">
         <md-card class="md-layout-item md-size-100">
           <md-card-content>
             <div class="md-layout md-gutter">
@@ -38,33 +38,13 @@
                 </md-field>
               </div>
               <div class="md-layout-item md-size-50 md-small-size-100">
-                <template>
-                  <vue-tel-input
-                    id="phone"
-                    :key="`phone-${userService.user.id}-${refreshKey}`"
-                    :validCharactersOnly="true"
-                    mode="international"
-                    invalidMsg="invalid phone number"
-                    :disabledFetchingCountry="false"
-                    :disabledFormatting="false"
-                    placeholder="Enter a phone number"
-                    :required="true"
-                    :preferredCountries="['TZ', 'CM', 'KE', 'NG', 'UG']"
-                    autocomplete="off"
-                    :name="$tc('words.phone')"
-                    enabledCountryCode="true"
-                    v-model="userService.user.phone"
-                    @validate="validatePhone"
-                    @input="onPhoneInput"
-                  ></vue-tel-input>
-                  <span
-                    v-if="!phone.valid && firstStepClicked"
-                    style="color: red"
-                    class="md-error"
-                  >
-                    invalid phone number
-                  </span>
-                </template>
+                <phone-input
+                  v-model="userService.user.phone"
+                  data-vv-name="phone"
+                  v-validate="'required'"
+                  :error="fieldError('phone')"
+                  @input="clearServerError('phone')"
+                />
               </div>
               <div class="md-layout-item md-size-50 md-small-size-100">
                 <md-field>
@@ -79,7 +59,7 @@
                   v-model="selectedCity"
                   :name="$tc('words.city')"
                   v-validate="'required'"
-                  :error="errors.first('address.' + $tc('words.city'))"
+                  :error="fieldError($tc('words.city'), 'city_id')"
                 />
               </div>
               <div class="md-layout-item md-size-100">
@@ -171,58 +151,34 @@
 </template>
 
 <script>
-import { notify } from "@/mixins/notify.js"
+import { fieldErrors } from "@/mixins/fieldErrors.js"
 import { UserPasswordService } from "@/services/UserPasswordService.js"
 import { UserService } from "@/services/UserService.js"
 import CityAutocomplete from "@/shared/CityAutocomplete.vue"
+import PhoneInput from "@/shared/PhoneInput.vue"
 import Widget from "@/shared/Widget.vue"
+
+// Request fields this form shows an error for; see `showRequestError`.
+const FORM_FIELDS = ["phone", "city_id"]
 
 export default {
   name: "Profile",
-  mixins: [notify],
-  components: { CityAutocomplete, Widget },
+  mixins: [fieldErrors],
+  components: { CityAutocomplete, PhoneInput, Widget },
   data() {
     return {
+      formScope: "address",
       sending: false,
       modalVisibility: false,
       selectedCity: null,
-      firstStepClicked: false,
-      refreshKey: 0,
       userService: new UserService(),
       passwordService: new UserPasswordService(),
-      phone: {
-        valid: true,
-      },
     }
-  },
-  computed: {
-    phoneInput: {
-      get() {
-        return typeof this.userService.user.phone === "string"
-          ? this.userService.user.phone
-          : ""
-      },
-      set(val) {
-        this.userService.user.phone = val
-      },
-    },
   },
   async mounted() {
     await this.getUser()
-    if (
-      !this.userService.user.phone ||
-      typeof this.userService.user.phone !== "string"
-    ) {
-      this.userService.user.phone = ""
-    }
   },
   methods: {
-    validatePhone(phone) {
-      this.phone = phone
-    },
-    onPhoneInput(_, phone) {
-      this.phone = phone
-    },
     async getUser() {
       try {
         await this.userService.get(
@@ -235,18 +191,20 @@ export default {
           this.userService.user.phone = ""
         }
         this.selectedCity = this.userService.user.cityId ?? null
+        // Filling the fields counts as input to vee-validate; errors should
+        // only appear once the user edits or saves.
+        await this.$nextTick()
+        this.$validator.reset(this.formScope)
       } catch (error) {
         this.alertNotify("error", error.message)
       }
     },
     async updateDetails() {
-      this.firstStepClicked = true
+      this.serverErrors = {}
+      const validation = await this.$validator.validateAll(this.formScope)
+      if (!validation) return
+
       this.sending = true
-      let validation = await this.$validator.validateAll("address")
-      if (!validation || !this.phone.valid) {
-        this.sending = false
-        return
-      }
       if (this.selectedCity !== undefined) {
         this.userService.user.cityId = this.selectedCity
       }
@@ -256,9 +214,10 @@ export default {
         // Refresh user data after successful update
         await this.getUser()
       } catch (error) {
-        this.alertNotify("error", error.message)
+        this.showRequestError(error, FORM_FIELDS)
+      } finally {
+        this.sending = false
       }
-      this.sending = false
     },
     async changePassword() {
       this.sending = true

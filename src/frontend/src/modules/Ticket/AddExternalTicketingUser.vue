@@ -6,7 +6,7 @@
           <div class="md-layout-item md-size-100">
             <md-field
               :class="{
-                'md-invalid': errors.has($tc('words.name')),
+                'md-invalid': !!fieldError($tc('words.name'), 'username'),
               }"
             >
               <label>{{ $tc("words.name") }}</label>
@@ -17,35 +17,16 @@
                 v-validate="'required|min:3'"
               ></md-input>
               <span class="md-error">
-                {{ errors.first($tc("words.name")) }}
+                {{ fieldError($tc("words.name"), "username") }}
               </span>
             </md-field>
-            <template>
-              <vue-tel-input
-                id="phone"
-                :validCharactersOnly="true"
-                mode="international"
-                invalidMsg="invalid phone number"
-                :disabledFetchingCountry="false"
-                :disabledFormatting="false"
-                placeholder="Enter a phone number"
-                :required="true"
-                :preferredCountries="['TZ', 'CM', 'KE', 'NG', 'UG']"
-                autocomplete="off"
-                :name="$tc('words.phone')"
-                enabledCountryCode="true"
-                :value="ticketUserService.newUser.phone || ''"
-                @validate="validatePhone"
-                @input="onPhoneInput"
-              />
-              <span
-                v-if="phoneObj && phoneObj.valid === false && firstStepClicked"
-                style="color: red"
-                class="md-error"
-              >
-                invalid phone number
-              </span>
-            </template>
+            <phone-input
+              v-model="ticketUserService.newUser.phone"
+              data-vv-name="phone"
+              v-validate="'required'"
+              :error="fieldError('phone')"
+              @input="clearServerError('phone')"
+            />
           </div>
         </div>
         <md-progress-bar md-mode="indeterminate" v-if="saving" />
@@ -73,71 +54,47 @@
 </template>
 
 <script>
-import { notify } from "@/mixins/notify.js"
+import { fieldErrors } from "@/mixins/fieldErrors.js"
 import { TicketUserService } from "@/services/TicketUserService.js"
 import { EventBus } from "@/shared/eventbus.js"
+import PhoneInput from "@/shared/PhoneInput.vue"
+
+// Request fields this form shows an error for; see `showRequestError`.
+const FORM_FIELDS = ["username", "phone"]
 
 export default {
   name: "AddExternalTicketingUser",
-  mixins: [notify],
+  mixins: [fieldErrors],
+  components: { PhoneInput },
   data() {
     return {
       ticketUserService: new TicketUserService(),
-      phoneObj: { valid: null },
-      firstStepClicked: false,
       saving: false,
     }
   },
-  mounted() {},
   methods: {
-    validatePhone(phone) {
-      this.phoneObj = phone || { valid: false }
-    },
-    onPhoneInput(value) {
-      this.ticketUserService.newUser.phone = value == null ? "" : String(value)
-    },
     async saveUser() {
-      this.firstStepClicked = true
-      if (this.phoneObj && this.phoneObj.valid === false) {
-        this.alertNotify("error", this.$tc("phrases.invalidPhoneNumber"))
-        return
-      }
+      this.serverErrors = {}
+      const valid = await this.$validator.validateAll()
+      if (!valid) return
 
+      this.saving = true
       try {
-        this.saving = true
-        const name = this.ticketUserService.newUser.name
-        const phone = this.ticketUserService.newUser.phone
-        const created = await this.ticketUserService.createExternalUser(
-          name,
-          phone,
+        await this.ticketUserService.createExternalUser(
+          this.ticketUserService.newUser.name,
+          this.ticketUserService.newUser.phone,
         )
-
-        if (created && created.statusCode) {
-          this.alertNotify("error", created.message || "Failed to create user")
-          return
-        }
-
-        if (created && (created.id || created.success)) {
-          this.$emit("created", created)
-          this.alertNotify(
-            "success",
-            "External ticketing user created successfully",
-          )
-          EventBus.$emit("ticket.add.user", false)
-          this.ticketUserService.resetNewUser()
-          this.$validator.reset()
-          this.firstStepClicked = false
-          this.phoneObj = { valid: null }
-          this.$emit("cancel")
-        } else {
-          this.alertNotify("error", "User created but response invalid")
-        }
-      } catch (err) {
-        const msg =
-          (err.response && err.response.data && err.response.data.message) ||
-          err.message ||
-          "Failed to create user"
-        this.alertNotify("error", msg)
+        this.$emit("created")
+        this.alertNotify(
+          "success",
+          "External ticketing user created successfully",
+        )
+        EventBus.$emit("ticket.add.user", false)
+        this.ticketUserService.resetNewUser()
+        this.$validator.reset()
+        this.$emit("cancel")
+      } catch (error) {
+        this.showRequestError(error, FORM_FIELDS)
       } finally {
         this.saving = false
       }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\InternationalPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class PersonRequest extends FormRequest {
@@ -55,9 +56,9 @@ class PersonRequest extends FormRequest {
              */
             'email' => ['sometimes', 'nullable', 'email'],
             /*
-             * @example +1111
+             * @example +255712345678
              */
-            'phone' => ['sometimes', 'min:11'],
+            'phone' => ['sometimes', 'nullable', new InternationalPhoneNumber()],
             /*
              * @example NG
              */

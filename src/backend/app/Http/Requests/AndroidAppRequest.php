@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\InternationalPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AndroidAppRequest extends FormRequest {
@@ -21,7 +22,7 @@ class AndroidAppRequest extends FormRequest {
         return [
             'name' => ['required', 'min:3'],
             'surname' => ['required', 'min:3'],
-            'phone' => ['required', 'min:11', 'regex:(^\+)', 'numeric'],
+            'phone' => ['required', new InternationalPhoneNumber(), 'numeric'],
             'tariff_id' => ['required'],
             'geo_points' => ['required'],
             'serial_number' => ['required', 'string'],

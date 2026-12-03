@@ -1,6 +1,6 @@
 import moment from "moment"
 
-import { ErrorHandler } from "@/Helpers/ErrorHandler.js"
+import { ErrorHandler, toRequestError } from "@/Helpers/ErrorHandler.js"
 import MaintenanceRepository from "@/repositories/MaintenanceRepository.js"
 
 export class MaintenanceService {
@@ -45,15 +45,9 @@ export class MaintenanceService {
 
   async createMaintenance(personalData) {
     try {
-      let response = await this.repository.create(personalData)
-      if (response.status === 200 || response.status === 201) {
-        return response
-      } else {
-        return new ErrorHandler(response.error, "http", response.status)
-      }
+      return await this.repository.create(personalData)
     } catch (e) {
-      let errorMessage = e.response.data.message
-      return new ErrorHandler(errorMessage, "http")
+      throw toRequestError(e)
     }
   }
 

@@ -17,9 +17,9 @@
         md-fixed-header
       >
         <md-table-row
-          @click="editAddress(item, index)"
+          @click="editAddress(item)"
           slot="md-table-row"
-          slot-scope="{ item, index }"
+          slot-scope="{ item }"
         >
           <md-table-cell :md-label="$tc('words.street')" md-sort-by="street">
             {{ item.street }}
@@ -53,111 +53,108 @@
         </md-table-row>
       </md-table>
     </widget>
-    <md-dialog
-      class="address-edit-container md-size-100"
-      :md-active.sync="modalVisibility"
-    >
-      <md-dialog-title v-if="editFlag">
-        {{ $tc("phrases.updateAddress") }}
-      </md-dialog-title>
-      <md-dialog-title v-if="!editFlag">
-        {{ $tc("phrases.newAddress") }}
+    <md-dialog class="address-dialog" :md-active.sync="modalVisibility">
+      <md-dialog-title>
+        {{ form.id ? $tc("phrases.updateAddress") : $tc("phrases.newAddress") }}
       </md-dialog-title>
       <md-dialog-content>
-        <div class="md-layout md-gutter">
+        <form
+          class="md-layout md-gutter"
+          :data-vv-scope="formScope"
+          @submit.prevent="saveAddress"
+        >
           <div class="md-layout-item md-size-50 md-small-size-100">
-            <city-autocomplete v-model="newAddress.city_id" />
+            <city-autocomplete
+              v-model="form.city_id"
+              data-vv-name="city"
+              v-validate="'required'"
+              :error="fieldError('city', 'city_id')"
+            />
           </div>
-
           <div class="md-layout-item md-size-50 md-small-size-100">
-            <md-field>
-              <label for="Street">
-                {{ $tc("words.street") }}
-              </label>
+            <md-field :class="{ 'md-invalid': !!fieldError('street') }">
+              <label for="address-street">{{ $tc("words.street") }}</label>
               <md-input
-                type="text"
-                id="Street"
-                name="Street"
-                v-model="newAddress.street"
+                id="address-street"
+                name="street"
+                v-model="form.street"
               />
+              <span class="md-error">{{ fieldError("street") }}</span>
             </md-field>
           </div>
-        </div>
-
-        <div class="md-layout md-gutter md-size-100">
           <div class="md-layout-item md-size-50 md-small-size-100">
-            <md-field name="email">
-              <label for="email">{{ $tc("words.email") }}</label>
-              <md-input type="email" name="email" v-model="newAddress.email" />
+            <md-field :class="{ 'md-invalid': !!fieldError('email') }">
+              <label for="address-email">{{ $tc("words.email") }}</label>
+              <md-input
+                id="address-email"
+                type="email"
+                name="email"
+                v-model="form.email"
+                v-validate="'email'"
+              />
+              <span class="md-error">{{ fieldError("email") }}</span>
             </md-field>
           </div>
-
           <div class="md-layout-item md-size-50 md-small-size-100">
-            <template>
-              <vue-tel-input
-                name="phone"
-                id="phone"
-                :validCharactersOnly="true"
-                mode="international"
-                invalidMsg="invalid phone number"
-                :disabledFetchingCountry="false"
-                :disabledFormatting="false"
-                placeholder="Enter a phone number"
-                :required="true"
-                :preferredCountries="['TZ', 'CM', 'KE', 'NG', 'UG']"
-                autocomplete="off"
-                enabledCountryCode="true"
-                v-model="newAddress.phone"
-                @validate="validatePhone"
-                @input="onPhoneInput"
-              ></vue-tel-input>
-              <span
-                v-if="!phone.valid && firstStepClicked"
-                style="color: red"
-                class="md-error"
-              >
-                invalid phone number
-              </span>
-            </template>
+            <phone-input
+              id="address-phone"
+              v-model="form.phone"
+              data-vv-name="phone"
+              v-validate="'required'"
+              :error="fieldError('phone')"
+              @input="clearServerError('phone')"
+            />
           </div>
-        </div>
-
-        <div class="md-layout md-size-100">
           <div class="md-layout-item md-size-100">
-            <label>
-              <input type="checkbox" v-model="newAddress.primary" />
+            <md-checkbox v-model="form.primary">
               {{ $tc("words.primary") }}
-            </label>
+            </md-checkbox>
           </div>
-        </div>
+        </form>
       </md-dialog-content>
       <md-dialog-actions>
-        <md-button class="md-accent" @click="closeModal()">
+        <md-button :disabled="saving" @click="closeModal">
           {{ $tc("words.close") }}
         </md-button>
-
         <md-button
-          class="md-primary btn-lg"
-          @click="saveAddress()"
-          v-text="editFlag ? this.$tc('words.update') : this.$tc('words.save')"
-        />
+          class="md-raised md-primary"
+          :disabled="saving"
+          @click="saveAddress"
+        >
+          {{ form.id ? $tc("words.update") : $tc("words.save") }}
+        </md-button>
       </md-dialog-actions>
+      <md-progress-bar v-if="saving" md-mode="indeterminate" />
     </md-dialog>
   </div>
 </template>
 
 <script>
-import { ErrorHandler } from "@/Helpers/ErrorHandler.js"
-import { notify } from "@/mixins/notify.js"
-import { Address, Addresses } from "@/services/AddressService.js"
+import { fieldErrors } from "@/mixins/fieldErrors.js"
+import { Addresses } from "@/services/AddressService.js"
 import CityAutocomplete from "@/shared/CityAutocomplete.vue"
 import { EventBus } from "@/shared/eventbus.js"
+import PhoneInput from "@/shared/PhoneInput.vue"
 import Widget from "@/shared/Widget.vue"
+
+const FORM_SCOPE = "address-form"
+const FORM_FIELDS = ["city_id", "street", "email", "phone"]
+
+function emptyForm() {
+  return {
+    id: null,
+    city_id: null,
+    street: "",
+    email: "",
+    phone: "",
+    primary: false,
+  }
+}
 
 export default {
   name: "Addresses",
-  components: { CityAutocomplete, Widget },
-  mixins: [notify],
+  components: { CityAutocomplete, PhoneInput, Widget },
+  mixins: [fieldErrors],
   props: {
     personId: Number,
   },
@@ -166,12 +163,9 @@ export default {
       addresses: new Addresses(this.personId),
       subscriber: "personAddresses",
       modalVisibility: false,
-      newAddress: { city_id: null },
-      editFlag: false,
-      addressIndex: 0,
-      phone: {
-        valid: true,
-      },
+      formScope: FORM_SCOPE,
+      form: emptyForm(),
+      saving: false,
     }
   },
   mounted() {
@@ -191,100 +185,55 @@ export default {
       )
     },
     addNewAddress() {
-      this.editFlag = false
-      this.showModal()
+      this.openModal(emptyForm())
     },
-    showModal() {
-      this.modalVisibility = true
-    },
-    editAddress(address, index) {
-      this.editFlag = true
-      this.addressIndex = index
-      this.newAddress = {
+    editAddress(address) {
+      this.openModal({
         id: address.id,
-        email: address.email,
-        street: address.street,
-        phone: address.phone,
         city_id: address.city_id,
+        street: address.street,
+        email: address.email,
+        phone: address.phone,
         primary: address.primary,
-      }
-      this.showModal()
+      })
     },
-    saveAddress() {
-      if (this.validateNewAddress()) {
-        this.modalVisibility = false
-
-        if (this.editFlag) {
-          this.addresses
-            .updateAddress({
-              id: this.newAddress.id,
-              email: this.newAddress.email,
-              street: this.newAddress.street,
-              phone: this.newAddress.phone,
-              city_id: this.newAddress.city_id,
-              is_primary: this.newAddress.primary,
-            })
-            .then((response) => {
-              this.addresses.list = this.addresses.list.map(function (item) {
-                if (response.data.data.is_primary === 1) {
-                  item.primary = false
-                }
-                if (item.id === response.data.data.id) {
-                  let updatedAddress = new Address()
-                  return updatedAddress.fromJson(response.data.data)
-                }
-                return item
-              })
-            })
-        } else {
-          this.addresses.newAddress(this.newAddress).then((response) => {
-            this.addresses.appendList(response.data.data)
-          })
-        }
-        this.newAddress = { city_id: null }
-      }
-    },
-    validatePhone(phone) {
-      this.phone = phone
-    },
-    onPhoneInput(_, phone) {
-      this.phone = phone
-    },
-    validateNewAddress() {
-      if (!("city_id" in this.newAddress) || !this.newAddress.city_id) {
-        this.$swal({
-          type: "error",
-          title: this.$tc("phrases.missingField"),
-          text: "City is required",
-        })
-        return false
-      } else if ("phone" in this.newAddress) {
-        if (this.newAddress.phone.length === 0) {
-          this.$swal({
-            type: "error",
-            title: this.$tc("phrases.missingField"),
-            text: "Phone number is required",
-          })
-          return false
-        }
-        if (!this.newAddress.phone.startsWith("+")) {
-          if (this.newAddress.phone.startsWith("00")) {
-            this.newAddress.phone = this.newAddress.phone.replace("00", "+")
-          } else {
-            this.$swal({
-              type: "error",
-              title: this.$tc("phrases.missingField"),
-              text: "Phone format is, +CountryCode Number (+255123123123) ",
-            })
-            return false
-          }
-        }
-      }
-      return true
+    openModal(form) {
+      this.form = form
+      this.serverErrors = {}
+      this.$validator.reset(FORM_SCOPE)
+      this.modalVisibility = true
     },
     closeModal() {
       this.modalVisibility = false
-      this.newAddress = { city_id: null }
+    },
+    async saveAddress() {
+      this.serverErrors = {}
+      const valid = await this.$validator.validateAll(FORM_SCOPE)
+      if (!valid) return
+
+      this.saving = true
+      try {
+        await this.addresses.saveAddress({
+          id: this.form.id,
+          city_id: this.form.city_id,
+          street: this.form.street,
+          email: this.form.email,
+          phone: this.form.phone,
+          is_primary: this.form.primary,
+        })
+        const message = this.form.id
+          ? "messages.successfullyUpdated"
+          : "messages.successfullyCreated"
+        this.alertNotify(
+          "success",
+          this.$t(message, { item: this.$tc("words.address", 1) }),
+        )
+        this.closeModal()
+      } catch (error) {
+        this.showRequestError(error, FORM_FIELDS)
+      } finally {
+        this.saving = false
+      }
     },
     confirmDelete(address) {
       this.$swal({
@@ -296,15 +245,12 @@ export default {
         confirmButtonText: this.$tc("words.delete"),
       }).then(async (result) => {
         if (!result.value) return
-        const response = await this.addresses.deleteAddress(address.id)
-        if (response instanceof ErrorHandler) {
-          this.alertNotify("error", response.errorMessage)
-          return
+        try {
+          await this.addresses.deleteAddress(address.id)
+          this.alertNotify("success", this.$tc("phrases.addressDeleted"))
+        } catch (error) {
+          this.alertNotify("error", error.message)
         }
-        this.addresses.list = this.addresses.list.filter(
-          (item) => item.id !== address.id,
-        )
-        this.alertNotify("success", this.$tc("phrases.addressDeleted"))
       })
     },
   },
@@ -312,10 +258,8 @@ export default {
 </script>
 
 <style scoped lang="scss">
-.address-edit-container {
-  padding: 1rem;
-}
-.md-dialog-container {
-  min-width: 240px !important;
+.address-dialog {
+  width: 640px;
+  max-width: calc(100vw - 32px);
 }
 </style>
