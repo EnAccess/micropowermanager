@@ -43,7 +43,8 @@ class AppliancePersonController extends Controller {
      * it is paid like any other rate through the appliance payment endpoint.
      * The installments start one period after the sale, or later when the down payment buys more
      * days than that (up to the down payment token limit in the main settings).
-     * When a `device_serial` is given, that device is assigned to the person.
+     * When a `device_serial` is given, that device is assigned to the person; a device already
+     * assigned to a customer is rejected.
      */
     #[PathParameter('appliance', description: 'ID of the appliance (the product) being sold.')]
     #[PathParameter('person', description: 'ID of the person (customer) buying the appliance.')]
@@ -112,8 +113,7 @@ class AppliancePersonController extends Controller {
     }
 
     private function assignDevice(AppliancePerson $appliancePerson, Request $request): void {
-        $device = $this->deviceService->getBySerialNumber($request->input('device_serial'));
-        $this->deviceService->update($device, ['person_id' => $appliancePerson->person_id]);
+        $device = $this->deviceService->claimForPerson($request->string('device_serial')->toString(), $appliancePerson->person_id);
 
         $this->deviceService->assignLocation($device, GeographicalInformation::pointFromString($request->input('points')));
     }

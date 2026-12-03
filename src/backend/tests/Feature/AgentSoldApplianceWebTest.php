@@ -6,7 +6,10 @@ use App\Enums\RateType;
 use App\Jobs\ProcessPayment;
 use App\Models\AppliancePerson;
 use App\Models\ApplianceRate;
+use App\Models\Device;
+use App\Models\SolarHomeSystem;
 use Carbon\Carbon;
+use Database\Factories\Person\PersonFactory;
 use Illuminate\Support\Facades\Queue;
 use Tests\CreateEnvironments;
 use Tests\TestCase;
@@ -112,6 +115,29 @@ class AgentSoldApplianceWebTest extends TestCase {
 
         $response->assertStatus(422);
         $response->assertJsonValidationErrors('agent_assigned_appliance_id');
+        $this->assertEquals(0, AppliancePerson::query()->where('person_id', $this->person->id)->count());
+    }
+
+    public function testUserCanNotSellADeviceAssignedToACustomer(): void {
+        $this->createAgentsWithAssignedAppliance();
+        $assignedAppliance = $this->assignedAppliance;
+        $device = Device::factory()->for(PersonFactory::new()->create())->create([
+            'device_type' => SolarHomeSystem::RELATION_NAME,
+            'device_id' => 1,
+        ]);
+
+        $response = $this->actingAs($this->user)->postJson('/api/agents/sold', [
+            'agent_id' => $assignedAppliance->agent_id,
+            'person_id' => $this->person->id,
+            'agent_assigned_appliance_id' => $assignedAppliance->id,
+            'down_payment' => 0,
+            'tenure' => 10,
+            'first_payment_date' => date('Y-m-d', strtotime('+1 month')),
+            'device_serial' => $device->device_serial,
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors('device_serial');
         $this->assertEquals(0, AppliancePerson::query()->where('person_id', $this->person->id)->count());
     }
 
