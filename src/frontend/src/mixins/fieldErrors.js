@@ -1,8 +1,9 @@
 import { notify } from "@/mixins/notify.js"
 
 // Shows vee-validate's errors and the backend's 422 errors in the same place
-// under each field. Components using it set `formScope` to their vee-validate
-// scope and pass errors thrown as `toRequestError` to `showRequestError`.
+// under each field. Components whose form has a vee-validate scope set
+// `formScope` to it, and pass errors thrown as `toRequestError` to
+// `showRequestError`.
 export const fieldErrors = {
   mixins: [notify],
   data() {
@@ -15,9 +16,9 @@ export const fieldErrors = {
     // differ from the input's vee-validate name (e.g. `city_id` vs `city`).
     fieldError(field, requestField = field) {
       const serverError = this.serverErrors[requestField]
+      const validatorKey = this.formScope ? `${this.formScope}.${field}` : field
       return (
-        this.errors.first(`${this.formScope}.${field}`) ||
-        (serverError ? serverError[0] : null)
+        this.errors.first(validatorKey) || (serverError ? serverError[0] : null)
       )
     },
     clearServerError(field) {

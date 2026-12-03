@@ -1,4 +1,4 @@
-import { ErrorHandler } from "@/Helpers/ErrorHandler.js"
+import { ErrorHandler, toRequestError } from "@/Helpers/ErrorHandler.js"
 import { Paginator } from "@/Helpers/Paginator.js"
 import UserRepository from "@/repositories/UserRepository.js"
 
@@ -89,18 +89,12 @@ export class UserService {
       userDataPm.roles = this.user.roles
     }
 
-    // Update user basic info
     try {
-      const { status, error } = await this.repository.put(userDataPm)
-      if (status !== 200) {
-        return new ErrorHandler(error, "http", status)
-      }
+      await this.repository.put(userDataPm)
     } catch (e) {
-      let errorMessage = e.response?.data?.message || e.message
-      return new ErrorHandler(errorMessage, "http")
+      throw toRequestError(e)
     }
 
-    // Update address separately if needed
     if (this.user.phone || this.user.street || this.user.cityId) {
       const addressData = {
         id: this.user.id,
@@ -112,8 +106,7 @@ export class UserService {
       try {
         await this.repository.putAddress(addressData)
       } catch (e) {
-        let errorMessage = e.response?.data?.message || e.message
-        return new ErrorHandler(errorMessage, "http")
+        throw toRequestError(e)
       }
     }
 

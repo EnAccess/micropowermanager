@@ -88,32 +88,13 @@
 
                 <!--phone-->
                 <div class="md-layout-item md-size-50 md-small-size-100">
-                  <template>
-                    <vue-tel-input
-                      id="phone"
-                      :validCharactersOnly="true"
-                      mode="international"
-                      invalidMsg="invalid phone number"
-                      :disabledFetchingCountry="false"
-                      :disabledFormatting="false"
-                      placeholder="Enter a phone number"
-                      :required="true"
-                      :preferredCountries="['TZ', 'CM', 'KE', 'NG', 'UG']"
-                      autocomplete="off"
-                      :name="$tc('words.phone')"
-                      enabledCountryCode="true"
-                      v-model="agentService.agent.phone"
-                      @validate="validatePhone"
-                      @input="onPhoneInput"
-                    ></vue-tel-input>
-                    <span
-                      v-if="!phone.valid && firstStepClicked"
-                      style="color: red"
-                      class="md-error"
-                    >
-                      invalid phone number
-                    </span>
-                  </template>
+                  <phone-input
+                    v-model="agentService.agent.phone"
+                    data-vv-name="phone"
+                    v-validate="'required'"
+                    :error="fieldError('phone')"
+                    @input="clearServerError('phone')"
+                  />
                 </div>
 
                 <!--email-->
@@ -282,21 +263,22 @@
   </div>
 </template>
 <script>
-import moment from "moment"
-
-import RedirectionModal from "../../shared/RedirectionModal.vue"
-
-import { notify } from "@/mixins/notify.js"
+import { fieldErrors } from "@/mixins/fieldErrors.js"
 import { AgentCommissionService } from "@/services/AgentCommissionService.js"
 import { AgentService } from "@/services/AgentService.js"
 import { MiniGridService } from "@/services/MiniGridService.js"
 import { EventBus } from "@/shared/eventbus.js"
+import PhoneInput from "@/shared/PhoneInput.vue"
+import RedirectionModal from "@/shared/RedirectionModal.vue"
 import Widget from "@/shared/Widget.vue"
 
+// Request fields this form shows an error for; see `showRequestError`.
+const FORM_FIELDS = ["phone"]
+
 export default {
-  mixins: [notify],
+  mixins: [fieldErrors],
   name: "AddAgent",
-  components: { Widget, RedirectionModal },
+  components: { PhoneInput, RedirectionModal, Widget },
   props: {
     addAgent: {
       default: false,
@@ -318,10 +300,6 @@ export default {
       redirectionUrl: "/locations/add-mini-grid",
       imperativeItem: "Site",
       redirectDialogActive: false,
-      phone: {
-        valid: true,
-      },
-      firstStepClicked: false,
     }
   },
 
@@ -354,30 +332,13 @@ export default {
     async selectNationality(miniGridId) {
       this.selectedMiniGridId = miniGridId
     },
-    normalizeDateToISO(date) {
-      if (!date) return null
-      const m = moment(date)
-      if (!m.isValid()) return null
-
-      return m.format("YYYY-MM-DD")
-    },
-
     async saveAgent() {
-      this.firstStepClicked = true
-      let validator = await this.$validator.validateAll()
-      if (!this.phone.valid) return
-      if (!validator) return
+      this.serverErrors = {}
+      const valid = await this.$validator.validateAll()
+      if (!valid) return
 
       this.loading = true
       try {
-        const normalized = this.normalizeDateToISO(
-          this.agentService.agent.birthday,
-        )
-        this.agentService.agent.birth_date = normalized
-        if ("birthday" in this.agentService.agent) {
-          delete this.agentService.agent.birthday
-        }
-
         const created = await this.agentService.createAgent()
         this.$emit("agent-added", created)
         EventBus.$emit("agentCreated", created)
@@ -392,17 +353,11 @@ export default {
         this.confirmPassword = null
         this.agentService.agent = {}
         this.hide()
-      } catch (e) {
-        this.alertNotify("error", e.message || e)
+      } catch (error) {
+        this.showRequestError(error, FORM_FIELDS)
       } finally {
         this.loading = false
       }
-    },
-    validatePhone(phone) {
-      this.phone = phone
-    },
-    onPhoneInput(_, phone) {
-      this.phone = phone
     },
     hide() {
       EventBus.$emit("closed")

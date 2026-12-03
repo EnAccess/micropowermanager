@@ -9,8 +9,8 @@
     <edit-user
       @editUserClosed="showEditUser = false"
       :showEditUser="showEditUser"
-      :user="userService.user"
-      @updateUser="updateUser"
+      :user-service="userService"
+      @userUpdated="onUserUpdated"
     />
     <widget
       :title="$tc('phrases.userManagement')"
@@ -137,24 +137,9 @@ export default {
         this.alertNotify("error", error.message)
       }
     },
-    async updateUser(user) {
-      this.sending = true
-      if (user.cityId !== 0) {
-        this.userService.user.cityId = user.cityId
-      }
-      // Set roles if provided
-      if (user.roles) {
-        this.userService.user.roles = user.roles
-      }
-      try {
-        await this.userService.update()
-        this.alertNotify("success", this.$tc("words.profile", 2))
-        this.showEditUser = false
-        this.resetKey++
-      } catch (error) {
-        this.alertNotify("error", error.message)
-      }
-      this.sending = false
+    onUserUpdated() {
+      this.showEditUser = false
+      this.resetKey++
     },
     async createUser(payload) {
       this.sending = true

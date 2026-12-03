@@ -50,7 +50,7 @@ class AgentTest extends TestCase {
             'password' => $this->faker->password(),
             'email' => $this->faker->unique()->safeEmail(),
             'mini_grid_id' => $this->miniGrid->id,
-            'phone' => $this->faker->e164PhoneNumber(),
+            'phone' => '+255712345678',
             'agent_commission_id' => $this->agentCommissions[0]->id,
             'city_id' => $this->city->id,
         ];
@@ -60,6 +60,29 @@ class AgentTest extends TestCase {
         $lastCreatedAgent = Agent::query()->find($response['data']['id']);
         $personAddress = $lastCreatedAgent->person->addresses()->first();
         $this->assertEquals($personAddress->phone, phone($postData['phone'])->formatE164());
+    }
+
+    public function testCreatingAgentWithInvalidPhoneExplainsWhy(): void {
+        $this->createTestData();
+        $this->createCluster();
+        $this->createMiniGrid();
+        $this->createCity();
+        $this->createAgentCommission();
+
+        $response = $this->actingAs($this->user)->postJson('/api/agents', [
+            'name' => 'Asha',
+            'surname' => 'Mussa',
+            'password' => 'secret123',
+            'email' => $this->faker->unique()->safeEmail(),
+            'phone' => '+255 123',
+            'agent_commission_id' => $this->agentCommissions[0]->id,
+            'city_id' => $this->city->id,
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors([
+            'phone' => 'The phone number is too short for a +255 number, e.g. +255 621 234 567.',
+        ]);
     }
 
     public function testUserCanUpdateAnAgent(): void {
@@ -75,7 +98,7 @@ class AgentTest extends TestCase {
             'name' => 'updated name',
             'surname' => 'updated surname',
             'birthday' => $this->faker->date(),
-            'phone' => $this->faker->e164PhoneNumber(),
+            'phone' => '+255754123456',
             'gender' => 'male',
             'commissionTypeId' => $this->agentCommissions[0]->id,
         ];
