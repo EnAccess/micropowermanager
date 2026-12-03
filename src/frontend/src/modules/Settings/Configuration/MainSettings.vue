@@ -34,11 +34,7 @@
       <div class="md-layout-item md-size-30 md-small-size-100">
         <md-field>
           <label for="currency">{{ $tc("words.currency") }}</label>
-          <md-select
-            name="currency"
-            id="currency"
-            v-model="mainSettingsService.mainSettings.currency"
-          >
+          <md-select name="currency" id="currency" v-model="currency">
             <md-option disabled>Select Currency</md-option>
             <md-option
               v-for="(cur, index) in currencyListService.currencyList"
@@ -51,24 +47,11 @@
         </md-field>
       </div>
       <div class="md-layout-item md-size-40 md-small-size-100">
-        <md-field>
-          <label for="country">Country</label>
-          <md-select
-            name="country"
-            id="country"
-            v-model="mainSettingsService.mainSettings.country"
-            md-dense
-          >
-            <md-option disabled>Select Country</md-option>
-            <md-option
-              v-for="(country, index) in countries"
-              :key="index"
-              :value="country.country_name"
-            >
-              {{ country.country_name }}
-            </md-option>
-          </md-select>
-        </md-field>
+        <country-select
+          v-model="mainSettingsService.mainSettings.country"
+          value-key="country_name"
+          @select="onCountrySelected"
+        />
       </div>
       <div class="md-layout-item md-size-30 md-small-size-100">
         <md-field>
@@ -205,17 +188,17 @@
 </template>
 
 <script>
-import { mapGetters } from "vuex"
-
 import { notify } from "@/mixins/notify.js"
 import { CurrencyListService } from "@/services/CurrencyListService.js"
 import { MainSettingsService } from "@/services/MainSettingsService.js"
 import { SmsGatewayService } from "@/services/SmsGatewayService.js"
 import { UsageTypeListService } from "@/services/UsageTypeListService.js"
+import CountrySelect from "@/shared/CountrySelect.vue"
 import { EventBus } from "@/shared/eventbus.js"
 
 export default {
   name: "MainSettings",
+  components: { CountrySelect },
   mixins: [notify],
   props: {
     mainSettings: {
@@ -223,9 +206,17 @@ export default {
     },
   },
   computed: {
-    ...mapGetters({
-      countries: "country/getCountries",
-    }),
+    currency: {
+      get() {
+        return this.mainSettingsService.mainSettings.currency
+      },
+      set(currency) {
+        if (currency === this.mainSettingsService.mainSettings.currency) return
+
+        this.currencyChosenByUser = true
+        this.mainSettingsService.mainSettings.currency = currency
+      },
+    },
   },
   data() {
     return {
@@ -233,8 +224,8 @@ export default {
       currencyListService: new CurrencyListService(),
       usageTypeListService: new UsageTypeListService(),
       smsGatewayService: new SmsGatewayService(),
-      currencyList: [],
       languagesList: ["ar", "bu", "en", "fr", "pt"],
+      currencyChosenByUser: false,
       progress: false,
     }
   },
@@ -247,7 +238,6 @@ export default {
     }
 
     this.getCurrencyList()
-    this.loadCountries()
     this.getUsageTypeList()
     this.getAvailableSmsGateways()
   },
@@ -262,11 +252,14 @@ export default {
         this.alertNotify("error", e.message)
       }
     },
-    async loadCountries() {
-      try {
-        await this.$store.dispatch("country/setCountries")
-      } catch (e) {
-        this.alertNotify("error", e.message)
+    onCountrySelected(country) {
+      if (!country || this.currencyChosenByUser) return
+
+      const currencyCode = this.currencyListService.currencyCodeForCountry(
+        country.country_code,
+      )
+      if (currencyCode) {
+        this.mainSettingsService.mainSettings.currency = currencyCode
       }
     },
     async getUsageTypeList() {

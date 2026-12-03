@@ -220,10 +220,13 @@ export default {
             ),
             name: this.miniGridName,
           }
-          await this.miniGridService.createMiniGrid(miniGrid)
+          const createdMiniGrid =
+            await this.miniGridService.createMiniGrid(miniGrid)
           this.alertNotify("success", this.$tc("phrases.newSite", 2))
           this.loading = false
-          await this.$router.replace("/locations/add-village?id=" + miniGrid.id)
+          await this.$router.replace(
+            "/locations/add-village?id=" + createdMiniGrid.id,
+          )
         } catch (e) {
           this.loading = false
           this.alertNotify("error", e.message)

@@ -1,3 +1,4 @@
+import countryCurrencies from "@/assets/data/countryCurrencies.json"
 import { ErrorHandler } from "@/Helpers/ErrorHandler.js"
 import CurrencyRepository from "@/repositories/CurrencyRepository.js"
 
@@ -18,6 +19,14 @@ export class CurrencyListService {
       this.currencyList.push(currency)
     }
   }
+  currencyCodeForCountry(countryCode) {
+    const currencyCode = countryCurrencies[countryCode]
+
+    return this.currencyList.some((currency) => currency.name === currencyCode)
+      ? currencyCode
+      : null
+  }
+
   async list() {
     try {
       let response = await this.repository.list()
