@@ -7,6 +7,7 @@ use App\Plugins\AngazaSHS\Providers\AngazaSHSServiceProvider;
 use App\Plugins\BulkRegistration\Providers\BulkRegistrationServiceProvider;
 use App\Plugins\BuyiMeter\Providers\BuyiMeterServiceProvider;
 use App\Plugins\CalinMeter\Providers\CalinMeterServiceProvider;
+use App\Plugins\CalinMeterV2\Providers\CalinMeterV2ServiceProvider;
 use App\Plugins\CalinSmartMeter\Providers\CalinSmartMeterServiceProvider;
 use App\Plugins\ChintMeter\Providers\ChintMeterServiceProvider;
 use App\Plugins\DalyBms\Providers\DalyBmsServiceProvider;
@@ -51,6 +52,7 @@ $pluginProviders = [
     BulkRegistrationServiceProvider::class,
     BuyiMeterServiceProvider::class,
     CalinMeterServiceProvider::class,
+    CalinMeterV2ServiceProvider::class,
     CalinSmartMeterServiceProvider::class,
     ChintMeterServiceProvider::class,
     DalyBmsServiceProvider::class,
