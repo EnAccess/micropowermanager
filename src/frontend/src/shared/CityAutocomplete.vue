@@ -12,12 +12,14 @@
         :md-offset-y="4"
         :md-active.sync="optionsVisible"
       >
+        <!-- Chrome ignores autocomplete="off" for address autofill and offers
+             saved addresses on a field named "City"; an unrecognized token opts out. -->
         <md-input
           ref="input"
           :id="name"
           :name="name"
           v-model="searchTerm"
-          autocomplete="off"
+          autocomplete="village-search"
           @click="openOptions"
           @input.native="openOptions"
           @blur="closeOptions"
