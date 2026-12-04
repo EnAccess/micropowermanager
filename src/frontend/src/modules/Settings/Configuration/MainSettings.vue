@@ -255,8 +255,8 @@ export default {
     onCountrySelected(country) {
       if (!country || this.currencyChosenByUser) return
 
-      const currencyCode = this.currencyListService.currencyCodeForCountry(
-        country.country_code,
+      const currencyCode = this.currencyListService.listedCurrencyCode(
+        country.currency_code,
       )
       if (currencyCode) {
         this.mainSettingsService.mainSettings.currency = currencyCode
