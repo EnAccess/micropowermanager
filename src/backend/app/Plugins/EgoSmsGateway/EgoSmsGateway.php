@@ -2,7 +2,7 @@
 
 namespace App\Plugins\EgoSmsGateway;
 
-use App\Models\Sms;
+use App\Models\Message;
 use App\Plugins\EgoSmsGateway\Exceptions\MessageNotSentException;
 use App\Plugins\EgoSmsGateway\Models\EgoSmsCredential;
 use App\Plugins\EgoSmsGateway\Models\EgoSmsMessage;
@@ -19,7 +19,7 @@ class EgoSmsGateway {
         private EgoSmsMessage $egoSmsMessage,
     ) {}
 
-    public function sendSms(string $body, string $phoneNumber, Sms $registeredSms): void {
+    public function sendSms(string $body, string $phoneNumber, Message $message): void {
         $credentials = $this->credentialService->getCredentials();
 
         if (!$credentials instanceof EgoSmsCredential || empty($credentials->username) || empty($credentials->password) || empty($credentials->sender_id)) {
@@ -59,9 +59,9 @@ class EgoSmsGateway {
             throw new MessageNotSentException('EgoSMS message sending failed: '.$reason);
         }
 
-        $this->egoSmsMessage->newQuery()->create([
-            'sms_id' => $registeredSms->id,
+        $egoSmsMessage = $this->egoSmsMessage->newQuery()->create([
             'follow_up_code' => $response->json('MsgFollowUpUniqueCode'),
         ]);
+        $message->providerMessage()->associate($egoSmsMessage)->save();
     }
 }

@@ -3,7 +3,7 @@
 $queues = [
     'payment',
     'sms_gateway',
-    'sms',
+    'messages',
     'token',
     'transaction_appliance',
     'transaction_energy',

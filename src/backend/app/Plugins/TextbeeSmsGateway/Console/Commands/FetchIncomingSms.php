@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Plugins\TextbeeSmsGateway\Console\Commands;
 
 use App\Console\Commands\AbstractSharedCommand;
-use App\Events\SmsStoredEvent;
+use App\Events\MessageStoredEvent;
 use App\Models\Address\Address;
-use App\Models\Sms;
+use App\Models\Message;
 use App\Plugins\TextbeeSmsGateway\Providers\TextbeeSmsGatewayServiceProvider;
 use App\Plugins\TextbeeSmsGateway\Services\TextbeeSmsPollingService;
 use App\Services\AddressesService;
-use App\Services\SmsService;
+use App\Services\MessageService;
 use App\Traits\ScheduledPluginCommand;
 use Carbon\Carbon;
 
@@ -23,7 +23,7 @@ class FetchIncomingSms extends AbstractSharedCommand {
 
     public function __construct(
         private TextbeeSmsPollingService $pollingService,
-        private SmsService $smsService,
+        private MessageService $messageService,
         private AddressesService $addressesService,
     ) {
         parent::__construct();
@@ -49,19 +49,19 @@ class FetchIncomingSms extends AbstractSharedCommand {
             $address = $this->addressesService->getAddressByPhoneNumber(str_replace(' ', '', $phoneNumber));
 
             if (!$address instanceof Address) {
-                event(new SmsStoredEvent($phoneNumber, $body));
+                event(new MessageStoredEvent($phoneNumber, $body));
                 continue;
             }
 
-            $sms = $this->smsService->createSms([
+            $incomingMessage = $this->messageService->create([
                 'receiver' => $address->phone,
                 'body' => $body,
                 'sender_id' => $address->owner->getKey(),
-                'direction' => Sms::DIRECTION_INCOMING,
-                'status' => Sms::STATUS_DELIVERED,
+                'direction' => Message::DIRECTION_INCOMING,
+                'status' => Message::STATUS_DELIVERED,
             ]);
 
-            event(new SmsStoredEvent($phoneNumber, $body, $sms));
+            event(new MessageStoredEvent($phoneNumber, $body, $incomingMessage));
         }
 
         $timeEnd = microtime(true);

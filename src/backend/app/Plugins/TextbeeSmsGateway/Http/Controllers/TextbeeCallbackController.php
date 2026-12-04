@@ -2,12 +2,12 @@
 
 namespace App\Plugins\TextbeeSmsGateway\Http\Controllers;
 
-use App\Events\SmsStoredEvent;
+use App\Events\MessageStoredEvent;
 use App\Models\Address\Address;
-use App\Models\Sms;
+use App\Models\Message;
 use App\Plugins\TextbeeSmsGateway\Services\TextbeeCredentialService;
 use App\Services\AddressesService;
-use App\Services\SmsService;
+use App\Services\MessageService;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +17,7 @@ use Illuminate\Routing\Controller;
 class TextbeeCallbackController extends Controller {
     public function __construct(
         private TextbeeCredentialService $credentialService,
-        private SmsService $smsService,
+        private MessageService $messageService,
         private AddressesService $addressesService,
     ) {}
 
@@ -39,20 +39,20 @@ class TextbeeCallbackController extends Controller {
         $address = $this->addressesService->getAddressByPhoneNumber(str_replace(' ', '', $phoneNumber));
 
         if (!$address instanceof Address) {
-            event(new SmsStoredEvent($phoneNumber, $message));
+            event(new MessageStoredEvent($phoneNumber, $message));
 
             return response()->json(['status' => 'success']);
         }
 
-        $sms = $this->smsService->createSms([
+        $incomingMessage = $this->messageService->create([
             'receiver' => $address->phone,
             'body' => $message,
             'sender_id' => $address->owner->getKey(),
-            'direction' => Sms::DIRECTION_INCOMING,
-            'status' => Sms::STATUS_DELIVERED,
+            'direction' => Message::DIRECTION_INCOMING,
+            'status' => Message::STATUS_DELIVERED,
         ]);
 
-        event(new SmsStoredEvent($phoneNumber, $message, $sms));
+        event(new MessageStoredEvent($phoneNumber, $message, $incomingMessage));
 
         return response()->json(['status' => 'success']);
     }

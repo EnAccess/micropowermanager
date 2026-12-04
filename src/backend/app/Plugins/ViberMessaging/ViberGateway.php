@@ -2,7 +2,7 @@
 
 namespace App\Plugins\ViberMessaging;
 
-use App\Models\Sms;
+use App\Models\Message;
 use App\Plugins\ViberMessaging\Exceptions\MessageNotSentException;
 use App\Plugins\ViberMessaging\Services\ViberCredentialService;
 use App\Plugins\ViberMessaging\Services\ViberMessageService;
@@ -31,7 +31,7 @@ class ViberGateway {
     public function sendSms(
         string $body,
         string $viberId,
-        ?Sms $registeredSms = null,
+        ?Message $message = null,
     ): void {
         try {
             $this->bot->getClient()->sendMessage(
@@ -47,8 +47,8 @@ class ViberGateway {
             throw new MessageNotSentException('Viber message sending failed: '.$exception->getMessage(), $exception->getCode(), $exception);
         }
 
-        if ($registeredSms instanceof Sms) {
-            $this->viberMessageService->create(['sms_id' => $registeredSms->id]);
+        if ($message instanceof Message) {
+            $message->providerMessage()->associate($this->viberMessageService->create([]))->save();
         }
     }
 }

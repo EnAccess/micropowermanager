@@ -2,12 +2,12 @@
 
 namespace App\Plugins\AfricasTalking\Http\Controllers;
 
-use App\Events\SmsStoredEvent;
+use App\Events\MessageStoredEvent;
 use App\Models\Address\Address;
-use App\Models\Sms;
+use App\Models\Message;
 use App\Plugins\AfricasTalking\Services\AfricasTalkingMessageService;
 use App\Services\AddressesService;
-use App\Services\SmsService;
+use App\Services\MessageService;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,8 +16,8 @@ use Illuminate\Routing\Controller;
 #[Group('Plugins / Africas Talking')]
 class AfricasTalkingCallbackController extends Controller {
     public function __construct(
-        private AfricasTalkingMessageService $messageService,
-        private SmsService $smsService,
+        private AfricasTalkingMessageService $africasTalkingMessageService,
+        private MessageService $messageService,
         private AddressesService $addressesService,
     ) {}
 
@@ -28,20 +28,20 @@ class AfricasTalkingCallbackController extends Controller {
         $address = $this->addressesService->getAddressByPhoneNumber(str_replace(' ', '', $phoneNumber));
 
         if (!$address instanceof Address) {
-            event(new SmsStoredEvent($phoneNumber, $message));
+            event(new MessageStoredEvent($phoneNumber, $message));
 
             return response()->json(['status' => 'success']);
         }
 
-        $sms = $this->smsService->createSms([
+        $incomingMessage = $this->messageService->create([
             'receiver' => $address->phone,
             'body' => $message,
             'sender_id' => $address->owner->getKey(),
-            'direction' => Sms::DIRECTION_INCOMING,
-            'status' => Sms::STATUS_DELIVERED,
+            'direction' => Message::DIRECTION_INCOMING,
+            'status' => Message::STATUS_DELIVERED,
         ]);
 
-        event(new SmsStoredEvent($phoneNumber, $message, $sms));
+        event(new MessageStoredEvent($phoneNumber, $message, $incomingMessage));
 
         return response()->json(['status' => 'success']);
     }
@@ -50,18 +50,18 @@ class AfricasTalkingCallbackController extends Controller {
         $data = $request->all();
         $status = $data['status'];
         $id = $data['id'];
-        $africasTalkingMessage = $this->messageService->getByMessageId($id);
+        $africasTalkingMessage = $this->africasTalkingMessageService->getByExternalMessageId($id);
 
         $africasTalkingMessage->update([
             'status' => $status,
         ]);
 
-        $africasTalkingMessage->sms()->update([
+        $africasTalkingMessage->message()->update([
             'status' => $status === 'Success'
-                ? Sms::STATUS_DELIVERED
+                ? Message::STATUS_DELIVERED
                 : ($status === 'Rejected' || $status === 'Failed'
-                    ? Sms::STATUS_FAILED
-                    : Sms::STATUS_STORED),
+                    ? Message::STATUS_FAILED
+                    : Message::STATUS_STORED),
         ]);
 
         return response()->json(['status' => 'success']);

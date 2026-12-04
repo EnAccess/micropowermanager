@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\ApplianceRate;
 use App\Models\Ticket\Ticket;
+use App\Services\MessageService;
 use App\Services\SmsApplianceRemindRateService;
-use App\Services\SmsService;
 use Database\Factories\ApplianceFactory;
 use Database\Factories\AppliancePersonFactory;
 use Database\Factories\ApplianceRateFactory;
@@ -67,13 +67,13 @@ class ApplianceRateCheckerTest extends TestCase {
     }
 
     private function expectSmsCount(int $count): void {
-        $this->mock(SmsService::class, function ($mock) use ($count) {
+        $this->mock(MessageService::class, function ($mock) use ($count) {
             if ($count === 0) {
-                $mock->shouldNotReceive('sendSms');
+                $mock->shouldNotReceive('send');
 
                 return;
             }
-            $mock->shouldReceive('sendSms')->times($count);
+            $mock->shouldReceive('send')->times($count);
         });
     }
 
@@ -106,8 +106,8 @@ class ApplianceRateCheckerTest extends TestCase {
         $saleDate = today();
 
         $remindedDueDates = [];
-        $this->mock(SmsService::class, function ($mock) use (&$remindedDueDates) {
-            $mock->shouldReceive('sendSms')->andReturnUsing(function (ApplianceRate $rate) use (&$remindedDueDates): void {
+        $this->mock(MessageService::class, function ($mock) use (&$remindedDueDates) {
+            $mock->shouldReceive('send')->andReturnUsing(function (ApplianceRate $rate) use (&$remindedDueDates): void {
                 $remindedDueDates[] = substr((string) $rate->due_date, 0, 10);
             });
         });

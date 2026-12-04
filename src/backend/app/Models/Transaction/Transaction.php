@@ -6,8 +6,8 @@ use App\Models\Agent;
 use App\Models\AppliancePerson;
 use App\Models\Base\BaseModel;
 use App\Models\Device;
+use App\Models\Message;
 use App\Models\PaymentHistory;
-use App\Models\Sms;
 use App\Models\Token;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -45,7 +45,7 @@ use Illuminate\Support\Facades\DB;
  * @property-read Device|null                     $device
  * @property-read BasePaymentProviderTransaction  $originalTransaction
  * @property-read Collection<int, PaymentHistory> $paymentHistories
- * @property-read Sms|null                        $sms
+ * @property-read Message|null                    $triggeredMessage
  * @property-read Token|null                      $token
  */
 class Transaction extends BaseModel {
@@ -88,10 +88,10 @@ class Transaction extends BaseModel {
     }
 
     /**
-     * @return MorphOne<Sms, $this>
+     * @return MorphOne<Message, $this>
      */
-    public function sms(): MorphOne {
-        return $this->morphOne(Sms::class, 'trigger');
+    public function triggeredMessage(): MorphOne {
+        return $this->morphOne(Message::class, 'trigger');
     }
 
     /**

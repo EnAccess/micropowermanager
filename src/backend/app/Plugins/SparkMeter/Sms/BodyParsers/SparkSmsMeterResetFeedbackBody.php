@@ -2,8 +2,8 @@
 
 namespace App\Plugins\SparkMeter\Sms\BodyParsers;
 
+use App\Messaging\BodyParsers\SmsBodyParser;
 use App\Models\Meter\Meter;
-use App\Sms\BodyParsers\SmsBodyParser;
 
 class SparkSmsMeterResetFeedbackBody extends SmsBodyParser {
     protected $variables = ['meter_serial'];

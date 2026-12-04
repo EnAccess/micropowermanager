@@ -299,7 +299,7 @@ class OperatorTenantMetricsService {
     /** @return list<array{type: string, at: string|null, count: int|null, detail: string|null}> */
     private function activity(int $transactionsThisMonth, int $newCustomersThisMonth, int $shsSoldThisMonth): array {
         $lastTariffChangeAt = DB::connection('tenant')->table('tariffs')->max('updated_at');
-        $lastSmsSentAt = DB::connection('tenant')->table('sms')->where('direction', 1)->max('created_at');
+        $lastSmsSentAt = DB::connection('tenant')->table('messages')->where('direction', 1)->max('created_at');
 
         $entries = [
             [

@@ -33,6 +33,7 @@ use App\Http\Controllers\ImportStatusController;
 use App\Http\Controllers\MainSettingsController;
 use App\Http\Controllers\MaintenanceUserController;
 use App\Http\Controllers\ManufacturerController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MeterGeographicalInformationController;
 use App\Http\Controllers\MiniGridController;
 use App\Http\Controllers\MiniGridDashboardCacheController;
@@ -55,7 +56,6 @@ use App\Http\Controllers\SettingsExportController;
 use App\Http\Controllers\SettingsImportController;
 use App\Http\Controllers\SmsApplianceRemindRateController;
 use App\Http\Controllers\SmsBodyController;
-use App\Http\Controllers\SmsController;
 use App\Http\Controllers\SmsResendInformationKeyController;
 use App\Http\Controllers\SmsVariableDefaultValueController;
 use App\Http\Controllers\SolarHomeSystemController;
@@ -321,16 +321,16 @@ Route::group(['prefix' => 'revenue', 'middleware' => 'auth:api'], static functio
     Route::post('/trends/{id}', [RevenueController::class, 'trending']);
     Route::get('/tickets/{id}', [RevenueController::class, 'ticketData']);
 });
-// Sms
-Route::group(['prefix' => 'sms', 'middleware' => 'auth:api'], static function () {
-    Route::get('/{number}', [SmsController::class, 'show']);
-    Route::get('/phone/{number}', [SmsController::class, 'byPhone']);
+// Messages
+Route::group(['prefix' => 'messages', 'middleware' => 'auth:api'], static function () {
+    Route::get('/{number}', [MessageController::class, 'show']);
+    Route::get('/phone/{number}', [MessageController::class, 'byPhone']);
 
-    Route::get('/', [SmsController::class, 'index']);
-    Route::get('search/{search}', [SmsController::class, 'search']);
-    Route::post('/storeandsend', [SmsController::class, 'storeAndSend']);
-    Route::post('/', [SmsController::class, 'store']);
-    Route::post('/bulk', [SmsController::class, 'storeBulk']);
+    Route::get('/', [MessageController::class, 'index']);
+    Route::get('search/{search}', [MessageController::class, 'search']);
+    Route::post('/storeandsend', [MessageController::class, 'storeAndSend']);
+    Route::post('/', [MessageController::class, 'store']);
+    Route::post('/bulk', [MessageController::class, 'storeBulk']);
 });
 
 // Sub-Connection-Types

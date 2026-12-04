@@ -353,7 +353,7 @@
         </div>
         <div
           class="md-layout-item md-size-50 md-small-size-100"
-          v-if="transaction.sms"
+          v-if="transaction.triggered_message"
         >
           <div class="transaction-detail-card">
             <widget
@@ -373,7 +373,7 @@
                       {{ $tc("words.to") }}
                     </div>
                     <div class="md-layout-item md-subheader md-size-80">
-                      {{ transaction.sms.receiver }}
+                      {{ transaction.triggered_message.receiver }}
                     </div>
                   </div>
                   <div class="md-layout md-gutter md-size-100">
@@ -383,21 +383,23 @@
                     <div
                       class="md-layout-item md-subheader md-size-75 message-box"
                     >
-                      {{ transaction.sms.body }}
+                      {{ transaction.triggered_message.body }}
                     </div>
                   </div>
                   <div
                     class="md-layout md-gutter md-size-100"
-                    v-if="smsDeliveryIsKnown"
+                    v-if="messageDeliveryIsKnown"
                   >
                     <div class="md-layout-item md-subheader md-size-20">
                       {{ $tc("phrases.smsDelivery") }}
                     </div>
                     <div class="md-layout-item md-subheader md-size-75">
-                      <sms-delivery-status
+                      <message-delivery-status
                         class="delivery--flush"
-                        :status="transaction.sms.status"
-                        :error-message="transaction.sms.error_message"
+                        :status="transaction.triggered_message.status"
+                        :error-message="
+                          transaction.triggered_message.error_message
+                        "
                       />
                     </div>
                   </div>
@@ -450,9 +452,9 @@ import PaymentHistoryChart from "@/modules/Transactions/PaymentHistoryChart.vue"
 import SmsTransactionDetail from "@/modules/Transactions/SmsTransactionDetail.vue"
 import { PersonService } from "@/services/PersonService.js"
 import { TransactionService } from "@/services/TransactionService.js"
-import SmsDeliveryStatus, {
+import MessageDeliveryStatus, {
   hasDeliveryStatus,
-} from "@/shared/SmsDeliveryStatus.vue"
+} from "@/shared/MessageDeliveryStatus.vue"
 import Widget from "@/shared/Widget.vue"
 
 export default {
@@ -462,7 +464,7 @@ export default {
     Widget,
     AgentTransactionDetail,
     CashTransactionDetail,
-    SmsDeliveryStatus,
+    MessageDeliveryStatus,
     SmsTransactionDetail,
     PaymentHistoryChart,
   },
@@ -514,8 +516,8 @@ export default {
       }
       return this.$tc("phrases.paymentNeedsReview")
     },
-    smsDeliveryIsKnown() {
-      return hasDeliveryStatus(this.transaction.sms?.status)
+    messageDeliveryIsKnown() {
+      return hasDeliveryStatus(this.transaction.triggered_message?.status)
     },
     providerDetail() {
       const transactionType = this.transaction.original_transaction_type
