@@ -59,9 +59,9 @@ class EgoSmsGateway {
             throw new MessageNotSentException('EgoSMS message sending failed: '.$reason);
         }
 
-        $this->egoSmsMessage->newQuery()->create([
-            'message_id' => $message->id,
+        $egoSmsMessage = $this->egoSmsMessage->newQuery()->create([
             'follow_up_code' => $response->json('MsgFollowUpUniqueCode'),
         ]);
+        $message->providerMessage()->associate($egoSmsMessage)->save();
     }
 }

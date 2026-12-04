@@ -32,7 +32,7 @@ class AirtelSmsGateway {
             throw new MessageNotSentException('Invalid phone number');
         }
 
-        $providerMessageId = $this->smppTransmitter->send(
+        $externalMessageId = $this->smppTransmitter->send(
             $credentials->host,
             $credentials->port,
             $credentials->system_id,
@@ -42,9 +42,9 @@ class AirtelSmsGateway {
             $body,
         );
 
-        $this->airtelSmsMessage->newQuery()->create([
-            'message_id' => $message->id,
-            'provider_message_id' => $providerMessageId,
+        $airtelSmsMessage = $this->airtelSmsMessage->newQuery()->create([
+            'external_message_id' => $externalMessageId,
         ]);
+        $message->providerMessage()->associate($airtelSmsMessage)->save();
     }
 }

@@ -4,7 +4,9 @@ namespace App\Plugins\ViberMessaging\Providers;
 
 use App\Lib\IMpmPluginProvider;
 use App\Plugins\ViberMessaging\Console\Commands\InstallPackage;
+use App\Plugins\ViberMessaging\Models\ViberMessage;
 use App\Plugins\ViberMessaging\ViberGateway;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\ServiceProvider;
 
@@ -35,6 +37,7 @@ class ViberMessagingServiceProvider extends ServiceProvider implements IMpmPlugi
     public function register(): void {
         $this->app->register(EventServiceProvider::class);
         $this->app->register(ObserverServiceProvider::class);
+        Relation::morphMap([ViberMessage::RELATION_NAME => ViberMessage::class]);
         $this->app->bind(ViberGateway::class);
         $this->app->bind(ViberGateway::class, 'ViberGateway');
     }

@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\MessageChannel;
 use App\Exceptions\MessageSenderNotExtendedException;
 use App\Exceptions\MessageTypeNotFoundException;
 use App\Exceptions\NoActiveSmsProviderException;
@@ -88,11 +87,10 @@ class MessageService {
      * Record that the gateway accepted the message. Delivery to the handset is a
      * separate, later signal that only some gateways report back.
      */
-    public function markSent(Message $message, string $messagingPluginSlug, MessageChannel $channel): void {
+    public function markSent(Message $message, string $messagingPluginSlug): void {
         $this->message->newQuery()->whereKey($message->getKey())->update([
             'status' => Message::STATUS_SENT,
             'messaging_plugin_slug' => $messagingPluginSlug,
-            'channel' => $channel,
             'error_message' => null,
             'attempts' => DB::raw('attempts + 1'),
         ]);

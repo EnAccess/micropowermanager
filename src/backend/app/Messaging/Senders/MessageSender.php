@@ -52,7 +52,7 @@ abstract class MessageSender {
 
         $resolved['gateway']->sendSms(...$resolved['args']);
 
-        app()->make(MessageService::class)->markSent($message, $gateway, $gatewayResolver->channelFor($gateway));
+        app()->make(MessageService::class)->markSent($message, $gateway);
     }
 
     public function prepareHeader(): void {

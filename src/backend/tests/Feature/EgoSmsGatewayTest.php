@@ -58,7 +58,9 @@ class EgoSmsGatewayTest extends TestCase {
         $sms = Message::query()->where('receiver', self::RECEIVER)->firstOrFail();
         $this->assertSame(Message::STATUS_SENT, $sms->status);
         $this->assertSame(EgoSmsGatewayServiceProvider::SLUG, $sms->messaging_plugin_slug);
-        $this->assertSame('ApiJsonSubmit-1234', EgoSmsMessage::query()->where('message_id', $sms->id)->firstOrFail()->follow_up_code);
+        $egoSmsMessage = $sms->providerMessage;
+        $this->assertInstanceOf(EgoSmsMessage::class, $egoSmsMessage);
+        $this->assertSame('ApiJsonSubmit-1234', $egoSmsMessage->follow_up_code);
     }
 
     public function testARejectedSmsIsMarkedAsFailedWithTheReasonEgoSmsGave(): void {

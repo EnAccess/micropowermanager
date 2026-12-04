@@ -69,12 +69,11 @@ class TextbeeSmsGateway {
 
             $textbeeMessage = [
                 'status' => $status,
-                'provider_message_id' => $messageId,
-                'message_id' => $message->id,
+                'external_message_id' => $messageId,
                 'created_at_textbee' => null,
             ];
 
-            $this->textbeeMessageService->create($textbeeMessage);
+            $message->providerMessage()->associate($this->textbeeMessageService->create($textbeeMessage))->save();
         } catch (MessageNotSentException $exception) {
             throw $exception;
         } catch (\Exception $exception) {

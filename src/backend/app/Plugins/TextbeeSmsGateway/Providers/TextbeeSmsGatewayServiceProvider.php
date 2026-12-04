@@ -5,7 +5,9 @@ namespace App\Plugins\TextbeeSmsGateway\Providers;
 use App\Lib\IMpmPluginProvider;
 use App\Plugins\TextbeeSmsGateway\Console\Commands\FetchIncomingSms;
 use App\Plugins\TextbeeSmsGateway\Console\Commands\InstallPackage;
+use App\Plugins\TextbeeSmsGateway\Models\TextbeeMessage;
 use App\Plugins\TextbeeSmsGateway\TextbeeSmsGateway;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
 class TextbeeSmsGatewayServiceProvider extends ServiceProvider implements IMpmPluginProvider {
@@ -35,6 +37,7 @@ class TextbeeSmsGatewayServiceProvider extends ServiceProvider implements IMpmPl
     public function register(): void {
         $this->app->register(EventServiceProvider::class);
         $this->app->register(ObserverServiceProvider::class);
+        Relation::morphMap([TextbeeMessage::RELATION_NAME => TextbeeMessage::class]);
         $this->app->bind(TextbeeSmsGateway::class);
         $this->app->alias(TextbeeSmsGateway::class, 'TextbeeSmsGateway');
     }

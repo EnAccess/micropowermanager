@@ -55,7 +55,7 @@ class ResendRejectedMessages extends AbstractSharedCommand {
 
                     $resolved['gateway']->sendSms(...$resolved['args']);
 
-                    $this->messageService->markSent($message, $gateway, $this->gatewayResolver->channelFor($gateway));
+                    $this->messageService->markSent($message, $gateway);
                 } catch (\Throwable $exception) {
                     $this->messageService->markFailed($message, $exception);
                     $logMessage = "Failed to resend message {$message->id}: {$exception->getMessage()}";

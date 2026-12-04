@@ -48,7 +48,7 @@ class ViberGateway {
         }
 
         if ($message instanceof Message) {
-            $this->viberMessageService->create(['message_id' => $message->id]);
+            $message->providerMessage()->associate($this->viberMessageService->create([]))->save();
         }
     }
 }

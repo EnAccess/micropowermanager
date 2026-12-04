@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Console\Commands\ResendRejectedMessages;
-use App\Enums\MessageChannel;
 use App\Models\Message;
 use App\Plugins\AfricasTalking\AfricasTalkingGateway;
 use App\Plugins\AfricasTalking\Providers\AfricasTalkingServiceProvider;
@@ -53,7 +52,6 @@ class ResendRejectedMessagesTest extends TestCase {
         $this->mock(SmsGatewayResolverService::class, function (MockInterface $mock) use ($gateway) {
             $mock->shouldReceive('isSmsGatewayConfigured')->andReturn(true);
             $mock->shouldReceive('determineGateway')->andReturn([AfricasTalkingServiceProvider::SLUG, null]);
-            $mock->shouldReceive('channelFor')->andReturn(MessageChannel::Sms);
             $mock->shouldReceive('resolveGatewayAndArgs')->andReturn([
                 'gateway' => $gateway,
                 'args' => ['test message', '255700000001', new Message()],
@@ -113,7 +111,6 @@ class ResendRejectedMessagesTest extends TestCase {
         $sms->refresh();
         $this->assertEquals(Message::STATUS_SENT, $sms->status);
         $this->assertSame(AfricasTalkingServiceProvider::SLUG, $sms->messaging_plugin_slug);
-        $this->assertSame(MessageChannel::Sms, $sms->channel);
         $this->assertNull($sms->error_message);
         $this->assertEquals(2, $sms->attempts);
     }

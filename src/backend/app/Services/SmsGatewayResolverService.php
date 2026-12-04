@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\MessageChannel;
 use App\Exceptions\NoActiveSmsProviderException;
 use App\Models\Message;
 use App\Plugins\AfricasTalking\AfricasTalkingGateway;
@@ -129,10 +128,6 @@ class SmsGatewayResolverService {
             ],
             default => throw new \InvalidArgumentException("Unsupported SMS gateway: {$gateway}"),
         };
-    }
-
-    public function channelFor(string $gateway): MessageChannel {
-        return $gateway === ViberMessagingServiceProvider::SLUG ? MessageChannel::Viber : MessageChannel::Sms;
     }
 
     private function configuredGateway(): ?string {

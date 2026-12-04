@@ -54,7 +54,9 @@ class AirtelSmsGatewayTest extends TestCase {
         $message = Message::query()->where('receiver', self::RECEIVER)->firstOrFail();
         $this->assertSame(Message::STATUS_SENT, $message->status);
         $this->assertSame(AirtelSmsGatewayServiceProvider::SLUG, $message->messaging_plugin_slug);
-        $this->assertSame('smsc-message-1', AirtelSmsMessage::query()->where('message_id', $message->id)->firstOrFail()->provider_message_id);
+        $airtelSmsMessage = $message->providerMessage;
+        $this->assertInstanceOf(AirtelSmsMessage::class, $airtelSmsMessage);
+        $this->assertSame('smsc-message-1', $airtelSmsMessage->external_message_id);
     }
 
     public function testAFailedSubmissionIsMarkedAsFailedWithTheReason(): void {

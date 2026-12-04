@@ -15,10 +15,6 @@ class TextbeeMessageService implements IBaseService {
         private TextbeeMessage $textbeeMessage,
     ) {}
 
-    public function getByProviderMessageId(string $providerMessageId): TextbeeMessage {
-        return $this->textbeeMessage->newQuery()->where('provider_message_id', $providerMessageId)->firstOrFail();
-    }
-
     public function getById(int $id): TextbeeMessage {
         return $this->textbeeMessage->newQuery()->where('id', $id)->firstOrFail();
     }

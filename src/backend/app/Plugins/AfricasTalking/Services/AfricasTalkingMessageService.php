@@ -15,8 +15,8 @@ class AfricasTalkingMessageService implements IBaseService {
         private AfricasTalkingMessage $africasTalkingMessage,
     ) {}
 
-    public function getByProviderMessageId(string $providerMessageId): AfricasTalkingMessage {
-        return $this->africasTalkingMessage->newQuery()->where('provider_message_id', $providerMessageId)->firstOrFail();
+    public function getByExternalMessageId(string $externalMessageId): AfricasTalkingMessage {
+        return $this->africasTalkingMessage->newQuery()->where('external_message_id', $externalMessageId)->firstOrFail();
     }
 
     public function getById(int $id): AfricasTalkingMessage {

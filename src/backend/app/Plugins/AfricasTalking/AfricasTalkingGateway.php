@@ -71,13 +71,12 @@ class AfricasTalkingGateway {
 
                 $africasTalkingMessage = [
                     'status' => $recipient['status'],
-                    'provider_message_id' => $recipient['messageId'],
+                    'external_message_id' => $recipient['messageId'],
                     'status_code' => $recipient['statusCode'],
-                    'message_id' => $message->id,
                 ];
             }
 
-            $this->africasTalkingMessageService->create($africasTalkingMessage);
+            $message->providerMessage()->associate($this->africasTalkingMessageService->create($africasTalkingMessage))->save();
         } catch (MessageNotSentException $exception) {
             throw $exception;
         } catch (\Exception $exception) {

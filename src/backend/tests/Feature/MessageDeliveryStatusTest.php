@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\MessageChannel;
 use App\Jobs\MessageProcessor;
 use App\Messaging\MessageTypes;
 use App\Messaging\Senders\MessageConfigs;
@@ -44,12 +43,11 @@ class MessageDeliveryStatusTest extends TestCase {
             'receiver' => self::RECEIVER,
             'status' => Message::STATUS_SENT,
             'messaging_plugin_slug' => TextbeeSmsGatewayServiceProvider::SLUG,
-            'channel' => MessageChannel::Sms->value,
             'error_message' => null,
         ], 'tenant');
     }
 
-    public function testSendThroughViberRecordsTheViberChannel(): void {
+    public function testSendThroughViberRecordsTheViberPlugin(): void {
         MainSettings::query()->firstOrFail()->update(['sms_gateway_plugin_slug' => ViberMessagingServiceProvider::SLUG]);
         $viberContact = new ViberContact();
         $viberContact->viber_id = 'viber-receiver-id';
@@ -66,7 +64,6 @@ class MessageDeliveryStatusTest extends TestCase {
             'receiver' => self::RECEIVER,
             'status' => Message::STATUS_SENT,
             'messaging_plugin_slug' => ViberMessagingServiceProvider::SLUG,
-            'channel' => MessageChannel::Viber->value,
         ], 'tenant');
     }
 

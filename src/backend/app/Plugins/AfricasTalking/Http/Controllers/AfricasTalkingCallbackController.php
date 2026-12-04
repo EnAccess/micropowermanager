@@ -50,7 +50,7 @@ class AfricasTalkingCallbackController extends Controller {
         $data = $request->all();
         $status = $data['status'];
         $id = $data['id'];
-        $africasTalkingMessage = $this->africasTalkingMessageService->getByProviderMessageId($id);
+        $africasTalkingMessage = $this->africasTalkingMessageService->getByExternalMessageId($id);
 
         $africasTalkingMessage->update([
             'status' => $status,

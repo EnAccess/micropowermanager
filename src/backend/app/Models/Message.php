@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\MessageChannel;
 use App\Models\Address\Address;
 use App\Models\Base\BaseModel;
 use Database\Factories\MessageFactory;
@@ -13,23 +12,25 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 
 /**
- * @property      int            $id
- * @property      string         $receiver
- * @property      string|null    $trigger_type
- * @property      int|null       $trigger_id
- * @property      string         $body
- * @property      MessageChannel $channel
- * @property      int            $status
- * @property      string|null    $uuid
- * @property      int|null       $sender_id
- * @property      Carbon|null    $created_at
- * @property      Carbon|null    $updated_at
- * @property      int            $direction
- * @property      string|null    $messaging_plugin_slug
- * @property      string|null    $error_message
- * @property      int            $attempts
- * @property-read Address|null   $address
- * @property-read Model|null     $trigger
+ * @property      int          $id
+ * @property      string       $receiver
+ * @property      string|null  $trigger_type
+ * @property      int|null     $trigger_id
+ * @property      string       $body
+ * @property      int          $status
+ * @property      string|null  $uuid
+ * @property      int|null     $sender_id
+ * @property      Carbon|null  $created_at
+ * @property      Carbon|null  $updated_at
+ * @property      int          $direction
+ * @property      string|null  $messaging_plugin_slug
+ * @property      string|null  $provider_message_type
+ * @property      int|null     $provider_message_id
+ * @property      string|null  $error_message
+ * @property      int          $attempts
+ * @property-read Address|null $address
+ * @property-read Model|null   $trigger
+ * @property-read Model|null   $providerMessage
  */
 class Message extends BaseModel {
     /** @use HasFactory<MessageFactory> */
@@ -43,16 +44,17 @@ class Message extends BaseModel {
     public const STATUS_DELIVERED = 2;
     public const STATUS_FAILED = -1;
 
-    protected function casts(): array {
-        return [
-            'channel' => MessageChannel::class,
-        ];
+    /**
+     * @return MorphTo<Model, $this>
+     */
+    public function trigger(): MorphTo {
+        return $this->morphTo();
     }
 
     /**
      * @return MorphTo<Model, $this>
      */
-    public function trigger(): MorphTo {
+    public function providerMessage(): MorphTo {
         return $this->morphTo();
     }
 
