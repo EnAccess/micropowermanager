@@ -62,6 +62,15 @@
     "code": "AMD",
     "name_plural": "Armenian drams"
   },
+  "AOA": {
+    "symbol": "Kz",
+    "name": "Angolan Kwanza",
+    "symbol_native": "Kz",
+    "decimal_digits": 2,
+    "rounding": 0,
+    "code": "AOA",
+    "name_plural": "Angolan kwanzas"
+  },
   "ARS": {
     "symbol": "AR$",
     "name": "Argentine Peso",
@@ -359,6 +368,15 @@
     "code": "GHS",
     "name_plural": "Ghanaian cedis"
   },
+  "GMD": {
+    "symbol": "D",
+    "name": "Gambian Dalasi",
+    "symbol_native": "D",
+    "decimal_digits": 2,
+    "rounding": 0,
+    "code": "GMD",
+    "name_plural": "Gambian dalasis"
+  },
   "GNF": {
     "symbol": "FG",
     "name": "Guinean Franc",
@@ -566,6 +584,15 @@
     "code": "LKR",
     "name_plural": "Sri Lankan rupees"
   },
+  "LRD": {
+    "symbol": "L$",
+    "name": "Liberian Dollar",
+    "symbol_native": "$",
+    "decimal_digits": 2,
+    "rounding": 0,
+    "code": "LRD",
+    "name_plural": "Liberian dollars"
+  },
   "LTL": {
     "symbol": "Lt",
     "name": "Lithuanian Litas",
@@ -647,6 +674,15 @@
     "code": "MOP",
     "name_plural": "Macanese patacas"
   },
+  "MRU": {
+    "symbol": "UM",
+    "name": "Mauritanian Ouguiya",
+    "symbol_native": "أ.م.",
+    "decimal_digits": 2,
+    "rounding": 0,
+    "code": "MRU",
+    "name_plural": "Mauritanian ouguiyas"
+  },
   "MUR": {
     "symbol": "MURs",
     "name": "Mauritian Rupee",
@@ -655,6 +691,15 @@
     "rounding": 0,
     "code": "MUR",
     "name_plural": "Mauritian rupees"
+  },
+  "MWK": {
+    "symbol": "MK",
+    "name": "Malawian Kwacha",
+    "symbol_native": "MK",
+    "decimal_digits": 2,
+    "rounding": 0,
+    "code": "MWK",
+    "name_plural": "Malawian kwachas"
   },
   "MXN": {
     "symbol": "MX$",
@@ -854,6 +899,15 @@
     "code": "SAR",
     "name_plural": "Saudi riyals"
   },
+  "SCR": {
+    "symbol": "SR",
+    "name": "Seychellois Rupee",
+    "symbol_native": "SR",
+    "decimal_digits": 2,
+    "rounding": 0,
+    "code": "SCR",
+    "name_plural": "Seychellois rupees"
+  },
   "SDG": {
     "symbol": "SDG",
     "name": "Sudanese Pound",
@@ -881,6 +935,24 @@
     "code": "SGD",
     "name_plural": "Singapore dollars"
   },
+  "SHP": {
+    "symbol": "£",
+    "name": "St. Helena Pound",
+    "symbol_native": "£",
+    "decimal_digits": 2,
+    "rounding": 0,
+    "code": "SHP",
+    "name_plural": "St. Helena pounds"
+  },
+  "SLE": {
+    "symbol": "Le",
+    "name": "Sierra Leonean Leone",
+    "symbol_native": "Le",
+    "decimal_digits": 2,
+    "rounding": 0,
+    "code": "SLE",
+    "name_plural": "Sierra Leonean leones"
+  },
   "SOS": {
     "symbol": "Ssh",
     "name": "Somali Shilling",
@@ -890,6 +962,24 @@
     "code": "SOS",
     "name_plural": "Somali shillings"
   },
+  "SSP": {
+    "symbol": "SS£",
+    "name": "South Sudanese Pound",
+    "symbol_native": "£",
+    "decimal_digits": 2,
+    "rounding": 0,
+    "code": "SSP",
+    "name_plural": "South Sudanese pounds"
+  },
+  "STN": {
+    "symbol": "Db",
+    "name": "São Tomé & Príncipe Dobra",
+    "symbol_native": "Db",
+    "decimal_digits": 2,
+    "rounding": 0,
+    "code": "STN",
+    "name_plural": "São Tomé & Príncipe dobras"
+  },
   "SYP": {
     "symbol": "SY£",
     "name": "Syrian Pound",
@@ -898,6 +988,15 @@
     "rounding": 0,
     "code": "SYP",
     "name_plural": "Syrian pounds"
+  },
+  "SZL": {
+    "symbol": "E",
+    "name": "Swazi Lilangeni",
+    "symbol_native": "E",
+    "decimal_digits": 2,
+    "rounding": 0,
+    "code": "SZL",
+    "name_plural": "Swazi emalangeni"
   },
   "THB": {
     "symbol": "฿",
@@ -1059,6 +1158,15 @@
     "decimal_digits": 0,
     "rounding": 0,
     "code": "ZMK",
+    "name_plural": "Zambian kwachas"
+  },
+  "ZMW": {
+    "symbol": "K",
+    "name": "Zambian Kwacha",
+    "symbol_native": "K",
+    "decimal_digits": 2,
+    "rounding": 0,
+    "code": "ZMW",
     "name_plural": "Zambian kwachas"
   },
   "ZWL": {
