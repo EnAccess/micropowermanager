@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugins\WhatsappMessaging\Http\Controllers;
 
 use App\Models\Person\Person;
+use App\Plugins\WhatsappMessaging\Http\Requests\WhatsappBulkConsentRequest;
+use App\Plugins\WhatsappMessaging\Http\Requests\WhatsappContactFilterRequest;
 use App\Plugins\WhatsappMessaging\Http\Requests\WhatsappOptInRequest;
 use App\Plugins\WhatsappMessaging\Http\Requests\WhatsappOptOutRequest;
 use App\Plugins\WhatsappMessaging\Http\Resources\WhatsappContactResource;
@@ -18,6 +20,40 @@ use Illuminate\Routing\Controller;
 #[Group('Plugins / WhatsApp Messaging', 'API endpoints for managing WhatsApp opt-in consent of customers')]
 class WhatsappContactController extends Controller {
     public function __construct(private WhatsappContactService $contactService) {}
+
+    public function index(WhatsappContactFilterRequest $request): JsonResponse {
+        $result = $this->contactService->getPaginatedCustomerConsents(
+            $request->search(),
+            $request->status(),
+            $request->perPage()
+        );
+
+        return response()->json([
+            'data' => $result['items'],
+            'meta' => $result['meta'],
+        ]);
+    }
+
+    public function stats(): JsonResponse {
+        return response()->json([
+            'data' => $this->contactService->getConsentStats(),
+        ]);
+    }
+
+    public function bulk(WhatsappBulkConsentRequest $request): JsonResponse {
+        $note = $request->filled('consent_note') ? $request->string('consent_note')->toString() : null;
+        $userId = auth('api')->id();
+        $result = $this->contactService->bulkChangeConsent(
+            $request->personIds(),
+            $request->string('action')->toString(),
+            is_int($userId) ? $userId : (int) $userId,
+            $note
+        );
+
+        return response()->json([
+            'data' => $result,
+        ]);
+    }
 
     public function show(Person $person): JsonResponse {
         $contact = $this->contactService->findForPerson($person);

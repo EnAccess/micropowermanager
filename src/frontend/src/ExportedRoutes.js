@@ -120,6 +120,7 @@ import WaveMoneyOverview from "@/plugins/wave-money-payment-provider/modules/Ove
 import WaveMoneyPayment from "@/plugins/wave-money-payment-provider/modules/Payment/Payment.vue"
 import WaveMoneyResult from "@/plugins/wave-money-payment-provider/modules/Payment/Result.vue"
 import WavecomTransactionUpload from "@/plugins/wavecom-payment-provider/modules/Component.vue"
+import WhatsappMessagingConsent from "@/plugins/whatsapp-messaging/modules/Consent/ConsentManagement.vue"
 import WhatsappMessagingCosts from "@/plugins/whatsapp-messaging/modules/Costs/Costs.vue"
 import WhatsappMessagingOverview from "@/plugins/whatsapp-messaging/modules/Overview/Overview.vue"
 import WhatsappMessagingTemplates from "@/plugins/whatsapp-messaging/modules/Templates/Templates.vue"
@@ -2045,6 +2046,17 @@ export const exportedRoutes = [
           sidebar: {
             enabled: true,
             name: "Costs",
+          },
+        },
+      },
+      {
+        path: "contacts",
+        component: WhatsappMessagingConsent,
+        meta: {
+          layout: "default",
+          sidebar: {
+            enabled: true,
+            name: "Contacts",
           },
         },
       },

@@ -7,11 +7,16 @@ use App\Http\Requests\PersonOnboardingRequest;
 use App\Http\Requests\PersonRequest;
 use App\Http\Resources\ApiResource;
 use App\Models\Country;
+use App\Models\MpmPlugin;
 use App\Models\Person\Person;
+use App\Plugins\WhatsappMessaging\Exceptions\WhatsappContactPhoneNotFoundException;
+use App\Plugins\WhatsappMessaging\Models\WhatsappConsentLog;
+use App\Plugins\WhatsappMessaging\Services\WhatsappContactService;
 use App\Services\AddressesService;
 use App\Services\CountryService;
 use App\Services\PersonAddressService;
 use App\Services\PersonService;
+use App\Services\PluginsService;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -26,6 +31,8 @@ class PersonController extends Controller {
         private PersonService $personService,
         private PersonAddressService $personAddressService,
         private CountryService $countryService,
+        private PluginsService $pluginsService,
+        private WhatsappContactService $whatsappContactService,
     ) {}
 
     /**
@@ -112,6 +119,11 @@ class PersonController extends Controller {
             $this->personAddressService->setAssigned($address);
             $this->personAddressService->assign();
             $this->addressService->save($address);
+
+            if ($request->boolean('whatsapp_opt_in')) {
+                $this->syncWhatsappConsent($person, $request, 'Opted in during customer registration');
+            }
+
             DB::connection('tenant')->commit();
 
             return ApiResource::make($person)->response()->setStatusCode(201);
@@ -131,9 +143,46 @@ class PersonController extends Controller {
         PersonRequest $request,
     ): ApiResource {
         $person = $this->personService->getById($personId);
-        $personData = $request->all();
+        $personData = $request->except(['whatsapp_opt_in', 'whatsapp_consent_note']);
 
-        return ApiResource::make($this->personService->update($person, $personData));
+        $updatedPerson = $this->personService->update($person, $personData);
+
+        if ($request->has('whatsapp_opt_in')) {
+            $defaultNote = $request->boolean('whatsapp_opt_in')
+                ? 'Opted in during customer profile update'
+                : 'Opted out during customer profile update';
+            $this->syncWhatsappConsent($updatedPerson, $request, $defaultNote);
+        }
+
+        return ApiResource::make($updatedPerson);
+    }
+
+    private function syncWhatsappConsent(Person $person, PersonRequest $request, string $defaultNote): void {
+        if (!$this->pluginsService->isPluginActive(MpmPlugin::WHATSAPP_MESSAGING)) {
+            return;
+        }
+
+        try {
+            $contact = $this->whatsappContactService->findOrCreateForPerson($person);
+        } catch (WhatsappContactPhoneNotFoundException) {
+            return;
+        }
+
+        $action = $request->boolean('whatsapp_opt_in')
+            ? WhatsappConsentLog::ACTION_OPT_IN
+            : WhatsappConsentLog::ACTION_OPT_OUT;
+        $note = $request->filled('whatsapp_consent_note')
+            ? $request->string('whatsapp_consent_note')->toString()
+            : $defaultNote;
+        $actorId = auth('api')->id();
+
+        $this->whatsappContactService->changeConsent(
+            $contact,
+            $action,
+            WhatsappConsentLog::SOURCE_OPERATOR,
+            is_int($actorId) ? $actorId : null,
+            $note
+        );
     }
 
     /**

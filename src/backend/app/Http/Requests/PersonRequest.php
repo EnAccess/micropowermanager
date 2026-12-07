@@ -62,6 +62,8 @@ class PersonRequest extends FormRequest {
              * @example NG
              */
             'country_code' => ['sometimes', 'nullable', 'string'],
+            'whatsapp_opt_in' => ['sometimes', 'boolean'],
+            'whatsapp_consent_note' => ['sometimes', 'nullable', 'string', 'max:500'],
         ];
     }
 }

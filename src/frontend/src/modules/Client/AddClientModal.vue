@@ -232,6 +232,27 @@
                   </span>
                 </md-field>
               </div>
+              <template v-if="isWhatsappEnabled">
+                <div class="md-layout-item md-size-100">
+                  <div class="divider-title">
+                    {{ $t("phrases.whatsappConsent") }}
+                  </div>
+                </div>
+                <div class="md-layout-item md-size-100">
+                  <md-switch v-model="whatsappOptIn" class="md-primary">
+                    {{ $t("phrases.whatsappRegistrationOptInLabel") }}
+                  </md-switch>
+                  <p class="md-caption whatsapp-consent-hint">
+                    {{ $t("phrases.whatsappRegistrationOptInHint") }}
+                  </p>
+                </div>
+                <div v-if="whatsappOptIn" class="md-layout-item md-size-100">
+                  <md-field>
+                    <label>{{ $t("phrases.whatsappOptionalNote") }}</label>
+                    <md-input v-model="whatsappConsentNote" maxlength="500" />
+                  </md-field>
+                </div>
+              </template>
             </form>
           </div>
         </div>
@@ -256,11 +277,15 @@
 
 <script>
 import moment from "moment"
+import { mapGetters } from "vuex"
 
 import { notify } from "@/mixins/notify.js"
 import { PersonService } from "@/services/PersonService.js"
 import CityAutocomplete from "@/shared/CityAutocomplete.vue"
 import Loader from "@/shared/Loader.vue"
+
+// Same id as MpmPlugin::WHATSAPP_MESSAGING in the backend.
+const WHATSAPP_MESSAGING_PLUGIN_ID = 33
 
 export default {
   name: "AddClientModal",
@@ -272,6 +297,12 @@ export default {
     },
   },
   components: { CityAutocomplete, Loader },
+  computed: {
+    ...mapGetters("settings", ["getEnabledPlugins"]),
+    isWhatsappEnabled() {
+      return this.getEnabledPlugins.includes(WHATSAPP_MESSAGING_PLUGIN_ID)
+    },
+  },
   data() {
     return {
       personService: new PersonService(),
@@ -280,6 +311,8 @@ export default {
       phone: {
         valid: true,
       },
+      whatsappOptIn: false,
+      whatsappConsentNote: "",
       firstStepClicked: false,
     }
   },
@@ -309,6 +342,12 @@ export default {
             : null,
           gender: this.personService.person.gender,
           isCustomer: true,
+          ...(this.isWhatsappEnabled
+            ? {
+                whatsappOptIn: this.whatsappOptIn,
+                whatsappConsentNote: this.whatsappConsentNote.trim() || null,
+              }
+            : {}),
         }
         const person = await this.personService.createPerson(personParams)
         this.alertNotify(
@@ -350,5 +389,9 @@ export default {
   font-weight: 500;
   font-size: 1.2rem;
   margin: 0;
+}
+
+.whatsapp-consent-hint {
+  margin-top: -0.5rem;
 }
 </style>
