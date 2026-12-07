@@ -2,14 +2,14 @@
 
 namespace App\Plugins\SmsTransactionParser\Providers;
 
-use App\Events\MessageStoredEvent;
+use App\Events\MessageReceivedEvent;
 use App\Plugins\SmsTransactionParser\Listeners\SmsStoredListener;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 
 class EventServiceProvider extends ServiceProvider {
     /** @var array<class-string, array<int, class-string>> */
     protected $listen = [
-        MessageStoredEvent::class => [
+        MessageReceivedEvent::class => [
             SmsStoredListener::class,
         ],
     ];

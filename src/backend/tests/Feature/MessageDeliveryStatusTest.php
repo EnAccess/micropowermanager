@@ -2,17 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Exceptions\MessageNotSentException;
 use App\Jobs\MessageProcessor;
 use App\Messaging\MessageTypes;
 use App\Messaging\Senders\MessageConfigs;
 use App\Models\MainSettings;
 use App\Models\Message;
-use App\Plugins\TextbeeSmsGateway\Exceptions\MessageNotSentException;
 use App\Plugins\TextbeeSmsGateway\Providers\TextbeeSmsGatewayServiceProvider;
 use App\Plugins\TextbeeSmsGateway\TextbeeSmsGateway;
-use App\Plugins\ViberMessaging\Models\ViberContact;
+use App\Plugins\ViberMessaging\Models\ViberCredential;
 use App\Plugins\ViberMessaging\Providers\ViberMessagingServiceProvider;
 use App\Plugins\ViberMessaging\Services\ViberContactService;
+use App\Plugins\ViberMessaging\Services\ViberCredentialService;
 use App\Plugins\ViberMessaging\ViberGateway;
 use App\Services\MessageService;
 use Database\Factories\UserFactory;
@@ -34,7 +35,7 @@ class MessageDeliveryStatusTest extends TestCase {
     public function testSuccessfulSendMarksTheMessageAsSentOverSms(): void {
         $this->configureTextbeeGateway();
         $this->mock(TextbeeSmsGateway::class, function (MockInterface $mock): void {
-            $mock->shouldReceive('sendSms')->once();
+            $mock->shouldReceive('send')->once()->withArgs(fn (Message $message): bool => $message->receiver === self::RECEIVER && $message->body === self::MESSAGE);
         });
 
         $this->dispatchedMessageProcessor()->handle();
@@ -48,14 +49,9 @@ class MessageDeliveryStatusTest extends TestCase {
     }
 
     public function testSendThroughViberRecordsTheViberPlugin(): void {
-        MainSettings::query()->firstOrFail()->update(['sms_gateway_plugin_slug' => ViberMessagingServiceProvider::SLUG]);
-        $viberContact = new ViberContact();
-        $viberContact->viber_id = 'viber-receiver-id';
-        $this->mock(ViberContactService::class, function (MockInterface $mock) use ($viberContact): void {
-            $mock->shouldReceive('getByReceiverPhoneNumber')->andReturn($viberContact);
-        });
+        $this->configureMessagingGateway(ViberMessagingServiceProvider::SLUG);
         $this->mock(ViberGateway::class, function (MockInterface $mock): void {
-            $mock->shouldReceive('sendSms')->once()->withArgs(fn (string $body, string $viberId): bool => $viberId === 'viber-receiver-id');
+            $mock->shouldReceive('send')->once();
         });
 
         $this->dispatchedMessageProcessor()->handle();
@@ -67,11 +63,38 @@ class MessageDeliveryStatusTest extends TestCase {
         ], 'tenant');
     }
 
+    public function testViberSendFailsForAReceiverWithoutAViberContact(): void {
+        $this->configureMessagingGateway(ViberMessagingServiceProvider::SLUG);
+        $credential = new ViberCredential();
+        $credential->api_token = 'viber-token';
+        $this->mock(ViberCredentialService::class, function (MockInterface $mock) use ($credential): void {
+            $mock->shouldReceive('getCredentials')->andReturn($credential);
+        });
+        $this->mock(ViberContactService::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('getByReceiverPhoneNumber')->with(self::RECEIVER)->andReturnNull();
+        });
+
+        $job = $this->dispatchedMessageProcessor();
+
+        try {
+            $job->handle();
+            $this->fail('A receiver without a Viber contact cannot be sent to.');
+        } catch (MessageNotSentException $exception) {
+            $job->failed($exception);
+        }
+
+        $this->assertDatabaseHas('messages', [
+            'receiver' => self::RECEIVER,
+            'status' => Message::STATUS_FAILED,
+            'error_message' => self::RECEIVER.' has not registered with the Viber bot.',
+        ], 'tenant');
+    }
+
     public function testGatewayFailureRecordsTheReasonOnTheMessage(): void {
         $this->configureTextbeeGateway();
         $reason = 'TextBee message sending failed: Monthly SMS limit reached';
         $this->mock(TextbeeSmsGateway::class, function (MockInterface $mock) use ($reason): void {
-            $mock->shouldReceive('sendSms')->andThrow(new MessageNotSentException($reason));
+            $mock->shouldReceive('send')->andThrow(new MessageNotSentException($reason));
         });
 
         $job = $this->dispatchedMessageProcessor();
@@ -91,17 +114,29 @@ class MessageDeliveryStatusTest extends TestCase {
     }
 
     public function testUnresolvableGatewayMarksTheMessageFailedWithoutRetrying(): void {
-        // No main settings, so no gateway can be resolved for the receiver.
         $this->dispatchedMessageProcessor()->handle();
 
-        $sms = Message::query()->where('receiver', self::RECEIVER)->firstOrFail();
+        $message = Message::query()->where('receiver', self::RECEIVER)->firstOrFail();
 
-        $this->assertSame(Message::STATUS_FAILED, $sms->status);
-        $this->assertStringContainsString('No active SMS provider', (string) $sms->error_message);
+        $this->assertSame(Message::STATUS_FAILED, $message->status);
+        $this->assertStringContainsString('No active messaging gateway', (string) $message->error_message);
+    }
+
+    public function testAConfiguredButInactiveGatewayIsNotUsed(): void {
+        MainSettings::query()->firstOrFail()->update(['sms_gateway_plugin_slug' => TextbeeSmsGatewayServiceProvider::SLUG]);
+        $this->mock(TextbeeSmsGateway::class, function (MockInterface $mock): void {
+            $mock->shouldNotReceive('send');
+        });
+
+        $this->dispatchedMessageProcessor()->handle();
+
+        $message = Message::query()->where('receiver', self::RECEIVER)->firstOrFail();
+        $this->assertSame(Message::STATUS_FAILED, $message->status);
+        $this->assertStringContainsString('No active messaging gateway', (string) $message->error_message);
     }
 
     private function configureTextbeeGateway(): void {
-        MainSettings::query()->firstOrFail()->update(['sms_gateway_plugin_slug' => TextbeeSmsGatewayServiceProvider::SLUG]);
+        $this->configureMessagingGateway(TextbeeSmsGatewayServiceProvider::SLUG);
     }
 
     private function dispatchedMessageProcessor(): MessageProcessor {

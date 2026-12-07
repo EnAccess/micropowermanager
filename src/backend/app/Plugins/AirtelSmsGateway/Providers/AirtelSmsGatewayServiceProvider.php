@@ -2,14 +2,14 @@
 
 namespace App\Plugins\AirtelSmsGateway\Providers;
 
-use App\Lib\IMpmPluginProvider;
+use App\Lib\IMessagingPluginProvider;
 use App\Plugins\AirtelSmsGateway\AirtelSmsGateway;
 use App\Plugins\AirtelSmsGateway\Console\Commands\InstallPackage;
 use App\Plugins\AirtelSmsGateway\Models\AirtelSmsMessage;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
-class AirtelSmsGatewayServiceProvider extends ServiceProvider implements IMpmPluginProvider {
+class AirtelSmsGatewayServiceProvider extends ServiceProvider implements IMessagingPluginProvider {
     public const string SLUG = 'airtel_sms_gateway';
 
     public function slug(): string {
@@ -28,6 +28,10 @@ class AirtelSmsGatewayServiceProvider extends ServiceProvider implements IMpmPlu
         return 'general';
     }
 
+    public function messagingGateway(): string {
+        return AirtelSmsGateway::class;
+    }
+
     public function boot(): void {
         $this->app->register(RouteServiceProvider::class);
         $this->commands([InstallPackage::class]);
@@ -37,7 +41,5 @@ class AirtelSmsGatewayServiceProvider extends ServiceProvider implements IMpmPlu
         $this->app->register(EventServiceProvider::class);
         $this->app->register(ObserverServiceProvider::class);
         Relation::morphMap([AirtelSmsMessage::RELATION_NAME => AirtelSmsMessage::class]);
-        $this->app->bind(AirtelSmsGateway::class);
-        $this->app->alias(AirtelSmsGateway::class, 'AirtelSmsGateway');
     }
 }

@@ -2,21 +2,25 @@
 
 namespace App\Plugins\AirtelSmsGateway;
 
+use App\Exceptions\MessageNotSentException;
+use App\Lib\IMessagingGateway;
 use App\Models\Message;
-use App\Plugins\AirtelSmsGateway\Exceptions\MessageNotSentException;
 use App\Plugins\AirtelSmsGateway\Models\AirtelSmsCredential;
 use App\Plugins\AirtelSmsGateway\Models\AirtelSmsMessage;
 use App\Plugins\AirtelSmsGateway\Services\AirtelSmsCredentialService;
 use App\Plugins\AirtelSmsGateway\Smpp\SmppTransmitter;
 
-class AirtelSmsGateway {
+class AirtelSmsGateway implements IMessagingGateway {
     public function __construct(
         private AirtelSmsCredentialService $credentialService,
         private AirtelSmsMessage $airtelSmsMessage,
         private SmppTransmitter $smppTransmitter,
     ) {}
 
-    public function sendSms(string $body, string $phoneNumber, Message $message): void {
+    public function send(Message $message): void {
+        $body = $message->body;
+        $phoneNumber = $message->receiver;
+
         $credentials = $this->credentialService->getCredentials();
 
         if (!$credentials instanceof AirtelSmsCredential

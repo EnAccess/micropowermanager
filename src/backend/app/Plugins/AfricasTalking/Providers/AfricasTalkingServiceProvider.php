@@ -2,7 +2,7 @@
 
 namespace App\Plugins\AfricasTalking\Providers;
 
-use App\Lib\IMpmPluginProvider;
+use App\Lib\IMessagingPluginProvider;
 use App\Plugins\AfricasTalking\AfricasTalkingGateway;
 use App\Plugins\AfricasTalking\Console\Commands\InstallPackage;
 use App\Plugins\AfricasTalking\Models\AfricasTalkingMessage;
@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\ServiceProvider;
 
-class AfricasTalkingServiceProvider extends ServiceProvider implements IMpmPluginProvider {
+class AfricasTalkingServiceProvider extends ServiceProvider implements IMessagingPluginProvider {
     public const string SLUG = 'africas_talking';
 
     public function slug(): string {
@@ -29,6 +29,10 @@ class AfricasTalkingServiceProvider extends ServiceProvider implements IMpmPlugi
         return 'general';
     }
 
+    public function messagingGateway(): string {
+        return AfricasTalkingGateway::class;
+    }
+
     public function boot(Filesystem $filesystem): void {
         $this->app->register(RouteServiceProvider::class);
         $this->commands([InstallPackage::class]);
@@ -38,7 +42,5 @@ class AfricasTalkingServiceProvider extends ServiceProvider implements IMpmPlugi
         $this->app->register(EventServiceProvider::class);
         $this->app->register(ObserverServiceProvider::class);
         Relation::morphMap([AfricasTalkingMessage::RELATION_NAME => AfricasTalkingMessage::class]);
-        $this->app->bind(AfricasTalkingGateway::class);
-        $this->app->alias(AfricasTalkingGateway::class, 'AfricasTalkingGateway');
     }
 }

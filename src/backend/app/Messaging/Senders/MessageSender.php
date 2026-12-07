@@ -4,10 +4,7 @@ namespace App\Messaging\Senders;
 
 use App\Exceptions\MissingSmsReferencesException;
 use App\Models\ApplianceRate;
-use App\Models\Message;
 use App\Models\Transaction\Transaction;
-use App\Services\MessageService;
-use App\Services\SmsGatewayResolverService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Log;
@@ -17,43 +14,8 @@ abstract class MessageSender {
     protected ?array $references = null;
     public string $body = '';
     protected ?string $receiver = null;
-    private ?Message $message = null;
 
     public function __construct(protected mixed $data, protected mixed $smsBodyService, protected string $parserSubPath) {}
-
-    public function setMessage(Message $message): void {
-        $this->message = $message;
-    }
-
-    /**
-     * The row this send writes its outcome to. Null only while the sender is
-     * being prepared, before MessageService has persisted it.
-     */
-    public function getMessage(): ?Message {
-        return $this->message;
-    }
-
-    public function send(): void {
-        $message = $this->message;
-
-        if (!$message instanceof Message) {
-            throw new \LogicException(static::class.' was dispatched without a Message record to report against.');
-        }
-
-        $gatewayResolver = app()->make(SmsGatewayResolverService::class);
-
-        [$gateway, $viberId] = $gatewayResolver->determineGateway($this->receiver);
-
-        $resolved = $gatewayResolver->resolveGatewayAndArgs($gateway, $message, [
-            'body' => $this->body,
-            'receiver' => $this->receiver,
-            'viberId' => $viberId,
-        ]);
-
-        $resolved['gateway']->sendSms(...$resolved['args']);
-
-        app()->make(MessageService::class)->markSent($message, $gateway);
-    }
 
     public function prepareHeader(): void {
         try {

@@ -113,4 +113,4 @@ A failed SMS shows the reason in the SMS list.
 | `The SMSC rejected the request: Invalid source address …` | The sender name is not the one registered for your account.                                        |
 | `The SMSC rejected the request: Throttling error …`       | Too many messages in a short time. The message can be sent again later.                            |
 | `The SMSC did not answer in time.`                        | Airtel's server was reachable but slow or busy. The message can be sent again later.               |
-| `No active SMS provider is configured. …`                 | Select Airtel SMS as the SMS gateway in Main Settings (step 3).                                    |
+| `No active messaging gateway is configured. …`            | Enable the plugin and select Airtel SMS as the SMS gateway in Main Settings (step 3).              |

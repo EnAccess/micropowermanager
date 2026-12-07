@@ -3,6 +3,8 @@
 namespace Tests;
 
 use App\Models\Agent;
+use App\Models\MainSettings;
+use App\Models\Plugins;
 use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -55,6 +57,15 @@ abstract class TestCase extends BaseTestCase {
         if ($permissions !== []) {
             $user->syncPermissions($permissions);
         }
+    }
+
+    protected function activatePlugin(string $mpmPlugin): void {
+        Plugins::query()->updateOrCreate(['mpm_plugin_slug' => $mpmPlugin], ['status' => Plugins::ACTIVE]);
+    }
+
+    protected function configureMessagingGateway(string $messagingPluginSlug): void {
+        MainSettings::query()->firstOrFail()->update(['sms_gateway_plugin_slug' => $messagingPluginSlug]);
+        $this->activatePlugin($messagingPluginSlug);
     }
 
     protected function tearDown(): void {

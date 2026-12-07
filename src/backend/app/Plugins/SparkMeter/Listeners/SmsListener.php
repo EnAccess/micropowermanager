@@ -2,7 +2,7 @@
 
 namespace App\Plugins\SparkMeter\Listeners;
 
-use App\Events\MessageStoredEvent;
+use App\Events\MessageReceivedEvent;
 use App\Plugins\SparkMeter\Exceptions\SparkAPIResponseException;
 use App\Plugins\SparkMeter\Models\SmCustomer;
 use App\Plugins\SparkMeter\Services\CustomerService;
@@ -56,7 +56,7 @@ class SmsListener {
         }
     }
 
-    public function handle(MessageStoredEvent $event): void {
+    public function handle(MessageReceivedEvent $event): void {
         $this->onSmsStored($event->sender, $event->body);
     }
 }

@@ -53,4 +53,27 @@ class AfricasTalkingDeliveryReportTest extends TestCase {
         $this->assertSame(Message::STATUS_SENT, $message->refresh()->status);
         $this->assertSame('Failed', AfricasTalkingMessage::query()->where('external_message_id', 'ATXid_1')->firstOrFail()->status);
     }
+
+    public function testAFailedDeliveryReportFailsTheMessageWithTheReason(): void {
+        $message = $this->sentMessageWithAttempts('ATXid_1');
+
+        $this->postJson("/api/africas-talking/callback/{$this->companyId}/delivery-reports", [
+            'id' => 'ATXid_1',
+            'status' => 'Failed',
+            'failureReason' => 'AbsentSubscriber',
+        ])->assertOk();
+
+        $message->refresh();
+        $this->assertSame(Message::STATUS_FAILED, $message->status);
+        $this->assertSame("Africa's Talking reported the message as Failed. AbsentSubscriber", $message->error_message);
+    }
+
+    public function testAnIntermediateReportLeavesTheMessageSent(): void {
+        $message = $this->sentMessageWithAttempts('ATXid_1');
+
+        $this->reportDelivery('ATXid_1', 'Buffered');
+
+        $this->assertSame(Message::STATUS_SENT, $message->refresh()->status);
+        $this->assertSame('Buffered', AfricasTalkingMessage::query()->where('external_message_id', 'ATXid_1')->firstOrFail()->status);
+    }
 }

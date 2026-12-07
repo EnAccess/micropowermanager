@@ -3,8 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\DTO\MessageDataContainer;
-use App\Events\MessageStoredEvent;
-use App\Exceptions\SmsGatewayNotConfiguredException;
+use App\Exceptions\MessagingGatewayNotConfiguredException;
 use App\Http\Requests\MessageRequest;
 use App\Http\Requests\StoreMessageRequest;
 use App\Http\Resources\ApiResource;
@@ -16,8 +15,7 @@ use App\Models\Message;
 use App\Models\Meter\Meter;
 use App\Models\Person\Person;
 use App\Services\MessageService;
-use App\Services\SmsGatewayResolverService;
-use App\Services\TicketCommentService;
+use App\Services\MessagingGatewayResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -30,13 +28,12 @@ class MessageController extends Controller {
         private Person $person,
         private Meter $meter,
         private MessageService $messageService,
-        private TicketCommentService $commentService,
-        private SmsGatewayResolverService $smsGatewayResolverService,
+        private MessagingGatewayResolver $messagingGatewayResolver,
     ) {}
 
-    private function ensureSmsGatewayIsConfigured(): void {
-        if (!$this->smsGatewayResolverService->isSmsGatewayConfigured()) {
-            throw new SmsGatewayNotConfiguredException();
+    private function ensureMessagingGatewayIsConfigured(): void {
+        if (!$this->messagingGatewayResolver->isConfigured()) {
+            throw new MessagingGatewayNotConfiguredException();
         }
     }
 
@@ -82,7 +79,7 @@ class MessageController extends Controller {
     }
 
     public function storeBulk(Request $request): ApiResource {
-        $this->ensureSmsGatewayIsConfigured();
+        $this->ensureMessagingGatewayIsConfigured();
 
         $type = $request->string('type')->toString();
         $message = $request->string('message')->toString();
@@ -169,27 +166,17 @@ class MessageController extends Controller {
     }
 
     public function store(StoreMessageRequest $request): ApiResource {
-        $sender = $request->input('sender');
-        $body = $request->input('message');
-        $incomingMessage = $this->messageService->create([
-            'receiver' => $sender,
-            'body' => $body,
-            'direction' => Message::DIRECTION_INCOMING,
-            'sender_id' => null,
-            'status' => Message::STATUS_DELIVERED,
-        ]);
-
-        match ($this->messageService->checkMessageType($body)) {
-            $this->messageService::FEEDBACK => event(new MessageStoredEvent($sender, $body, $incomingMessage)),
-            $this->messageService::TICKET => $this->commentService->storeComment($sender, $body),
-            default => new ApiResource($incomingMessage),
-        };
+        $incomingMessage = $this->messageService->receive(
+            $request->string('sender')->toString(),
+            $request->string('message')->toString(),
+            null,
+        );
 
         return new ApiResource($incomingMessage);
     }
 
     public function storeAndSend(MessageRequest $request): ApiResource {
-        $this->ensureSmsGatewayIsConfigured();
+        $this->ensureMessagingGatewayIsConfigured();
 
         $personId = $request->input('person_id');
         $message = $request->input('message');

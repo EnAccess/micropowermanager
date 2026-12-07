@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Plugins\AirtelSmsGateway\Exceptions\MessageNotSentException;
+use App\Exceptions\MessageNotSentException;
 use App\Plugins\AirtelSmsGateway\Smpp\GsmAlphabet;
 use App\Plugins\AirtelSmsGateway\Smpp\SmppTransmitter;
 use PHPUnit\Framework\TestCase;
