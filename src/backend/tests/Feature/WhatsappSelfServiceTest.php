@@ -5,13 +5,18 @@ namespace Tests\Feature;
 use App\Models\Device;
 use App\Models\MainSettings;
 use App\Models\Person\Person;
+use App\Models\Ticket\Ticket;
 use App\Models\Transaction\Transaction;
 use App\Plugins\WhatsappMessaging\Models\WhatsappContact;
 use App\Plugins\WhatsappMessaging\Models\WhatsappCredential;
+use App\Plugins\WhatsappMessaging\Services\WhatsappSelfServiceService;
 use App\Plugins\WhatsappMessaging\Services\WhatsappWebhookService;
+use Database\Factories\Address\AddressFactory;
 use Database\Factories\AppliancePersonFactory;
 use Database\Factories\ApplianceRateFactory;
 use Database\Factories\DeviceFactory;
+use Database\Factories\Meter\MeterConsumptionFactory;
+use Database\Factories\Meter\MeterFactory;
 use Database\Factories\Person\PersonFactory;
 use Database\Factories\TokenFactory;
 use Database\Factories\TransactionFactory;
@@ -127,15 +132,108 @@ class WhatsappSelfServiceTest extends TestCase {
         $this->assertReplied('This number is not linked to a customer account. Please contact Demo Power.');
     }
 
-    public function testHelpAndUnknownTextListTheCommands(): void {
+    public function testHelpAndUnknownTextSendInteractiveMenu(): void {
         $this->createOptedInCustomer();
 
         $this->receive($this->textMessage('HELP'));
         $this->receive($this->textMessage('Hello, my lights are off'));
 
         Http::assertSentCount(2);
-        Http::assertSent(fn (Request $request): bool => str_contains((string) $request['text']['body'], 'BALANCE - your outstanding appliance balance')
-            && str_contains((string) $request['text']['body'], 'Reply STOP to unsubscribe.'));
+        Http::assertSent(function (Request $request): bool {
+            $rows = $request['interactive']['action']['sections'][0]['rows'] ?? [];
+            $ids = array_column($rows, 'id');
+
+            return $request['type'] === 'interactive'
+                && ($request['interactive']['type'] ?? null) === 'list'
+                && $ids === [
+                    WhatsappSelfServiceService::ACTION_LATEST_TOKEN,
+                    WhatsappSelfServiceService::ACTION_NOT_RECEIVED_TOKEN,
+                    WhatsappSelfServiceService::ACTION_LOW_BALANCE,
+                    WhatsappSelfServiceService::ACTION_METER_INFO,
+                ];
+        });
+    }
+
+    public function testInteractiveListReplyForLatestTokenDeliversToken(): void {
+        $person = $this->createOptedInCustomer();
+        $this->createPaymentWithToken($this->createDevice($person, 'METER-010'), 1500, '888899990000');
+
+        $this->receive($this->listReply(WhatsappSelfServiceService::ACTION_LATEST_TOKEN, 'Get latest token'));
+
+        $this->assertReplied('Last payment for METER-010: 1500 RWF');
+        $this->assertReplied('Token: 888899990000');
+    }
+
+    public function testInteractiveReplyForMissingTokenCreatesSupportTicket(): void {
+        $person = $this->createOptedInCustomer();
+
+        $this->receive($this->listReply(WhatsappSelfServiceService::ACTION_NOT_RECEIVED_TOKEN, 'Did not receive token'));
+
+        $ticket = Ticket::query()->where('owner_id', $person->id)->sole();
+        $this->assertSame(Ticket::STATUS['opened'], $ticket->status);
+        $this->assertReplied(sprintf('Missing Token Ticket Created (#%d).', $ticket->id));
+    }
+
+    public function testInteractiveReplyForLowBalanceReportsMeterCreditWarning(): void {
+        $person = $this->createOptedInCustomer();
+        $meter = MeterFactory::new()->create(['serial_number' => 'MTR-LOW-01', 'in_use' => true]);
+        DeviceFactory::new()->create([
+            'person_id' => $person->id,
+            'device_type' => 'meter',
+            'device_id' => $meter->id,
+            'device_serial' => $meter->serial_number,
+        ]);
+        MeterConsumptionFactory::new()->create([
+            'meter_id' => $meter->id,
+            'credit_on_meter' => 2.5,
+        ]);
+
+        $this->receive($this->listReply(WhatsappSelfServiceService::ACTION_LOW_BALANCE, 'Status for low balance'));
+
+        $this->assertReplied('Low Balance Warning for meter MTR-LOW-01: 2.50 kWh remaining.');
+    }
+
+    public function testButtonReplyForMeterInfoReturnsRegisteredMeterDetails(): void {
+        $person = $this->createOptedInCustomer();
+        $meter = MeterFactory::new()->create(['serial_number' => 'MTR-INFO-01', 'in_use' => true]);
+        DeviceFactory::new()->create([
+            'person_id' => $person->id,
+            'device_type' => 'meter',
+            'device_id' => $meter->id,
+            'device_serial' => $meter->serial_number,
+        ]);
+
+        $this->receive($this->buttonReply(WhatsappSelfServiceService::ACTION_METER_INFO, 'Meter info'));
+
+        $this->assertReplied('Meter Number: MTR-INFO-01');
+        $this->assertReplied('Status: Active');
+    }
+
+    public function testLinkedCustomerReceivesInteractiveMenuAfterKeywordOptIn(): void {
+        $person = PersonFactory::new()->create();
+        $address = AddressFactory::new()->make(['phone' => self::PHONE, 'is_primary' => 1]);
+        $address->owner()->associate($person);
+        $address->save();
+
+        $this->receive($this->textMessage('JOIN'));
+
+        Http::assertSentCount(2);
+        $this->assertReplied('Reply STOP to unsubscribe.');
+        Http::assertSent(fn (Request $request): bool => $request['type'] === 'interactive'
+            && ($request['interactive']['type'] ?? null) === 'list');
+    }
+
+    public function testNonOptedInCustomerInteractiveReplyGetsNoResponse(): void {
+        $person = PersonFactory::new()->create();
+        WhatsappContact::query()->create([
+            'phone' => self::PHONE,
+            'person_id' => $person->id,
+            'opt_in_status' => WhatsappContact::OPT_IN_STATUS_OPTED_OUT,
+        ]);
+
+        $this->receive($this->listReply(WhatsappSelfServiceService::ACTION_METER_INFO, 'Meter info'));
+
+        Http::assertNothingSent();
     }
 
     public function testResentWebhookIsAnsweredOnlyOnce(): void {
@@ -204,7 +302,7 @@ class WhatsappSelfServiceTest extends TestCase {
 
     private function assertReplied(string $expectedText): void {
         Http::assertSent(fn (Request $request): bool => $request['to'] === self::WA_ID
-            && str_contains((string) $request['text']['body'], $expectedText));
+            && str_contains((string) ($request['text']['body'] ?? ''), $expectedText));
     }
 
     /**
@@ -219,6 +317,38 @@ class WhatsappSelfServiceTest extends TestCase {
             'timestamp' => (string) now()->getTimestamp(),
             'type' => 'text',
             'text' => ['body' => $body],
+        ];
+    }
+
+    /**
+     * @return array{from: string, id: string, timestamp: string, type: string, interactive: array{type: string, list_reply: array{id: string, title: string}}}
+     */
+    private function listReply(string $id, string $title): array {
+        return [
+            'from' => self::WA_ID,
+            'id' => 'wamid.'.Str::uuid()->toString(),
+            'timestamp' => (string) now()->getTimestamp(),
+            'type' => 'interactive',
+            'interactive' => [
+                'type' => 'list_reply',
+                'list_reply' => ['id' => $id, 'title' => $title],
+            ],
+        ];
+    }
+
+    /**
+     * @return array{from: string, id: string, timestamp: string, type: string, interactive: array{type: string, button_reply: array{id: string, title: string}}}
+     */
+    private function buttonReply(string $id, string $title): array {
+        return [
+            'from' => self::WA_ID,
+            'id' => 'wamid.'.Str::uuid()->toString(),
+            'timestamp' => (string) now()->getTimestamp(),
+            'type' => 'interactive',
+            'interactive' => [
+                'type' => 'button_reply',
+                'button_reply' => ['id' => $id, 'title' => $title],
+            ],
         ];
     }
 }
