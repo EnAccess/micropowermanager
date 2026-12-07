@@ -12,6 +12,26 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 
 /**
+ * General purpose message exchanged with a customer or staff member.
+ *
+ * Serves as the channel-neutral log of every message MPM sends or receives, whichever
+ * messaging plugin (SMS gateway, Viber, WhatsApp, …) carried it. Core owns this record and its
+ * status; plugins keep their provider-specific details in their own tables.
+ *
+ * `direction` tells the two flows apart:
+ * - Outgoing messages are created as stored, handed to the configured gateway by
+ *   MessageService::deliver(), and then move to sent, delivered or failed. A failed
+ *   send is retried until `attempts` reaches the resend limit.
+ * - Incoming messages are created as delivered by MessageService::receive(), and only
+ *   for senders with a known address.
+ *
+ * `messaging_plugin_slug` records the plugin that sent or received the message.
+ *
+ * The `trigger()` method links the message to the record that caused it, e.g. the
+ * Transaction a token confirmation was sent for, which keeps that confirmation from
+ * being sent twice. The `providerMessage()` method links it to the plugin's record of
+ * the latest accepted send, which holds the provider's external message ID.
+ *
  * @property      int          $id
  * @property      string       $receiver
  * @property      string|null  $trigger_type
