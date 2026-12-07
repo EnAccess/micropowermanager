@@ -129,15 +129,20 @@ export default {
 
       const dates = data.slice(1).map((row) => row[dateIndex] || "")
 
-      const series = seriesNames.map((name, index) => {
-        const seriesIndex = index + 1
-        return {
-          name: String(name || `Series ${index + 1}`),
-          type: "bar",
-          stack: "total",
-          data: data.slice(1).map((row) => parseFloat(row[seriesIndex]) || 0),
-        }
-      })
+      // "Total" is the sum of the other series. Stacked on top of them it would show the
+      // revenue twice, so the columns leave it out: their height already is the total.
+      const totalName = this.$tc("words.total")
+      const series = seriesNames
+        .map((name, index) => {
+          const seriesIndex = index + 1
+          return {
+            name: String(name || `Series ${index + 1}`),
+            type: "bar",
+            stack: "total",
+            data: data.slice(1).map((row) => parseFloat(row[seriesIndex]) || 0),
+          }
+        })
+        .filter((columnSeries) => columnSeries.name !== totalName)
 
       return {
         tooltip: {
@@ -147,7 +152,7 @@ export default {
           },
         },
         legend: {
-          data: seriesNames.map((name) => String(name)),
+          data: series.map((columnSeries) => columnSeries.name),
           top: 10,
         },
         grid: {
