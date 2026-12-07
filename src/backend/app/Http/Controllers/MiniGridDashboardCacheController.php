@@ -33,10 +33,14 @@ class MiniGridDashboardCacheController extends Controller {
         $fromDate = $request->query('from');
         $toDate = $request->query('to');
 
+        // With a site, only that site is recalculated; the others keep their cached data.
+        $miniGridId = $request->query('mini_grid_id');
+        $miniGridId = is_numeric($miniGridId) ? (int) $miniGridId : null;
+
         if ($toDate && $fromDate) {
-            $this->miniGridDashboardCacheDataService->setData([$fromDate, $toDate]);
+            $this->miniGridDashboardCacheDataService->setData([$fromDate, $toDate], $miniGridId);
         } else {
-            $this->miniGridDashboardCacheDataService->setData();
+            $this->miniGridDashboardCacheDataService->setData([], $miniGridId);
         }
 
         /** @var array<MiniGridDashboardData> $cachedData */
