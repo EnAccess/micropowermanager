@@ -4,11 +4,12 @@ namespace App\Plugins\TextbeeSmsGateway\Http\Controllers;
 
 use App\Plugins\TextbeeSmsGateway\Http\Clients\TextbeeApiClient;
 use App\Plugins\TextbeeSmsGateway\Http\Requests\TextbeeCredentialRequest;
+use App\Plugins\TextbeeSmsGateway\Http\Resources\TextbeeDeviceResource;
 use App\Plugins\TextbeeSmsGateway\Http\Resources\TextbeeResource;
 use App\Plugins\TextbeeSmsGateway\Services\TextbeeCredentialService;
 use Dedoc\Scramble\Attributes\Group;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Routing\Controller;
 
 #[Group('Plugins / Textbee SMS Gateway', 'API endpoints for integrating with the Textbee SMS gateway')]
@@ -37,9 +38,9 @@ class TextbeeCredentialController extends Controller {
     /**
      * Takes the API key from the form so devices can be picked before the credentials are saved.
      */
-    public function devices(Request $request): JsonResponse {
+    public function devices(Request $request): AnonymousResourceCollection {
         $request->validate(['api_key' => ['required', 'string']]);
 
-        return response()->json(['data' => $this->apiClient->devices($request->string('api_key')->toString())]);
+        return TextbeeDeviceResource::collection($this->apiClient->devices($request->string('api_key')->toString()));
     }
 }
