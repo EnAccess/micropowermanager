@@ -2,19 +2,19 @@
 
 namespace App\Plugins\SteamaMeter\Listeners;
 
-use App\Events\SmsStoredEvent;
+use App\Events\MessageStoredEvent;
 use App\Plugins\SteamaMeter\Models\SteamaCustomer;
 use App\Plugins\SteamaMeter\Services\SteamaCustomerService;
 use App\Plugins\SteamaMeter\Services\SteamaSmsFeedbackWordService;
 use App\Plugins\SteamaMeter\Sms\Senders\SteamaSmsConfig;
 use App\Plugins\SteamaMeter\Sms\SteamaSmsTypes;
-use App\Services\SmsService;
+use App\Services\MessageService;
 
 class SmsListener {
     public function __construct(
         private SteamaSmsFeedbackWordService $smsFeedbackWordService,
         private SteamaCustomerService $customerService,
-        private SmsService $smsService,
+        private MessageService $messageService,
     ) {}
 
     public function onSmsStored(string $sender, string $message): void {
@@ -28,7 +28,7 @@ class SmsListener {
         }
 
         if (str_contains(strtolower($message), strtolower($feedbackWord->meter_balance))) {
-            $this->smsService->sendSms(
+            $this->messageService->send(
                 $steamaCustomer,
                 SteamaSmsTypes::BALANCE_FEEDBACK,
                 SteamaSmsConfig::class
@@ -36,7 +36,7 @@ class SmsListener {
         }
     }
 
-    public function handle(SmsStoredEvent $event): void {
-        $this->onSmsStored($event->sender, $event->message);
+    public function handle(MessageStoredEvent $event): void {
+        $this->onSmsStored($event->sender, $event->body);
     }
 }

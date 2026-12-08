@@ -2,8 +2,8 @@
 
 namespace App\Plugins\SteamaMeter\Sms\BodyParsers;
 
+use App\Messaging\BodyParsers\SmsBodyParser;
 use App\Plugins\SteamaMeter\Models\SteamaCustomer;
-use App\Sms\BodyParsers\SmsBodyParser;
 
 class SteamaSmsLowBalanceBody extends SmsBodyParser {
     protected $variables = ['low_balance_warning', 'account_balance'];

@@ -348,7 +348,7 @@ class TransactionService implements IAssociative, IBaseService {
             'token',
             'originalTransaction',
             'originalTransaction.conflicts',
-            'sms',
+            'triggeredMessage',
             'paymentHistories',
             'paymentHistories.paidFor',
             'device' => fn ($q) => $q->whereHas('person')->with(['device', 'person']),

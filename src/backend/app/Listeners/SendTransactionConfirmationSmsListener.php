@@ -3,11 +3,11 @@
 namespace App\Listeners;
 
 use App\Events\TransactionSuccessfulEvent;
+use App\Messaging\MessageTypes;
+use App\Messaging\Senders\MessageConfigs;
 use App\Models\MainSettings;
 use App\Models\Transaction\Transaction;
-use App\Services\SmsService;
-use App\Sms\Senders\SmsConfigs;
-use App\Sms\SmsTypes;
+use App\Services\MessageService;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -15,14 +15,14 @@ use Illuminate\Support\Facades\Log;
  * Token-focused: meter → token + kWh; SHS/PayGo → token + duration; no token → amount only.
  */
 class SendTransactionConfirmationSmsListener {
-    public function __construct(private SmsService $smsService) {}
+    public function __construct(private MessageService $messageService) {}
 
     public function handle(TransactionSuccessfulEvent $event): void {
         $this->onTransactionSuccess($event->transaction);
     }
 
     private function onTransactionSuccess(Transaction $transaction): void {
-        if ($transaction->sms()->exists()) {
+        if ($transaction->triggeredMessage()->exists()) {
             return;
         }
 
@@ -46,7 +46,7 @@ class SendTransactionConfirmationSmsListener {
             // For now we only limit sending sms confirmation for token enabled transaction
             // we potentionally will include other usecases in the future.
             if ($transaction->token) {
-                $this->smsService->sendSms($transaction, SmsTypes::TRANSACTION_CONFIRMATION, SmsConfigs::class);
+                $this->messageService->send($transaction, MessageTypes::TRANSACTION_CONFIRMATION, MessageConfigs::class);
             }
         } catch (\RuntimeException $e) {
             Log::error('SendTransactionConfirmationSms failed', [

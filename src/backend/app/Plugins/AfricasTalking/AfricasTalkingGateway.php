@@ -3,7 +3,7 @@
 namespace App\Plugins\AfricasTalking;
 
 use AfricasTalking\SDK\AfricasTalking;
-use App\Models\Sms;
+use App\Models\Message;
 use App\Plugins\AfricasTalking\Exceptions\MessageNotSentException;
 use App\Plugins\AfricasTalking\Models\AfricasTalkingCredential;
 use App\Plugins\AfricasTalking\Services\AfricasTalkingCredentialService;
@@ -28,7 +28,7 @@ class AfricasTalkingGateway {
     public function sendSms(
         string $body,
         string $phoneNumber,
-        Sms $registeredSms,
+        Message $message,
     ): void {
         try {
             $sms = $this->africasTalking->sms();
@@ -71,13 +71,12 @@ class AfricasTalkingGateway {
 
                 $africasTalkingMessage = [
                     'status' => $recipient['status'],
-                    'message_id' => $recipient['messageId'],
+                    'external_message_id' => $recipient['messageId'],
                     'status_code' => $recipient['statusCode'],
-                    'sms_id' => $registeredSms->id,
                 ];
             }
 
-            $this->africasTalkingMessageService->create($africasTalkingMessage);
+            $message->providerMessage()->associate($this->africasTalkingMessageService->create($africasTalkingMessage))->save();
         } catch (MessageNotSentException $exception) {
             throw $exception;
         } catch (\Exception $exception) {

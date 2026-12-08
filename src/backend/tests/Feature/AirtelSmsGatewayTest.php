@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Jobs\SmsProcessor;
+use App\Jobs\MessageProcessor;
+use App\Messaging\MessageTypes;
+use App\Messaging\Senders\MessageConfigs;
 use App\Models\MainSettings;
-use App\Models\Sms;
+use App\Models\Message;
 use App\Plugins\AirtelSmsGateway\Exceptions\MessageNotSentException;
 use App\Plugins\AirtelSmsGateway\Models\AirtelSmsCredential;
 use App\Plugins\AirtelSmsGateway\Models\AirtelSmsMessage;
 use App\Plugins\AirtelSmsGateway\Providers\AirtelSmsGatewayServiceProvider;
 use App\Plugins\AirtelSmsGateway\Services\AirtelSmsCredentialService;
 use App\Plugins\AirtelSmsGateway\Smpp\SmppTransmitter;
-use App\Services\SmsService;
-use App\Sms\Senders\SmsConfigs;
-use App\Sms\SmsTypes;
+use App\Services\MessageService;
 use Database\Factories\UserFactory;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
@@ -49,12 +49,14 @@ class AirtelSmsGatewayTest extends TestCase {
                 ->andReturn('smsc-message-1');
         });
 
-        $this->dispatchedSmsProcessor()->handle();
+        $this->dispatchedMessageProcessor()->handle();
 
-        $sms = Sms::query()->where('receiver', self::RECEIVER)->firstOrFail();
-        $this->assertSame(Sms::STATUS_SENT, $sms->status);
-        $this->assertSame(AirtelSmsGatewayServiceProvider::SLUG, $sms->sms_gateway_plugin_slug);
-        $this->assertSame('smsc-message-1', AirtelSmsMessage::query()->where('sms_id', $sms->id)->firstOrFail()->message_id);
+        $message = Message::query()->where('receiver', self::RECEIVER)->firstOrFail();
+        $this->assertSame(Message::STATUS_SENT, $message->status);
+        $this->assertSame(AirtelSmsGatewayServiceProvider::SLUG, $message->messaging_plugin_slug);
+        $airtelSmsMessage = $message->providerMessage;
+        $this->assertInstanceOf(AirtelSmsMessage::class, $airtelSmsMessage);
+        $this->assertSame('smsc-message-1', $airtelSmsMessage->external_message_id);
     }
 
     public function testAFailedSubmissionIsMarkedAsFailedWithTheReason(): void {
@@ -96,7 +98,7 @@ class AirtelSmsGatewayTest extends TestCase {
     }
 
     private function assertSmsFailsWith(string $reason): void {
-        $job = $this->dispatchedSmsProcessor();
+        $job = $this->dispatchedMessageProcessor();
 
         try {
             $job->handle();
@@ -105,9 +107,9 @@ class AirtelSmsGatewayTest extends TestCase {
             $job->failed($exception);
         }
 
-        $this->assertDatabaseHas('sms', [
+        $this->assertDatabaseHas('messages', [
             'receiver' => self::RECEIVER,
-            'status' => Sms::STATUS_FAILED,
+            'status' => Message::STATUS_FAILED,
             'error_message' => $reason,
         ], 'tenant');
     }
@@ -116,19 +118,19 @@ class AirtelSmsGatewayTest extends TestCase {
         $this->app->make(AirtelSmsCredentialService::class)->updateCredentials(self::CREDENTIALS);
     }
 
-    private function dispatchedSmsProcessor(): SmsProcessor {
+    private function dispatchedMessageProcessor(): MessageProcessor {
         Queue::fake();
 
-        app()->make(SmsService::class)->sendSms(
+        app()->make(MessageService::class)->send(
             ['message' => self::MESSAGE, 'phone' => self::RECEIVER],
-            SmsTypes::MANUAL_SMS,
-            SmsConfigs::class
+            MessageTypes::MANUAL,
+            MessageConfigs::class
         );
 
-        $job = Queue::pushed(SmsProcessor::class)->first();
+        $job = Queue::pushed(MessageProcessor::class)->first();
 
-        if (!$job instanceof SmsProcessor) {
-            $this->fail('Sending an SMS should queue an SmsProcessor.');
+        if (!$job instanceof MessageProcessor) {
+            $this->fail('Sending a message should queue a MessageProcessor.');
         }
 
         return $job;

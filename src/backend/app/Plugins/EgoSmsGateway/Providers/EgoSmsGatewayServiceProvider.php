@@ -5,6 +5,8 @@ namespace App\Plugins\EgoSmsGateway\Providers;
 use App\Lib\IMpmPluginProvider;
 use App\Plugins\EgoSmsGateway\Console\Commands\InstallPackage;
 use App\Plugins\EgoSmsGateway\EgoSmsGateway;
+use App\Plugins\EgoSmsGateway\Models\EgoSmsMessage;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
 class EgoSmsGatewayServiceProvider extends ServiceProvider implements IMpmPluginProvider {
@@ -34,6 +36,7 @@ class EgoSmsGatewayServiceProvider extends ServiceProvider implements IMpmPlugin
     public function register(): void {
         $this->app->register(EventServiceProvider::class);
         $this->app->register(ObserverServiceProvider::class);
+        Relation::morphMap([EgoSmsMessage::RELATION_NAME => EgoSmsMessage::class]);
         $this->app->bind(EgoSmsGateway::class);
         $this->app->alias(EgoSmsGateway::class, 'EgoSmsGateway');
     }

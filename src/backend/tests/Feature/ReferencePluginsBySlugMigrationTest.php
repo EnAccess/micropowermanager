@@ -28,10 +28,12 @@ class ReferencePluginsBySlugMigrationTest extends TestCase {
     public function testItReplacesPluginIdsWithSlugs(): void {
         $mainSettings = MainSettings::query()->first() ?? MainSettingsFactory::new()->create();
         $previousSmsGateway = $mainSettings->getRawOriginal('sms_gateway_plugin_slug');
-        $migration = $this->migration();
+        $migration = $this->migration('2026_11_24_000000_reference_plugins_by_slug');
+        $renameSmsMigration = $this->migration('2026_12_01_000000_rename_sms_to_messages');
 
-        // The migration changes the schema, which MySQL commits implicitly, so the rows
+        // The migrations change the schema, which MySQL commits implicitly, so the rows
         // written here are not rolled back and are removed again in tearDown.
+        $renameSmsMigration->down();
         $migration->down();
         try {
             $stsPluginId = $this->insert('plugins', ['mpm_plugin_id' => 33, 'status' => 1]);
@@ -69,12 +71,13 @@ class ReferencePluginsBySlugMigrationTest extends TestCase {
                 $this->tenant()->table('registration_tail')->whereIn('id', $tailIds)->orderBy('id')->pluck('component')->all(),
             );
         } finally {
+            $renameSmsMigration->up();
             $this->tenant()->table('main_settings')->where('id', $mainSettings->id)->update(['sms_gateway_plugin_slug' => $previousSmsGateway]);
         }
     }
 
-    private function migration(): Migration {
-        return require database_path('migrations/tenant/2026_11_24_000000_reference_plugins_by_slug.php');
+    private function migration(string $name): Migration {
+        return require database_path("migrations/tenant/{$name}.php");
     }
 
     private function tenant(): Connection {
@@ -92,13 +95,19 @@ class ReferencePluginsBySlugMigrationTest extends TestCase {
     }
 
     private function insertSms(int $gatewayId): int {
-        return $this->insert('sms', [
+        $id = $this->tenant()->table('sms')->insertGetId([
             'receiver' => '+255700000000',
             'body' => 'test',
             'status' => 1,
             'direction' => 1,
             'gateway_id' => $gatewayId,
+            'created_at' => Carbon::now(),
+            'updated_at' => Carbon::now(),
         ]);
+        // The row is cleaned up after the table has been renamed back to messages.
+        $this->insertedIds['messages'][] = $id;
+
+        return $id;
     }
 
     private function value(string $table, int $id, string $column): mixed {
