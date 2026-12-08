@@ -20,6 +20,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class TextbeeSmsGatewayTest extends TestCase {
@@ -70,8 +71,73 @@ class TextbeeSmsGatewayTest extends TestCase {
         $this->assertSmsFailsWith('TextBee could not be reached: Connection timed out');
     }
 
+    public function testTheLongestMatchingPrefixPicksTheDeviceAndSim(): void {
+        $this->saveCredentials([
+            ['prefixes' => ['+258'], 'device_id' => 'phone-a', 'sim_slot_index' => null],
+            ['prefixes' => ['+25884', '+25885'], 'device_id' => 'phone-b', 'sim_slot_index' => 1],
+        ]);
+        $this->fakeAcceptedSend();
+
+        $this->dispatchedMessageProcessor()->handle();
+
+        Http::assertSent(fn (Request $request): bool => $request['deviceId'] === 'phone-b' && $request['simSlotIndex'] === 1);
+    }
+
+    public function testANumberMatchingNoRouteIsSentFromTheDefaultDeviceAndItsDefaultSim(): void {
+        $this->saveCredentials([['prefixes' => ['+25886'], 'device_id' => 'phone-b', 'sim_slot_index' => 1]]);
+        $this->fakeAcceptedSend();
+
+        $this->dispatchedMessageProcessor()->handle();
+
+        Http::assertSent(fn (Request $request): bool => $request['deviceId'] === self::DEFAULT_DEVICE && !isset($request['simSlotIndex']));
+    }
+
+    public function testARouteWithoutASimLeavesTheChoiceOfSimToThePhone(): void {
+        $this->saveCredentials([['prefixes' => ['+25884'], 'device_id' => 'phone-a', 'sim_slot_index' => null]]);
+        $this->fakeAcceptedSend();
+
+        $this->dispatchedMessageProcessor()->handle();
+
+        Http::assertSent(fn (Request $request): bool => $request['deviceId'] === 'phone-a' && !isset($request['simSlotIndex']));
+    }
+
+    public function testRoutesAreSavedWithTheCredentials(): void {
+        $routes = [['prefixes' => ['+25884', '+25885'], 'device_id' => 'phone-a', 'sim_slot_index' => 0]];
+
+        $response = $this->putCredentials(['routes' => $routes]);
+
+        $response->assertOk();
+        $response->assertJsonPath('data.device_id', self::DEFAULT_DEVICE);
+        $this->assertEquals($routes, $response->json('data.routes'));
+        $this->assertEquals($routes, $this->app->make(TextbeeCredentialService::class)->getCredentials()?->routes);
+    }
+
+    public function testAPrefixCanOnlyBelongToOneRoute(): void {
+        $response = $this->putCredentials(['routes' => [
+            ['prefixes' => ['+25884'], 'device_id' => 'phone-a', 'sim_slot_index' => null],
+            ['prefixes' => ['+25886', '+25884'], 'device_id' => 'phone-b', 'sim_slot_index' => null],
+        ]]);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['routes.1.prefixes.1' => 'Each prefix can only belong to one route.']);
+    }
+
+    public function testAPrefixWithoutTheCountryCodeIsRejected(): void {
+        $response = $this->putCredentials(['routes' => [['prefixes' => ['84'], 'device_id' => 'phone-a', 'sim_slot_index' => null]]]);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['routes.0.prefixes.0' => 'A prefix starts with + and the country code, for example +25884.']);
+    }
+
+    public function testASimSlotOutsideTextbeesRangeIsRejected(): void {
+        $response = $this->putCredentials(['routes' => [['prefixes' => ['+25884'], 'device_id' => 'phone-a', 'sim_slot_index' => 8]]]);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors('routes.0.sim_slot_index');
+    }
+
     public function testPollingFollowsTheCursorAndSkipsMessagesSeenInThePreviousPoll(): void {
-        $this->saveCredentials();
+        $this->saveCredentials([['prefixes' => ['+25886'], 'device_id' => 'phone-b', 'sim_slot_index' => 1]]);
         Http::fake(['api.textbee.dev/*' => Http::sequence()
             ->push($this->receivedPage([$this->receivedSms('sms-1', '2026-12-08T10:00:00.000Z')], 'cursor-1', true))
             ->push($this->receivedPage([$this->receivedSms('sms-2', '2026-12-08T10:05:00.000Z')], null, false))
@@ -89,20 +155,42 @@ class TextbeeSmsGatewayTest extends TestCase {
         $this->assertSame(['body sms-3'], array_column($secondPoll, 'body'));
         $requests = Http::recorded()->map(fn (array $pair): Request => $pair[0])->values();
         $this->assertStringStartsWith('https://api.textbee.dev/api/v1/gateway/messages?', $requests[0]->url());
-        $this->assertSame(['direction' => 'received', 'order' => 'asc', 'limit' => 100, 'deviceIds' => self::DEFAULT_DEVICE], $requests[0]->data());
+        $this->assertSame(['direction' => 'received', 'order' => 'asc', 'limit' => 100, 'deviceIds' => self::DEFAULT_DEVICE.',phone-b'], $requests[0]->data());
         $this->assertSame('cursor-1', $requests[1]['cursor']);
         $this->assertSame('2026-12-08T10:05:00.000Z', $requests[2]['from']);
     }
 
-    private function saveCredentials(): void {
+    /**
+     * @param list<array{prefixes: list<string>, device_id: string, sim_slot_index: int|null}> $routes
+     */
+    private function saveCredentials(array $routes = []): void {
         $credentialService = $this->app->make(TextbeeCredentialService::class);
         $credential = $credentialService->createCredentials();
         $credentialService->updateCredentials([
             'id' => $credential->id,
             'api_key' => self::API_KEY,
             'device_id' => self::DEFAULT_DEVICE,
+            'routes' => $routes,
             'webhook_secret' => null,
         ]);
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     */
+    private function putCredentials(array $overrides): TestResponse {
+        $credential = $this->app->make(TextbeeCredentialService::class)->createCredentials();
+
+        return $this->actingAs(UserFactory::new()->create())->putJson('/api/textbee-sms-gateway/credential', [
+            'id' => $credential->id,
+            'api_key' => self::API_KEY,
+            'device_id' => self::DEFAULT_DEVICE,
+            ...$overrides,
+        ]);
+    }
+
+    private function fakeAcceptedSend(): void {
+        Http::fake(['api.textbee.dev/*' => Http::response(['data' => ['success' => true, 'smsBatchId' => 'batch-1']])]);
     }
 
     /**

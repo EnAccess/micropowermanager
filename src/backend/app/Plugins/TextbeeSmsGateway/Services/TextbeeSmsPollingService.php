@@ -34,8 +34,10 @@ class TextbeeSmsPollingService {
         $lastCreatedAt = Cache::get(self::CACHE_KEY_CREATED_AFTER);
         $idsAtLastCreatedAt = Cache::get(self::CACHE_KEY_IDS_AT_LAST_POLL, []);
 
+        $deviceIds = array_values(array_unique([$credentials->device_id, ...array_column($credentials->routes ?? [], 'device_id')]));
+
         try {
-            $received = $this->apiClient->receivedMessages($credentials->api_key, [$credentials->device_id], $lastCreatedAt);
+            $received = $this->apiClient->receivedMessages($credentials->api_key, $deviceIds, $lastCreatedAt);
         } catch (TextbeeApiResponseException $exception) {
             Log::error('TextBee SMS polling failed', ['message' => $exception->getMessage()]);
 
