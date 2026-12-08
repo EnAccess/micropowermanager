@@ -126,7 +126,21 @@ class TextbeeSmsGatewayTest extends TestCase {
         $response = $this->putCredentials(['routes' => [['prefixes' => ['84'], 'device_id' => 'phone-a', 'sim_slot_index' => null]]]);
 
         $response->assertStatus(422);
-        $response->assertJsonValidationErrors(['routes.0.prefixes.0' => 'A prefix starts with + and the country code, for example +25884.']);
+        $response->assertJsonValidationErrors(['routes.0.prefixes.0' => 'The prefix number must start with + and the country code, e.g. +255 712 345 678.']);
+    }
+
+    public function testAPrefixWithAnUnknownCountryCodeIsRejected(): void {
+        $response = $this->putCredentials(['routes' => [['prefixes' => ['+999'], 'device_id' => 'phone-a', 'sim_slot_index' => null]]]);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['routes.0.prefixes.0' => 'The prefix number does not start with a known country code, e.g. +255 for Tanzania.']);
+    }
+
+    public function testAPrefixIsSavedWithoutSpaces(): void {
+        $response = $this->putCredentials(['routes' => [['prefixes' => ['+258 84'], 'device_id' => 'phone-a', 'sim_slot_index' => null]]]);
+
+        $response->assertOk();
+        $response->assertJsonPath('data.routes.0.prefixes', ['+25884']);
     }
 
     public function testASimSlotOutsideTextbeesRangeIsRejected(): void {

@@ -172,10 +172,13 @@
               <div class="md-layout-item md-size-40 md-small-size-100">
                 <md-chips
                   v-model="route.prefixes"
+                  :class="{ 'md-invalid': prefixError(index) }"
                   md-placeholder="e.g. +25884"
                   md-check-duplicated
+                  @input="clearPrefixErrors(index)"
                 >
                   <label>Prefixes</label>
+                  <span class="md-error">{{ prefixError(index) }}</span>
                 </md-chips>
               </div>
               <div class="md-layout-item md-size-30 md-small-size-100">
@@ -228,7 +231,7 @@
                 <md-button
                   class="md-icon-button"
                   type="button"
-                  @click="credentialService.removeRoute(index)"
+                  @click="removeRoute(index)"
                 >
                   <md-icon>delete</md-icon>
                 </md-button>
@@ -271,13 +274,13 @@ import { mapGetters } from "vuex"
 
 import { CredentialService } from "../../services/CredentialService.js"
 
-import { notify } from "@/mixins/notify.js"
+import { fieldErrors } from "@/mixins/fieldErrors.js"
 import { baseUrlExternal } from "@/repositories/Client/AxiosClient.js"
 import { EventBus } from "@/shared/eventbus.js"
 
 export default {
   name: "Credential",
-  mixins: [notify],
+  mixins: [fieldErrors],
   data() {
     return {
       credentialService: new CredentialService(),
@@ -313,10 +316,31 @@ export default {
         await this.credentialService.updateCredential()
         this.alertNotify("success", "Credentials updated successfully")
         EventBus.$emit("textbee_sms_gateway")
-      } catch (e) {
-        this.alertNotify("error", e.message)
+      } catch (error) {
+        this.showRequestError(
+          error,
+          Object.keys(error.errors).filter((field) =>
+            /^routes\.\d+\.prefixes/.test(field),
+          ),
+        )
       }
       this.loading = false
+    },
+    prefixError(index) {
+      const field = Object.keys(this.serverErrors).find((key) =>
+        key.startsWith(`routes.${index}.prefixes`),
+      )
+      return field ? this.serverErrors[field][0] : null
+    },
+    clearPrefixErrors(index) {
+      Object.keys(this.serverErrors)
+        .filter((key) => key.startsWith(`routes.${index}.prefixes`))
+        .forEach((key) => this.clearServerError(key))
+    },
+    // Server errors are keyed by route position, which shifts when a route is removed.
+    removeRoute(index) {
+      this.credentialService.removeRoute(index)
+      this.serverErrors = {}
     },
     deviceOptions(selectedId) {
       const options = this.credentialService.devices.map((device) => ({
