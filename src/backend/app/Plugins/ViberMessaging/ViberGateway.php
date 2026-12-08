@@ -40,7 +40,7 @@ class ViberGateway implements IMessagingGateway {
         }
 
         try {
-            $this->bot->getClient()->sendMessage(
+            $response = $this->bot->getClient()->sendMessage(
                 new Text()
                     ->setSender($this->botSender)
                     ->setReceiver($viberContact->viber_id)
@@ -53,6 +53,10 @@ class ViberGateway implements IMessagingGateway {
             throw new MessageNotSentException('Viber message sending failed: '.$exception->getMessage(), $exception->getCode(), $exception);
         }
 
-        $message->providerMessage()->associate($this->viberMessageService->create([]))->save();
+        $viberMessage = $this->viberMessageService->create([
+            'external_message_id' => (string) $response->getData()['message_token'],
+            'status' => $response->getData()['status_message'],
+        ]);
+        $message->providerMessage()->associate($viberMessage)->save();
     }
 }

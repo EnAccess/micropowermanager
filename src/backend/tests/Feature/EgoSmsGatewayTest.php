@@ -59,7 +59,8 @@ class EgoSmsGatewayTest extends TestCase {
         $this->assertSame(EgoSmsGatewayServiceProvider::SLUG, $sms->messaging_plugin_slug);
         $egoSmsMessage = $sms->providerMessage;
         $this->assertInstanceOf(EgoSmsMessage::class, $egoSmsMessage);
-        $this->assertSame('ApiJsonSubmit-1234', $egoSmsMessage->follow_up_code);
+        $this->assertSame('ApiJsonSubmit-1234', $egoSmsMessage->external_message_id);
+        $this->assertSame('OK', $egoSmsMessage->status);
     }
 
     public function testARejectedSmsIsMarkedAsFailedWithTheReasonEgoSmsGave(): void {
