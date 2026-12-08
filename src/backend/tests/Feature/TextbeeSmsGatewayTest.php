@@ -92,6 +92,15 @@ class TextbeeSmsGatewayTest extends TestCase {
         Http::assertSent(fn (Request $request): bool => $request['deviceId'] === self::DEFAULT_DEVICE && !isset($request['simSlotIndex']));
     }
 
+    public function testARouteWithoutASimLeavesTheChoiceOfSimToThePhone(): void {
+        $this->saveCredentials([['prefix' => '+25884', 'device_id' => 'phone-a', 'sim_slot_index' => null]]);
+        $this->fakeAcceptedSend();
+
+        $this->dispatchedMessageProcessor()->handle();
+
+        Http::assertSent(fn (Request $request): bool => $request['deviceId'] === 'phone-a' && !isset($request['simSlotIndex']));
+    }
+
     public function testRoutesAreSavedWithTheCredentials(): void {
         $routes = [
             ['prefix' => '+25884', 'device_id' => 'phone-a', 'sim_slot_index' => 0],
@@ -137,14 +146,12 @@ class TextbeeSmsGatewayTest extends TestCase {
         $response->assertJsonPath('data.routes.0.prefix', '+25884');
     }
 
-    public function testARouteWithoutADeviceOrSimIsRejected(): void {
+    public function testARouteWithoutADeviceIsRejected(): void {
         $response = $this->putCredentials(['routes' => [['prefix' => '+25884', 'device_id' => null, 'sim_slot_index' => null]]]);
 
         $response->assertStatus(422);
-        $response->assertJsonValidationErrors([
-            'routes.0.device_id' => 'The device field is required.',
-            'routes.0.sim_slot_index' => 'The SIM field is required.',
-        ]);
+        $response->assertJsonValidationErrors(['routes.0.device_id' => 'The device field is required.']);
+        $response->assertJsonMissingValidationErrors('routes.0.sim_slot_index');
     }
 
     public function testASimSlotOutsideTextbeesRangeIsRejected(): void {
@@ -242,7 +249,7 @@ class TextbeeSmsGatewayTest extends TestCase {
     }
 
     /**
-     * @param list<array{prefix: string, device_id: string, sim_slot_index: int}> $routes
+     * @param list<array{prefix: string, device_id: string, sim_slot_index: int|null}> $routes
      */
     private function saveCredentials(array $routes = []): void {
         $credentialService = $this->app->make(TextbeeCredentialService::class);

@@ -81,11 +81,11 @@ A route has:
   A network with several prefixes needs one route per prefix.
 - **Device**: the phone that sends the messages.
 - **SIM**: the SIM slot of that phone.
+  If the phone's TextBee app does not report its SIMs, the route shows **Phone default** and sends from the app's **Default SIM** setting.
+  Update the TextBee app to choose a SIM.
 
 When several prefixes match a number, the longest one wins.
 Numbers that match no prefix go out from the default device, using the SIM chosen in the TextBee app's **Default SIM** setting.
-
-Routed phones need a recent version of the TextBee app, because older versions cannot choose a SIM and TextBee refuses the message.
 
 There are two ways to cover more than one network:
 
@@ -200,9 +200,10 @@ Check that the plugin is enabled in **Settings** → **Plugins** and that TextBe
 :::
 
 ::: details Messages to routed numbers fail with "TextBee refused the request (400)"
-The phone runs an old TextBee app that cannot choose a SIM.
+The route names a SIM, but the phone's TextBee app cannot choose one.
 
 Update the TextBee app on that phone.
+Or choose the device in the route again, so the route uses **Phone default**, and save.
 :::
 
 ::: details Messages are not delivered
