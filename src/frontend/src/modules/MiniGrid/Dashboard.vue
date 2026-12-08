@@ -556,8 +556,6 @@ export default {
           this.trendChartData.base[0].push(tariffNames)
           this.trendChartData.compare[0].push(tariffNames)
         }
-        this.trendChartData.base[0].push(i18n.tc("words.total"))
-        this.trendChartData.compare[0].push(i18n.tc("words.total"))
         if (tab !== "weekly") {
           break
         }
@@ -565,12 +563,9 @@ export default {
 
       for (let x in this.miniGridData.period) {
         let tmpChartData = [x]
-        let totalRev = 0
         for (let d in this.miniGridData.period[x]) {
           tmpChartData.push(this.miniGridData.period[x][d].revenue)
-          totalRev += this.miniGridData.period[x][d].revenue
         }
-        tmpChartData.push(totalRev)
         this.trendChartData.base.push(tmpChartData)
         this.trendChartData.base.splice(50)
       }
