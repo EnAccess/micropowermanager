@@ -5,21 +5,22 @@
       :class="{ 'md-invalid': !!error }"
       @md-clear="focusInput"
     >
-      <label :for="name">{{ label || $tc("words.country") }}</label>
+      <label :for="inputName">{{ label || $tc("words.country") }}</label>
       <md-menu
         md-direction="bottom-start"
         md-full-width
         :md-offset-y="4"
         :md-active.sync="optionsVisible"
       >
-        <!-- Chrome ignores autocomplete="off" for address autofill and offers
-             saved addresses on a field named "Country"; an unrecognized token opts out. -->
+        <!-- Chrome keys its form history on the input's name and only hides it for
+             autocomplete="off"; a name without address words also keeps it from
+             being classified as an address field. -->
         <md-input
           ref="input"
-          :id="name"
-          :name="name"
+          :id="inputName"
+          :name="inputName"
           v-model="searchTerm"
-          autocomplete="country-search"
+          autocomplete="off"
           @click="openOptions"
           @input.native="openOptions"
           @blur="closeOptions"
@@ -67,10 +68,6 @@ export default {
       type: String,
       default: null,
     },
-    name: {
-      type: String,
-      default: "country",
-    },
     error: {
       type: String,
       default: null,
@@ -90,6 +87,11 @@ export default {
     }
   },
   computed: {
+    // Free of address words and unique per instance, so Chrome neither
+    // classifies the input as an address field nor matches saved form history.
+    inputName() {
+      return `lookup-${this._uid}`
+    },
     ...mapGetters({
       countries: "country/getCountries",
     }),
