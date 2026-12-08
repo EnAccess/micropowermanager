@@ -136,6 +136,51 @@ class TextbeeSmsGatewayTest extends TestCase {
         $response->assertJsonValidationErrors('routes.0.sim_slot_index');
     }
 
+    public function testDevicesAreListedWithTheirSimsForTheGivenApiKey(): void {
+        Http::fake(['api.textbee.dev/*' => Http::response(['data' => [[
+            '_id' => 'phone-a',
+            'name' => 'Office phone',
+            'brand' => 'Samsung',
+            'model' => 'A14',
+            'enabled' => true,
+            'isDefault' => true,
+            'lastHeartbeat' => '2026-12-08T10:00:00.000Z',
+            'simInfo' => ['sims' => [
+                ['simSlotIndex' => 0, 'carrierName' => 'Vodacom', 'displayName' => 'SIM 1'],
+                ['simSlotIndex' => 1, 'carrierName' => 'Movitel', 'displayName' => 'SIM 2'],
+            ]],
+        ]]])]);
+
+        $response = $this->actingAs(UserFactory::new()->create())
+            ->postJson('/api/textbee-sms-gateway/credential/devices', ['api_key' => 'typed-key']);
+
+        $response->assertOk();
+        $response->assertExactJson(['data' => [[
+            'id' => 'phone-a',
+            'name' => 'Office phone',
+            'model' => 'Samsung A14',
+            'enabled' => true,
+            'is_default' => true,
+            'last_heartbeat' => '2026-12-08T10:00:00.000Z',
+            'sims' => [
+                ['slot_index' => 0, 'carrier_name' => 'Vodacom', 'display_name' => 'SIM 1'],
+                ['slot_index' => 1, 'carrier_name' => 'Movitel', 'display_name' => 'SIM 2'],
+            ],
+        ]]]);
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.textbee.dev/api/v1/gateway/devices'
+            && $request->hasHeader('x-api-key', 'typed-key'));
+    }
+
+    public function testListingDevicesWithARefusedApiKeyShowsTextbeesReason(): void {
+        Http::fake(['api.textbee.dev/*' => Http::response(['error' => 'Unauthorized', 'code' => 'AUTH_INVALID'], 401)]);
+
+        $response = $this->actingAs(UserFactory::new()->create())
+            ->postJson('/api/textbee-sms-gateway/credential/devices', ['api_key' => 'wrong-key']);
+
+        $response->assertStatus(502);
+        $response->assertExactJson(['message' => 'TextBee refused the request (401): Unauthorized']);
+    }
+
     public function testPollingFollowsTheCursorAndSkipsMessagesSeenInThePreviousPoll(): void {
         $this->saveCredentials([['prefixes' => ['+25886'], 'device_id' => 'phone-b', 'sim_slot_index' => 1]]);
         Http::fake(['api.textbee.dev/*' => Http::sequence()

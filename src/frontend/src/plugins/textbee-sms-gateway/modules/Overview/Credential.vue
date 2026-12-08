@@ -10,7 +10,7 @@
           <div class="md-title">TextBee SMS Gateway Configuration</div>
           <div class="md-subhead">
             Configure your TextBee API credentials to send SMS through your
-            Android device.
+            Android devices.
             <a
               href="https://textbee.dev/"
               target="_blank"
@@ -49,6 +49,14 @@
                       {{ errors.first("Credential-Form.apiKey") }}
                     </span>
                   </md-field>
+                  <md-button
+                    class="md-raised md-accent load-devices"
+                    type="button"
+                    :disabled="!credentialService.credential.apiKey"
+                    @click="loadDevices"
+                  >
+                    Load devices
+                  </md-button>
                 </div>
 
                 <div
@@ -59,14 +67,26 @@
                       'md-invalid': errors.has('Credential-Form.deviceId'),
                     }"
                   >
-                    <label for="deviceId">Device ID</label>
-                    <md-input
+                    <label for="deviceId">Default device</label>
+                    <md-select
                       id="deviceId"
                       name="deviceId"
                       v-model="credentialService.credential.deviceId"
-                      v-validate="'required|min:3'"
-                      placeholder="Your TextBee Device ID"
-                    />
+                      v-validate="'required'"
+                    >
+                      <md-option
+                        v-for="device in deviceOptions(
+                          credentialService.credential.deviceId,
+                        )"
+                        :key="device.id"
+                        :value="device.id"
+                      >
+                        {{ device.label }}
+                      </md-option>
+                    </md-select>
+                    <span class="md-helper-text">
+                      Sends to numbers that match no route
+                    </span>
                     <span class="md-error">
                       {{ errors.first("Credential-Form.deviceId") }}
                     </span>
@@ -111,25 +131,117 @@
                     and create an account
                   </li>
                   <li>
-                    Download and install the TextBee Android app on your device
+                    Download and install the TextBee Android app on each phone
                   </li>
                   <li>Login to your TextBee account in the app</li>
                   <li>Generate an API key from the TextBee dashboard</li>
-                  <li>Note your Device ID from the app or dashboard</li>
+                  <li>
+                    Paste the API key, click Load devices and choose the default
+                    device
+                  </li>
                   <li>
                     (Optional) Set up a webhook subscription in TextBee for
-                    incoming SMS and copy the webhook secret
+                    incoming SMS, leave its device filter empty, and copy the
+                    webhook secret
                   </li>
                 </ol>
 
                 <div class="pricing-info">
                   <p>
                     <strong>Pricing:</strong>
-                    Free plan includes up to 300 messages/month
+                    The free plan includes 1 device and up to 300
+                    messages/month. Paid plans allow more devices.
                   </p>
                 </div>
               </div>
             </div>
+          </div>
+
+          <div class="routes">
+            <div class="md-subheading">Routes</div>
+            <p class="md-caption">
+              Messages between mobile networks often fail. Send each network's
+              numbers through a SIM on that network. Numbers that match no
+              prefix go out from the default device.
+            </p>
+            <div
+              v-for="(route, index) in credentialService.credential.routes"
+              :key="index"
+              class="md-layout md-gutter route"
+            >
+              <div class="md-layout-item md-size-40 md-small-size-100">
+                <md-chips
+                  v-model="route.prefixes"
+                  md-placeholder="e.g. +25884"
+                  md-check-duplicated
+                >
+                  <label>Prefixes</label>
+                </md-chips>
+              </div>
+              <div class="md-layout-item md-size-30 md-small-size-100">
+                <md-field
+                  :class="{
+                    'md-invalid': errors.has(
+                      `Credential-Form.routeDevice${index}`,
+                    ),
+                  }"
+                >
+                  <label>Device</label>
+                  <md-select
+                    v-model="route.deviceId"
+                    :name="`routeDevice${index}`"
+                    v-validate="'required'"
+                  >
+                    <md-option
+                      v-for="device in deviceOptions(route.deviceId)"
+                      :key="device.id"
+                      :value="device.id"
+                    >
+                      {{ device.label }}
+                    </md-option>
+                  </md-select>
+                  <span class="md-error">
+                    {{ errors.first(`Credential-Form.routeDevice${index}`) }}
+                  </span>
+                </md-field>
+              </div>
+              <div class="md-layout-item md-size-20 md-small-size-80">
+                <md-field>
+                  <label>SIM</label>
+                  <md-select
+                    v-model="route.simSlotIndex"
+                    :name="`routeSim${index}`"
+                  >
+                    <md-option
+                      v-for="sim in simOptions(route)"
+                      :key="String(sim.value)"
+                      :value="sim.value"
+                    >
+                      {{ sim.label }}
+                    </md-option>
+                  </md-select>
+                </md-field>
+              </div>
+              <div
+                class="md-layout-item md-size-10 md-small-size-20 route-remove"
+              >
+                <md-button
+                  class="md-icon-button"
+                  type="button"
+                  @click="credentialService.removeRoute(index)"
+                >
+                  <md-icon>delete</md-icon>
+                </md-button>
+              </div>
+            </div>
+            <md-button
+              class="md-raised"
+              type="button"
+              @click="credentialService.addRoute()"
+            >
+              <md-icon>add</md-icon>
+              Add route
+            </md-button>
           </div>
 
           <div class="md-layout md-gutter" style="padding: 2.5rem">
@@ -172,12 +284,24 @@ export default {
       loading: false,
     }
   },
-  mounted() {
-    this.getCredential()
+  async mounted() {
+    await this.credentialService.getCredential()
+    if (this.credentialService.credential.apiKey) {
+      await this.loadDevices()
+    }
   },
   methods: {
-    async getCredential() {
-      await this.credentialService.getCredential()
+    async loadDevices() {
+      try {
+        this.loading = true
+        const devices = await this.credentialService.loadDevices()
+        if (devices.length === 0) {
+          this.alertNotify("warn", "This TextBee account has no devices yet")
+        }
+      } catch (e) {
+        this.alertNotify("error", e.message)
+      }
+      this.loading = false
     },
     async submitCredentialForm() {
       let validator = await this.$validator.validateAll("Credential-Form")
@@ -190,9 +314,43 @@ export default {
         this.alertNotify("success", "Credentials updated successfully")
         EventBus.$emit("textbee_sms_gateway")
       } catch (e) {
-        this.alertNotify("error", "Failed to update credentials")
+        this.alertNotify("error", e.message)
       }
       this.loading = false
+    },
+    deviceOptions(selectedId) {
+      const options = this.credentialService.devices.map((device) => ({
+        id: device.id,
+        label: [device.name, device.model].filter(Boolean).join(" · "),
+      }))
+      if (selectedId && !options.some((option) => option.id === selectedId)) {
+        options.unshift({ id: selectedId, label: selectedId })
+      }
+      return options
+    },
+    simOptions(route) {
+      const device = this.credentialService.devices.find(
+        (candidate) => candidate.id === route.deviceId,
+      )
+      // A phone that has not reported its SIMs to TextBee yet still has slots to choose from.
+      const sims = device?.sims.length
+        ? [...device.sims]
+        : [{ slotIndex: 0 }, { slotIndex: 1 }]
+      if (
+        route.simSlotIndex !== null &&
+        !sims.some((sim) => sim.slotIndex === route.simSlotIndex)
+      ) {
+        sims.push({ slotIndex: route.simSlotIndex })
+      }
+      return [
+        { value: null, label: "Phone default" },
+        ...sims.map((sim) => ({
+          value: sim.slotIndex,
+          label: [`SIM ${sim.slotIndex + 1}`, sim.carrierName]
+            .filter(Boolean)
+            .join(" · "),
+        })),
+      ]
     },
   },
   computed: {
@@ -213,6 +371,26 @@ export default {
 
 .Credential-Form {
   height: 100% !important;
+}
+
+.load-devices {
+  margin: 0 0 1rem;
+}
+
+.routes {
+  margin-top: 2rem;
+
+  .md-caption {
+    margin: 0.25rem 0 1rem;
+  }
+}
+
+.route {
+  align-items: center;
+}
+
+.route-remove {
+  text-align: right;
 }
 
 .info-box {
