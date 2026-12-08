@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\InternationalPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreateAgentCustomerRequest extends FormRequest {
@@ -16,7 +17,7 @@ class CreateAgentCustomerRequest extends FormRequest {
         return [
             'name' => ['required', 'string', 'min:3'],
             'surname' => ['required', 'string', 'min:3'],
-            'phone' => ['required', 'string', 'phone:INTERNATIONAL'],
+            'phone' => ['required', 'string', new InternationalPhoneNumber()],
             'city_id' => ['required', 'integer', 'exists:tenant.cities,id'],
             'geo_points' => ['nullable', 'string'],
         ];

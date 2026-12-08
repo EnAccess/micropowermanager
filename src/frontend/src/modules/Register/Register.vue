@@ -27,14 +27,12 @@
                 <div class="md-layout-item md-size-100">
                   <form
                     class="md-layout md-gutter"
-                    data-vv-scope="Company-Form"
+                    :data-vv-scope="companyFormScope"
                   >
                     <div class="md-layout-item md-size-50 md-small-size-100">
                       <md-field
                         :class="{
-                          'md-invalid': errors.has(
-                            'Company-Form.' + $tc('words.name'),
-                          ),
+                          'md-invalid': !!fieldError($tc('words.name'), 'name'),
                         }"
                       >
                         <label for="name">
@@ -48,44 +46,27 @@
                           v-validate="'required|min:3|max:50'"
                         />
                         <span class="md-error">
-                          {{
-                            errors.first("Company-Form." + $tc("words.name"))
-                          }}
+                          {{ fieldError($tc("words.name"), "name") }}
                         </span>
                       </md-field>
                     </div>
                     <div class="md-layout-item md-size-50 md-small-size-100">
-                      <template>
-                        <vue-tel-input
-                          :validCharactersOnly="true"
-                          mode="international"
-                          invalidMsg="invalid phone number"
-                          :disabledFetchingCountry="false"
-                          :disabledFormatting="false"
-                          placeholder="Enter a phone number"
-                          :required="true"
-                          :preferredCountries="['TZ', 'CM', 'KE', 'NG', 'UG']"
-                          autocomplete="off"
-                          name="telephone"
-                          enabledCountryCode="true"
-                          v-model="companyForm.phone"
-                          @validate="validatePhone"
-                          @input="onPhoneInput"
-                        ></vue-tel-input>
-                        <span
-                          v-if="!phone.valid && firstStepClicked"
-                          style="color: red"
-                          class="md-error"
-                        >
-                          invalid phone number
-                        </span>
-                      </template>
+                      <phone-input
+                        id="company-phone"
+                        name="telephone"
+                        v-model="companyForm.phone"
+                        data-vv-name="phone"
+                        v-validate="'required'"
+                        :error="fieldError('phone')"
+                        @input="onPhoneInput"
+                      />
                     </div>
                     <div class="md-layout-item md-size-50 md-small-size-100">
                       <md-field
                         :class="{
-                          'md-invalid': errors.has(
-                            'Company-Form.' + $tc('words.address'),
+                          'md-invalid': !!fieldError(
+                            $tc('words.address'),
+                            'address',
                           ),
                         }"
                       >
@@ -100,17 +81,16 @@
                           v-model="companyForm.address"
                         />
                         <span class="md-error">
-                          {{
-                            errors.first("Company-Form." + $tc("words.address"))
-                          }}
+                          {{ fieldError($tc("words.address"), "address") }}
                         </span>
                       </md-field>
                     </div>
                     <div class="md-layout-item md-size-50 md-small-size-100">
                       <md-field
                         :class="{
-                          'md-invalid': errors.has(
-                            'Company-Form.' + $tc('words.email'),
+                          'md-invalid': !!fieldError(
+                            $tc('words.email'),
+                            'email',
                           ),
                         }"
                       >
@@ -126,9 +106,7 @@
                           v-model="companyForm.email"
                         />
                         <span class="md-error">
-                          {{
-                            errors.first("Company-Form." + $tc("words.email"))
-                          }}
+                          {{ fieldError($tc("words.email"), "email") }}
                         </span>
                       </md-field>
                     </div>
@@ -430,29 +408,34 @@
 </template>
 
 <script>
-import { notify } from "@/mixins/notify.js"
+import { fieldErrors } from "@/mixins/fieldErrors.js"
 import { CompanyService } from "@/services/CompanyService.js"
 import { MpmPluginService } from "@/services/MpmPluginService.js"
 import { UsageTypeListService } from "@/services/UsageTypeListService.js"
+import PhoneInput from "@/shared/PhoneInput.vue"
+
+const COMPANY_FORM_SCOPE = "Company-Form"
+// Request fields entered on the company step; see `showRequestError`.
+const COMPANY_FORM_FIELDS = ["name", "address", "phone", "email"]
 
 export default {
   name: "Register",
-  mixins: [notify],
+  mixins: [fieldErrors],
+  components: { PhoneInput },
   data() {
     return {
       mpmPluginsService: new MpmPluginService(),
       companyService: new CompanyService(),
       usageTypeListService: new UsageTypeListService(),
       loadingNextStep: false,
-      activeStep: "Company-Form",
-      firstStepClicked: false,
+      activeStep: COMPANY_FORM_SCOPE,
+      companyFormScope: COMPANY_FORM_SCOPE,
+      formScope: COMPANY_FORM_SCOPE,
+      companyPhoneE164: null,
       firstStep: false,
       secondStep: false,
       thirdStep: false,
       fourthStep: false,
-      phone: {
-        valid: true,
-      },
       companyForm: {
         name: "",
         address: "",
@@ -480,10 +463,9 @@ export default {
     async nextStep(id, index) {
       this.loadingNextStep = true
 
-      if (id === "Company-Form" && index === "Plugins") {
-        this.firstStepClicked = true
-        const validation = await this.$validator.validateAll("Company-Form")
-        if (!validation || !this.phone.valid) {
+      if (id === COMPANY_FORM_SCOPE && index === "Plugins") {
+        const validation = await this.$validator.validateAll(COMPANY_FORM_SCOPE)
+        if (!validation) {
           this.loadingNextStep = false
           return
         }
@@ -508,29 +490,25 @@ export default {
           return
         }
         await this.register()
-        if (index) {
-          this.activeStep = index
-        }
       }
       this.loadingNextStep = false
     },
 
-    validatePhone(phone) {
-      console.log(phone)
-      this.phone = phone
-    },
     onPhoneInput(_, phone) {
-      this.phone = phone
+      this.companyPhoneE164 = phone?.number ?? null
+      this.clearServerError("phone")
     },
     async register() {
-      this.companyForm.phone = this.phone.number
+      this.serverErrors = {}
       this.companyForm.plugins = this.mpmPluginsService.list.filter(
         (x) => x.checked,
       )
       try {
-        this.loading = true
-        await this.companyService.register(this.companyForm)
-        this.loading = false
+        await this.companyService.register({
+          ...this.companyForm,
+          phone: this.companyPhoneE164 ?? this.companyForm.phone,
+        })
+        this.activeStep = "Complete"
 
         const email = this.companyForm.user.email
         const password = this.companyForm.user.password
@@ -547,10 +525,16 @@ export default {
           this.$router.push("/")
         }, 2000)
       } catch (e) {
-        this.succeed = false
-        this.loading = false
+        // The company details were entered on the first step, so send the
+        // user back there to see what the backend rejected.
+        if (COMPANY_FORM_FIELDS.some((field) => e.errors[field])) {
+          this.showRequestError(e, COMPANY_FORM_FIELDS)
+          this.activeStep = COMPANY_FORM_SCOPE
+          return
+        }
 
-        // set appropriate error message
+        this.succeed = false
+        this.activeStep = "Complete"
         if (e?.message === "Owner account email already exists") {
           this.errorMessage = this.$tc("errors.alreadyUserAdminEmail")
         } else if (e?.message === "Company already exists") {
@@ -559,7 +543,7 @@ export default {
           this.errorMessage = this.$tc("phrases.somethingWentWrong")
         }
 
-        this.alertNotify("error", e.response?.data?.message || e.message)
+        this.alertNotify("error", e.message)
       }
     },
     validUsageType(plugin_usage_type, customer_usage_types) {
@@ -650,11 +634,7 @@ export default {
   margin-top: 2% !important;
 }
 
-.vue-tel-input {
-  display: flex;
-  border: 0px solid #bbb;
-  text-align: left;
-  border-bottom: 1px solid #bbb;
+.phone-input {
   margin-top: 1rem;
 }
 

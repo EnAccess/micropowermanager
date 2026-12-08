@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\InternationalPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class TicketingUserExternalRequest extends FormRequest {
@@ -13,7 +14,7 @@ class TicketingUserExternalRequest extends FormRequest {
     public function rules(): array {
         return [
             'username' => ['required'],
-            'phone' => ['required'],
+            'phone' => ['required', new InternationalPhoneNumber()],
         ];
     }
 

@@ -11,6 +11,9 @@ Read the [root `AGENTS.md`](../../AGENTS.md) first for repo-wide rules. This fil
   Tenant migrations (in `database/migrations/tenant/`) use `Schema::connection('tenant')` for every operation (`create`, `table`, `hasTable`, `dropIfExists`).
   Central migrations use `Schema::connection('micro_power_manager')`.
   The migration runner does **not** set a default connection — omitting it runs against the wrong DB.
+- **Phone numbers.** Validate every phone request field with `new App\Rules\InternationalPhoneNumber()`, not laravel-phone's `phone:` rule or a bare `string`.
+  Phones are stored in E.164, and the rule tells the user why a number is rejected (missing `+`, unknown country code, too short, …) with an example for that country.
+  The frontend's `PhoneInput` shows that message under the field.
 - **Tests.** Name test methods with a `test` prefix (e.g. `public function testItDoesX()`). Do **not** use `/** @test */` annotations.
 - **Abstraction headers.** When introducing an interface or service that multiple plugins or flows will depend on, add a short `/** */` header stating **why** the abstraction exists — not what it does. Two or three sentences. No `@see` chains, no method-by-method description. Do not add such headers to DTOs, single-use helpers, or classes whose name already tells the story. Do not add docstrings or type annotations to code you didn't change.
 
