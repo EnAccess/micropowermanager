@@ -1,6 +1,6 @@
 import CredentialRepository from "../repositories/CredentialRepository.js"
 
-import { ErrorHandler } from "@/Helpers/ErrorHandler.js"
+import { ErrorHandler, toRequestError } from "@/Helpers/ErrorHandler.js"
 import {
   convertObjectKeysToCamelCase,
   convertObjectKeysToSnakeCase,
@@ -34,13 +34,12 @@ export class CredentialService {
   async updateCredential() {
     try {
       const params = convertObjectKeysToSnakeCase(this.credential)
-      const { data, status, error } = await this.repository.update(params)
-      if (status !== 200) return new ErrorHandler(error, "http", status)
+      const { data } = await this.repository.update(params)
       this.credential = this.fromResponse(data.data)
 
       return this.credential
     } catch (e) {
-      return new ErrorHandler(e.response?.data?.message ?? e.message, "http")
+      throw toRequestError(e)
     }
   }
 

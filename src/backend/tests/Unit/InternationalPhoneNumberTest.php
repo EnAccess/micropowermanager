@@ -34,6 +34,29 @@ class InternationalPhoneNumberTest extends TestCase {
         ];
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function validPrefixes(): array {
+        return [
+            'country and network' => ['+25884'],
+            'with a space' => ['+258 84'],
+            'whole country' => ['+258'],
+            'one-digit country code' => ['+1'],
+        ];
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function invalidPrefixes(): array {
+        return [
+            'national prefix' => ['84', 'The phone number must start with + and the country code, e.g. +255 712 345 678.'],
+            'letters' => ['+25a', 'The phone number must be a + followed by digits, e.g. +255 712 345 678.'],
+            'unknown country code' => ['+999', 'The phone number does not start with a known country code, e.g. +255 for Tanzania.'],
+        ];
+    }
+
     #[DataProvider('validNumbers')]
     public function testItAcceptsValidInternationalNumbers(string $number): void {
         $validator = Validator::make(['phone' => $number], ['phone' => [new InternationalPhoneNumber()]]);
@@ -44,6 +67,20 @@ class InternationalPhoneNumberTest extends TestCase {
     #[DataProvider('invalidNumbers')]
     public function testItExplainsWhyANumberIsInvalid(string $number, string $message): void {
         $validator = Validator::make(['phone' => $number], ['phone' => [new InternationalPhoneNumber()]]);
+
+        $this->assertSame($message, $validator->errors()->first('phone'));
+    }
+
+    #[DataProvider('validPrefixes')]
+    public function testItAcceptsTheStartOfANumberInPrefixMode(string $prefix): void {
+        $validator = Validator::make(['phone' => $prefix], ['phone' => [new InternationalPhoneNumber(prefix: true)]]);
+
+        $this->assertTrue($validator->passes(), $validator->errors()->first('phone'));
+    }
+
+    #[DataProvider('invalidPrefixes')]
+    public function testItExplainsWhyAPrefixIsInvalid(string $prefix, string $message): void {
+        $validator = Validator::make(['phone' => $prefix], ['phone' => [new InternationalPhoneNumber(prefix: true)]]);
 
         $this->assertSame($message, $validator->errors()->first('phone'));
     }
