@@ -37,6 +37,7 @@ import AirtelSmsGatewayOverview from "@/plugins/airtel-sms-gateway/modules/Overv
 import Angaza from "@/plugins/angaza-shs/modules/Overview/Credential.vue"
 import BuyiMeter from "@/plugins/buyi-meter/modules/Overview/Credential.vue"
 import Calin from "@/plugins/calin-meter/modules/Overview/Credential.vue"
+import CalinMeterV2 from "@/plugins/calin-meter-v2/modules/Overview/Credential.vue"
 import CalinSmart from "@/plugins/calin-smart-meter/modules/Overview/Credential.vue"
 import ChintMeter from "@/plugins/chint-meter/modules/Overview/Credential.vue"
 import DalyBms from "@/plugins/daly-bms/modules/Overview/Credential.vue"
@@ -90,6 +91,7 @@ Vue.component("airtel_sms_gateway", AirtelSmsGatewayOverview)
 Vue.component("angaza_shs", Angaza)
 Vue.component("buyi_meter", BuyiMeter)
 Vue.component("calin_meter", Calin)
+Vue.component("calin_meter_v2", CalinMeterV2)
 Vue.component("calin_smart_meter", CalinSmart)
 Vue.component("chint_meter", ChintMeter)
 Vue.component("daly_bms", DalyBms)
