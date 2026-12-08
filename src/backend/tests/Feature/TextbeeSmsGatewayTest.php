@@ -52,6 +52,7 @@ class TextbeeSmsGatewayTest extends TestCase {
         $textbeeMessage = $sms->providerMessage;
         $this->assertInstanceOf(TextbeeMessage::class, $textbeeMessage);
         $this->assertSame('batch-1', $textbeeMessage->external_message_id);
+        $this->assertSame('pending', $textbeeMessage->external_status);
     }
 
     public function testARefusedSmsIsMarkedAsFailedWithTheReasonTextbeeGave(): void {

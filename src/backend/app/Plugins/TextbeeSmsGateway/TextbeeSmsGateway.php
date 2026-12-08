@@ -48,7 +48,7 @@ class TextbeeSmsGateway implements IMessagingGateway {
         }
 
         $textbeeMessage = $this->textbeeMessageService->create([
-            'external_status' => $data['success'] ?? 'PENDING',
+            'external_status' => 'pending',
             'external_message_id' => $data['smsBatchId'] ?? '',
             'created_at_textbee' => null,
         ]);
