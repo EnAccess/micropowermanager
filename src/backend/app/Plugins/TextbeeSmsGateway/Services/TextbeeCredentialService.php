@@ -19,6 +19,7 @@ class TextbeeCredentialService {
         return $this->credential->newQuery()->firstOrCreate(['id' => 1], [
             'api_key' => null,
             'device_id' => null,
+            'routes' => [],
             'webhook_secret' => null,
         ]);
     }

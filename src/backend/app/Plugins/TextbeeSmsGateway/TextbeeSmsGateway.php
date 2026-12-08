@@ -33,12 +33,19 @@ class TextbeeSmsGateway implements IMessagingGateway {
             throw new MessageNotSentException('TextBee credentials not configured');
         }
 
+        $route = $this->routeFor($phoneNumber);
+        $body = [
+            'recipients' => [$phoneNumber],
+            'message' => $message->body,
+            'deviceId' => $route['device_id'],
+        ];
+
+        if ($route['sim_slot_index'] !== null) {
+            $body['simSlotIndex'] = $route['sim_slot_index'];
+        }
+
         try {
-            $data = $this->apiClient->sendSms($this->credentials->api_key, [
-                'recipients' => [$phoneNumber],
-                'message' => $message->body,
-                'deviceId' => $this->credentials->device_id,
-            ], 'mpm-message-'.$message->id);
+            $data = $this->apiClient->sendSms($this->credentials->api_key, $body, 'mpm-message-'.$message->id);
         } catch (TextbeeApiResponseException $exception) {
             throw new MessageNotSentException($exception->getMessage(), 0, $exception);
         }
@@ -54,5 +61,27 @@ class TextbeeSmsGateway implements IMessagingGateway {
         ]);
 
         $message->providerMessage()->associate($textbeeMessage)->save();
+    }
+
+    /**
+     * Messages sent from one mobile network to another often never arrive, so each
+     * route sends the prefixes of one network through a SIM on that network.
+     *
+     * @return array{device_id: string, sim_slot_index: int|null}
+     */
+    private function routeFor(string $phoneNumber): array {
+        $matchedRoute = ['device_id' => (string) $this->credentials->device_id, 'sim_slot_index' => null];
+        $matchedPrefixLength = 0;
+
+        foreach ($this->credentials->routes ?? [] as $route) {
+            foreach ($route['prefixes'] as $prefix) {
+                if (strlen($prefix) > $matchedPrefixLength && str_starts_with($phoneNumber, $prefix)) {
+                    $matchedRoute = ['device_id' => $route['device_id'], 'sim_slot_index' => $route['sim_slot_index']];
+                    $matchedPrefixLength = strlen($prefix);
+                }
+            }
+        }
+
+        return $matchedRoute;
     }
 }
