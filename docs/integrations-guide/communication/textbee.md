@@ -46,8 +46,7 @@ TextBee allows you to use your own Android device as an SMS gateway, providing u
 2. Navigate to **API Settings**
 3. Click **Generate API Key**
 4. Copy the API key - you'll need this for MPM configuration
-5. Note your **Device ID** from the dashboard or app
-6. (Optional) To enable incoming SMS, create a **Webhook Subscription** for the `MESSAGE_RECEIVED` event and copy the **Webhook Secret**
+5. (Optional) To enable incoming SMS, create a **Webhook Subscription** for the `MESSAGE_RECEIVED` event and copy the **Webhook Secret**
 
 ## Step 4: Enable TextBee Plugin in MPM
 
@@ -61,34 +60,69 @@ TextBee allows you to use your own Android device as an SMS gateway, providing u
 
 1. After enabling the plugin, click on **TextBee SMS Gateway** in the sidebar
 2. Click on **Overview** to access the configuration page
-3. Enter the following credentials:
-   - **API Key**: Paste the API key from Step 3
-   - **Device ID**: Enter your device ID from Step 3
-   - **Webhook Secret** (optional): Paste the webhook secret from Step 3 to enable incoming SMS
-4. Click **Save** to store the configuration
-5. The plugin will validate your credentials automatically
+3. Paste the **API Key** from Step 3 and click **Load devices**.
+   MPM lists the phones registered on your TextBee account.
+4. Choose the **Default device**.
+   It sends every message whose number matches no route.
+5. (Optional) Paste the **Webhook Secret** from Step 3 to enable incoming SMS
+6. (Optional) Add routes, see [Routing across mobile networks](#routing-across-mobile-networks)
+7. Click **Save** to store the configuration
+
+### Routing across mobile networks
+
+SMS sent from one mobile network to another are often delayed or lost.
+Routes send the numbers of each network through a SIM on that same network.
+
+A route has:
+
+- **Prefixes**: the start of the phone numbers it covers, with `+` and the country code, for example `+25884` and `+25885`.
+  Each prefix can belong to one route only.
+- **Device**: the phone that sends the messages.
+- **SIM**: the SIM slot of that phone, or **Phone default** to use the SIM chosen in the TextBee app's **Default SIM** setting.
+
+When several prefixes match a number, the longest one wins.
+Numbers that match no prefix go out from the default device.
+
+There are two ways to cover more than one network:
+
+- **One dual-SIM phone** with a SIM of each network.
+  Add one route per network on the same device, each with its own SIM.
+  This works on TextBee's free plan, which allows one active device.
+- **Several phones**, one per network.
+  Register each phone in the TextBee app and add one route per phone.
+  This needs a paid TextBee plan, see [TextBee Pricing](https://textbee.dev/docs/pricing).
+
+For example, in Mozambique:
+
+| Prefixes           | Device  | SIM             |
+| ------------------ | ------- | --------------- |
+| `+25884`, `+25885` | Phone 1 | SIM 1 (Vodacom) |
+| `+25886`, `+25887` | Phone 1 | SIM 2 (Movitel) |
 
 ### Incoming SMS (Optional)
 
 To receive incoming SMS from customers, you need to configure a webhook in the TextBee dashboard:
 
 1. In the TextBee dashboard, navigate to **Webhooks**
-2. Create a new webhook subscription for the `MESSAGE_RECEIVED` event
+2. Create a new webhook subscription for the `MESSAGE_RECEIVED` event.
+   Leave its device filter empty so it covers every phone.
 3. Set the webhook URL to: `https://your-mpm-domain/api/textbee-sms-gateway/callback/{company-id}/incoming-messages`
    - Replace `{company-id}` with your MPM company ID
 4. Copy the webhook secret and paste it in the MPM TextBee configuration
-5. Incoming SMS will now be stored and processed by MPM
+5. Turn on **Receive SMS** in the TextBee app on every phone
+6. Incoming SMS will now be stored and processed by MPM
 
 ### SMS Polling Fallback
 
-If the webhook is not working reliably (e.g. in development environments or when there is network instability), MPM includes a scheduled command that polls TextBee for incoming SMS instead:
+If the webhook is not working reliably (e.g. in development environments or when there is network instability), MPM includes a command that polls TextBee for incoming SMS instead:
 
 ```bash
 php artisan textbee-sms-gateway:fetch-incoming-sms
 ```
 
-This command fetches new messages from the TextBee API and processes them the same way the webhook would.
-It runs automatically on a schedule when the plugin is active, so no manual setup is needed.
+This command fetches new messages from the default device and every routed device, and processes them the same way the webhook would.
+It is not scheduled, so run it by hand.
+Do not run it while the webhook is set up, because MPM would then process each message twice.
 It tracks the last poll timestamp so it only fetches messages received since the previous run.
 
 ## Step 6: Select TextBee as Your SMS Gateway
@@ -110,11 +144,11 @@ It tracks the last poll timestamp so it only fetches messages received since the
 
 ## Pricing
 
-- **Free Plan**: Up to 300 messages/month (50 per day, 1 device)
-- **Pro Plan**: Up to 5,000 messages/month ($69.99/year, currently 30% off)
-- **Custom Plans**: Available for enterprise needs
+- **Free Plan**: Up to 300 messages/month (50 per day, 1 active device)
+- **Pro Plan**: Up to 5,000 messages/month (up to 5 active devices)
+- **Scale and Custom Plans**: More messages and devices
 
-Visit [TextBee Pricing](https://textbee.dev/) for more details.
+Visit [TextBee Pricing](https://textbee.dev/docs/pricing) for current prices and limits.
 
 ## Troubleshooting
 
