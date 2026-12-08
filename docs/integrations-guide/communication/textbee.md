@@ -95,7 +95,7 @@ There are two ways to cover more than one network:
   Register each phone in the TextBee app and add one route per phone.
   This needs a paid TextBee plan, see [TextBee Pricing](https://textbee.dev/docs/pricing).
 
-For example, in Mozambique:
+::: details Example: one dual-SIM phone in Mozambique
 
 | Prefix   | Device  | SIM             |
 | -------- | ------- | --------------- |
@@ -103,6 +103,8 @@ For example, in Mozambique:
 | `+25885` | Phone 1 | SIM 1 (Vodacom) |
 | `+25886` | Phone 1 | SIM 2 (Movitel) |
 | `+25887` | Phone 1 | SIM 2 (Movitel) |
+
+:::
 
 ### Incoming SMS (Optional)
 
@@ -157,28 +159,58 @@ Visit [TextBee Pricing](https://textbee.dev/docs/pricing) for current prices and
 
 ## Troubleshooting
 
-**Common Issues:**
+Open the message you see to find out what it means and what to do.
 
-- **SMS not sending**:
-  - Verify the TextBee app is running on your Android device
-  - Check that your device has cellular connectivity
-  - Ensure API credentials are correct in MPM
-  - Verify TextBee is selected in Main Settings
-- **"No active messaging gateway" error**:
-  - Verify the plugin is enabled in MPM Settings → Plugins
-  - Check that credentials are properly configured
-  - Ensure TextBee is selected as the SMS gateway in Main Settings
-- **Authentication errors**:
-  - Double-check API key and Device ID in plugin settings
-  - Try regenerating the API key in TextBee dashboard
+::: details "TextBee refused the request (401)" when loading devices
+The API key is wrong or was revoked.
 
-**Verification Steps:**
+Copy the API key again from the TextBee dashboard, or generate a new one.
+:::
 
-1. Check the TextBee app on your Android device for message status
-2. Review MPM logs for any error messages
-3. Verify your TextBee account hasn't exceeded message limits
-4. Test with different phone numbers to ensure compatibility
-5. Confirm TextBee is selected in Settings → Main Settings
+::: details "TextBee could not be reached"
+MPM cannot connect to TextBee.
+
+Try again in a few minutes.
+If it keeps happening, ask your administrator to check the server's internet connection.
+:::
+
+::: details "This TextBee account has no devices yet"
+No phone is logged in to the TextBee app with this account.
+
+Log in to the TextBee app on the phone, then click **Load devices** again.
+:::
+
+::: details "The prefix number must start with + and the country code"
+A prefix is missing the country code, for example `84` instead of `+25884`.
+
+Start the prefix with `+` and the country code.
+:::
+
+::: details "Each prefix can only belong to one route."
+Two routes use the same prefix.
+
+Remove one of them, or change it to a different prefix.
+:::
+
+::: details "No active messaging gateway is configured"
+MPM has no SMS gateway to send with.
+
+Check that the plugin is enabled in **Settings** → **Plugins** and that TextBee is selected as the **SMS Gateway** in **Main Settings**.
+:::
+
+::: details Messages to routed numbers fail with "TextBee refused the request (400)"
+The phone runs an old TextBee app that cannot choose a SIM.
+
+Update the TextBee app on that phone.
+:::
+
+::: details Messages are not delivered
+
+1. Check that the TextBee app is running on the phone and the phone has signal.
+2. Check the message status in the TextBee app and dashboard.
+3. Check that your TextBee plan has messages left this month.
+4. For numbers on another network, add a [route](#routing-across-mobile-networks) through a SIM on that network.
+   :::
 
 ## Production Considerations
 
