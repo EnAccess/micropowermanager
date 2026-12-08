@@ -14,7 +14,7 @@ class TextbeeCredentialRequest extends FormRequest {
     public function rules(): array {
         return [
             'api_key' => ['required', 'string'],
-            'device_id' => ['required', 'string'],
+            'device_id' => ['nullable', 'string'],
             'webhook_secret' => ['nullable', 'string'],
             'routes' => ['present', 'array', 'list'],
             'routes.*.device_id' => ['required', 'string'],

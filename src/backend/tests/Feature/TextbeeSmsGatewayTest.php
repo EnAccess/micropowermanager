@@ -154,7 +154,8 @@ class TextbeeSmsGatewayTest extends TestCase {
         $response->assertJsonValidationErrors('routes.0.sim_slot_index');
     }
 
-    public function testDevicesAreListedWithTheirSimsForTheGivenApiKey(): void {
+    public function testDevicesAreListedWithTheirSimsForTheSavedApiKey(): void {
+        $this->saveCredentials();
         Http::fake(['api.textbee.dev/*' => Http::response(['data' => [[
             '_id' => 'phone-a',
             'name' => 'Office phone',
@@ -169,8 +170,7 @@ class TextbeeSmsGatewayTest extends TestCase {
             ]],
         ]]])]);
 
-        $response = $this->actingAs(UserFactory::new()->create())
-            ->postJson('/api/textbee-sms-gateway/credential/devices', ['api_key' => 'typed-key']);
+        $response = $this->actingAs(UserFactory::new()->create())->getJson('/api/textbee-sms-gateway/credential/devices');
 
         $response->assertOk();
         $response->assertExactJson(['data' => [[
@@ -186,17 +186,35 @@ class TextbeeSmsGatewayTest extends TestCase {
             ],
         ]]]);
         Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.textbee.dev/api/v1/gateway/devices'
-            && $request->hasHeader('x-api-key', 'typed-key'));
+            && $request->hasHeader('x-api-key', self::API_KEY));
     }
 
     public function testListingDevicesWithARefusedApiKeyShowsTextbeesReason(): void {
+        $this->saveCredentials();
         Http::fake(['api.textbee.dev/*' => Http::response(['error' => 'Unauthorized', 'code' => 'AUTH_INVALID'], 401)]);
 
-        $response = $this->actingAs(UserFactory::new()->create())
-            ->postJson('/api/textbee-sms-gateway/credential/devices', ['api_key' => 'wrong-key']);
+        $response = $this->actingAs(UserFactory::new()->create())->getJson('/api/textbee-sms-gateway/credential/devices');
 
         $response->assertStatus(502);
         $response->assertExactJson(['message' => 'TextBee refused the request (401): Unauthorized']);
+    }
+
+    public function testDevicesCannotBeListedBeforeAnApiKeyIsSaved(): void {
+        Http::fake();
+
+        $response = $this->actingAs(UserFactory::new()->create())->getJson('/api/textbee-sms-gateway/credential/devices');
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['api_key' => 'Save the API key before loading devices.']);
+        Http::assertNothingSent();
+    }
+
+    public function testTheApiKeyCanBeSavedBeforeADeviceIsChosen(): void {
+        $response = $this->putCredentials(['device_id' => null, 'routes' => []]);
+
+        $response->assertOk();
+        $response->assertJsonPath('data.api_key', self::API_KEY);
+        $response->assertJsonPath('data.device_id', null);
     }
 
     public function testPollingFollowsTheCursorAndSkipsMessagesSeenInThePreviousPoll(): void {

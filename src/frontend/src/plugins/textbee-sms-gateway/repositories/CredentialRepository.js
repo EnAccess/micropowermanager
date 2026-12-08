@@ -9,7 +9,7 @@ export default {
   update(credentials) {
     return Client.put(`${resource}`, credentials)
   },
-  devices(apiKey) {
-    return Client.post(`${resource}/devices`, { api_key: apiKey })
+  devices() {
+    return Client.get(`${resource}/devices`)
   },
 }
