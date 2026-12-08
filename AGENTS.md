@@ -49,8 +49,22 @@ docker compose exec backend-dev bash
 - Never mark a task as complete without verifying it works.
   Run tests, check logs.
   Ask yourself: would a staff engineer approve this?
-- For non-trivial changes, pause and ask if there is a more elegant solution.
-  If a fix feels hacky, rebuild it properly.
+
+### Self-review: look for the bigger simplification
+
+Every change, however small, ends with this review before you hand it over.
+Answer these questions about your working solution:
+
+1. Does my change filter, skip, special-case or work around something?
+   If so, where is it produced, and does anything else still need it?
+2. After my change, is there code whose only purpose was the behaviour I removed or worked around?
+3. If I could touch any file in the repository, frontend and backend, what would the smallest diff be?
+   Can it remove more lines than it adds?
+4. Is there duplicated or near-duplicated logic next to what I changed that could be merged?
+
+If you find or suspect a simplification, do not silently ship the smaller fix.
+First ask the operator: describe the bigger change with a rough line count (for example "remove `Total` in `ClusterRevenueService` instead: about −16 lines") and let them decide.
+If it stays open, for example because context is missing or the operator is not available, describe the possible simplification in the PR description so reviewers can decide.
 
 ## Code style guidelines
 
