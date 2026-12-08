@@ -18,9 +18,8 @@ class TextbeeCredentialRequest extends FormRequest {
             'webhook_secret' => ['nullable', 'string'],
             'routes' => ['present', 'array', 'list'],
             'routes.*.device_id' => ['required', 'string'],
-            'routes.*.sim_slot_index' => ['nullable', 'integer', 'between:0,7'],
-            'routes.*.prefixes' => ['required', 'array', 'list', 'min:1'],
-            'routes.*.prefixes.*' => ['required', 'string', new InternationalPhoneNumber(prefix: true), 'distinct'],
+            'routes.*.sim_slot_index' => ['required', 'integer', 'between:0,7'],
+            'routes.*.prefix' => ['required', 'string', new InternationalPhoneNumber(prefix: true), 'distinct'],
         ];
     }
 
@@ -31,8 +30,7 @@ class TextbeeCredentialRequest extends FormRequest {
         return [
             'routes.*.device_id' => 'device',
             'routes.*.sim_slot_index' => 'SIM',
-            'routes.*.prefixes' => 'prefixes',
-            'routes.*.prefixes.*' => 'prefix',
+            'routes.*.prefix' => 'prefix',
         ];
     }
 
@@ -41,7 +39,7 @@ class TextbeeCredentialRequest extends FormRequest {
      */
     public function messages(): array {
         return [
-            'routes.*.prefixes.*.distinct' => 'Each prefix can only belong to one route.',
+            'routes.*.prefix.distinct' => 'Each prefix can only belong to one route.',
         ];
     }
 
@@ -54,11 +52,11 @@ class TextbeeCredentialRequest extends FormRequest {
         }
 
         $this->merge(['routes' => array_map(static function (mixed $route): mixed {
-            if (!is_array($route) || !is_array($route['prefixes'] ?? null)) {
+            if (!is_array($route) || !is_string($route['prefix'] ?? null)) {
                 return $route;
             }
 
-            $route['prefixes'] = array_map(static fn (mixed $prefix): mixed => is_string($prefix) ? str_replace(' ', '', $prefix) : $prefix, $route['prefixes']);
+            $route['prefix'] = str_replace(' ', '', $route['prefix']);
 
             return $route;
         }, $this->array('routes'))]);

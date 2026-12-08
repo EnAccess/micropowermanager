@@ -60,13 +60,13 @@ TextBee allows you to use your own Android device as an SMS gateway, providing u
 
 1. After enabling the plugin, click on **TextBee SMS Gateway** in the sidebar
 2. Click on **Overview** to access the configuration page
-3. Paste the **API Key** from Step 3 and click **Load devices**.
+3. In **TextBee API Credentials**, paste the **API Key** from Step 3 and click **Load devices**.
    MPM lists the phones registered on your TextBee account.
 4. Choose the **Default device**.
    It sends every message whose number matches no route.
-5. (Optional) Paste the **Webhook Secret** from Step 3 to enable incoming SMS
-6. (Optional) Add routes, see [Routing across mobile networks](#routing-across-mobile-networks)
-7. Click **Save** to store the configuration
+5. (Optional) Paste the **Webhook secret** from Step 3 to enable incoming SMS.
+6. (Optional) In **Routes**, add routes, see [Routing across mobile networks](#routing-across-mobile-networks).
+7. Click **Save** to store the configuration.
 
 ### Routing across mobile networks
 
@@ -75,13 +75,16 @@ Routes send the numbers of each network through a SIM on that same network.
 
 A route has:
 
-- **Prefixes**: the start of the phone numbers it covers, with `+` and the country code, for example `+25884` and `+25885`.
+- **Prefix**: the start of the phone numbers it covers, with `+` and the country code, for example `+25884`.
   Each prefix can belong to one route only.
+  A network with several prefixes needs one route per prefix.
 - **Device**: the phone that sends the messages.
-- **SIM**: the SIM slot of that phone, or **Phone default** to use the SIM chosen in the TextBee app's **Default SIM** setting.
+- **SIM**: the SIM slot of that phone.
 
 When several prefixes match a number, the longest one wins.
-Numbers that match no prefix go out from the default device.
+Numbers that match no prefix go out from the default device, using the SIM chosen in the TextBee app's **Default SIM** setting.
+
+Routed phones need a recent version of the TextBee app, because older versions cannot choose a SIM and TextBee refuses the message.
 
 There are two ways to cover more than one network:
 
@@ -94,10 +97,12 @@ There are two ways to cover more than one network:
 
 For example, in Mozambique:
 
-| Prefixes           | Device  | SIM             |
-| ------------------ | ------- | --------------- |
-| `+25884`, `+25885` | Phone 1 | SIM 1 (Vodacom) |
-| `+25886`, `+25887` | Phone 1 | SIM 2 (Movitel) |
+| Prefix   | Device  | SIM             |
+| -------- | ------- | --------------- |
+| `+25884` | Phone 1 | SIM 1 (Vodacom) |
+| `+25885` | Phone 1 | SIM 1 (Vodacom) |
+| `+25886` | Phone 1 | SIM 2 (Movitel) |
+| `+25887` | Phone 1 | SIM 2 (Movitel) |
 
 ### Incoming SMS (Optional)
 
@@ -106,8 +111,8 @@ To receive incoming SMS from customers, you need to configure a webhook in the T
 1. In the TextBee dashboard, navigate to **Webhooks**
 2. Create a new webhook subscription for the `MESSAGE_RECEIVED` event.
    Leave its device filter empty so it covers every phone.
-3. Set the webhook URL to: `https://your-mpm-domain/api/textbee-sms-gateway/callback/{company-id}/incoming-messages`
-   - Replace `{company-id}` with your MPM company ID
+3. Set the webhook URL to the one shown in **Incoming Messages Webhook** on the TextBee page in MPM.
+   Click **Copy** to copy it.
 4. Copy the webhook secret and paste it in the MPM TextBee configuration
 5. Turn on **Receive SMS** in the TextBee app on every phone
 6. Incoming SMS will now be stored and processed by MPM

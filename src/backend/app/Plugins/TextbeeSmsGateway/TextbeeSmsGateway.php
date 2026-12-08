@@ -65,7 +65,7 @@ class TextbeeSmsGateway implements IMessagingGateway {
 
     /**
      * Messages sent from one mobile network to another often never arrive, so each
-     * route sends the prefixes of one network through a SIM on that network.
+     * route sends the numbers under one prefix through a SIM on that network.
      *
      * @return array{device_id: string, sim_slot_index: int|null}
      */
@@ -74,11 +74,9 @@ class TextbeeSmsGateway implements IMessagingGateway {
         $matchedPrefixLength = 0;
 
         foreach ($this->credentials->routes ?? [] as $route) {
-            foreach ($route['prefixes'] as $prefix) {
-                if (strlen($prefix) > $matchedPrefixLength && str_starts_with($phoneNumber, $prefix)) {
-                    $matchedRoute = ['device_id' => $route['device_id'], 'sim_slot_index' => $route['sim_slot_index']];
-                    $matchedPrefixLength = strlen($prefix);
-                }
+            if (strlen($route['prefix']) > $matchedPrefixLength && str_starts_with($phoneNumber, $route['prefix'])) {
+                $matchedRoute = ['device_id' => $route['device_id'], 'sim_slot_index' => $route['sim_slot_index']];
+                $matchedPrefixLength = strlen($route['prefix']);
             }
         }
 

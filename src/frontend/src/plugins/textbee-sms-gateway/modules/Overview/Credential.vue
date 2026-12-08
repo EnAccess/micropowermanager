@@ -1,70 +1,56 @@
 <template>
   <div>
-    <form
-      @submit.prevent="submitCredentialForm"
-      data-vv-scope="Credential-Form"
-      class="Credential-Form"
-    >
-      <md-card>
-        <md-card-header>
-          <div class="md-title">TextBee SMS Gateway Configuration</div>
-          <div class="md-subhead">
-            Configure your TextBee API credentials to send SMS through your
-            Android devices.
-            <a
-              href="https://textbee.dev/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learn more about TextBee
-            </a>
-          </div>
-        </md-card-header>
-        <md-card-content>
-          <div class="md-layout md-gutter">
-            <div
-              class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-50"
-            >
+    <form @submit.prevent="submitCredentialForm" :data-vv-scope="formScope">
+      <div class="widget-line">
+        <widget color="primary" title="TextBee API Credentials">
+          <md-card>
+            <md-card-content>
+              <p>
+                Send SMS through Android phones registered on your TextBee
+                account.
+                <a
+                  href="https://micropowermanager.io/integrations-guide/communication/textbee.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Read the setup guide
+                </a>
+              </p>
               <div class="md-layout md-gutter">
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.apiKey'),
-                    }"
-                  >
-                    <label for="apiKey">
-                      {{ $tc("phrases.apiKey") }}
-                    </label>
-                    <md-input
-                      id="apiKey"
-                      name="apiKey"
-                      v-model="credentialService.credential.apiKey"
-                      v-validate="'required|min:3'"
-                      placeholder="Your TextBee API Key"
-                      type="password"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.apiKey") }}
-                    </span>
-                  </md-field>
-                  <md-button
-                    class="md-raised md-accent load-devices"
-                    type="button"
-                    :disabled="!credentialService.credential.apiKey"
-                    @click="loadDevices"
-                  >
-                    Load devices
-                  </md-button>
+                <div class="md-layout-item md-size-50 md-small-size-100">
+                  <div class="api-key">
+                    <md-field
+                      :class="{ 'md-invalid': fieldError('apiKey', 'api_key') }"
+                    >
+                      <label for="apiKey">
+                        {{ $tc("phrases.apiKey") }}
+                      </label>
+                      <md-input
+                        id="apiKey"
+                        name="apiKey"
+                        v-model="credentialService.credential.apiKey"
+                        v-validate="'required|min:3'"
+                        type="password"
+                        @input="clearServerError('api_key')"
+                      />
+                      <span class="md-error">
+                        {{ fieldError("apiKey", "api_key") }}
+                      </span>
+                    </md-field>
+                    <md-button
+                      class="md-raised md-accent"
+                      type="button"
+                      :disabled="!credentialService.credential.apiKey"
+                      @click="loadDevices"
+                    >
+                      Load devices
+                    </md-button>
+                  </div>
                 </div>
-
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
+                <div class="md-layout-item md-size-50 md-small-size-100">
                   <md-field
                     :class="{
-                      'md-invalid': errors.has('Credential-Form.deviceId'),
+                      'md-invalid': fieldError('deviceId', 'device_id'),
                     }"
                   >
                     <label for="deviceId">Default device</label>
@@ -73,6 +59,7 @@
                       name="deviceId"
                       v-model="credentialService.credential.deviceId"
                       v-validate="'required'"
+                      @md-selected="clearServerError('device_id')"
                     >
                       <md-option
                         v-for="device in deviceOptions(
@@ -88,178 +75,182 @@
                       Sends to numbers that match no route
                     </span>
                     <span class="md-error">
-                      {{ errors.first("Credential-Form.deviceId") }}
+                      {{ fieldError("deviceId", "device_id") }}
                     </span>
                   </md-field>
                 </div>
-
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
+                <div class="md-layout-item md-size-50 md-small-size-100">
                   <md-field>
-                    <label for="webhookSecret">Webhook Secret (Optional)</label>
+                    <label for="webhookSecret">Webhook secret (optional)</label>
                     <md-input
                       id="webhookSecret"
                       name="webhookSecret"
                       v-model="credentialService.credential.webhookSecret"
-                      placeholder="HMAC secret for incoming SMS verification"
                       type="password"
                     />
                     <span class="md-helper-text">
-                      Required for receiving incoming SMS via webhooks
+                      Verifies incoming SMS sent to the webhook below
                     </span>
                   </md-field>
                 </div>
               </div>
-            </div>
+            </md-card-content>
+            <md-progress-bar md-mode="indeterminate" v-if="loading" />
+            <md-card-actions>
+              <md-button class="md-raised md-primary" type="submit">
+                {{ $tc("words.save") }}
+              </md-button>
+            </md-card-actions>
+          </md-card>
+        </widget>
+      </div>
 
-            <div
-              class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-50"
-            >
-              <div class="info-box">
-                <h3>How to get your credentials:</h3>
-                <ol>
-                  <li>
-                    Visit
-                    <a
-                      href="https://textbee.dev/"
-                      target="_blank"
-                      rel="noopener noreferrer"
+      <div class="widget-line">
+        <widget color="primary" title="Routes">
+          <md-card>
+            <md-card-content>
+              <p>
+                Messages between mobile networks often fail. Send each network's
+                numbers through a SIM on that network. Numbers that match no
+                route go out from the default device.
+              </p>
+              <div
+                v-for="(route, index) in credentialService.credential.routes"
+                :key="index"
+                class="md-layout md-gutter route"
+              >
+                <div class="md-layout-item md-size-35 md-small-size-100">
+                  <md-field
+                    :class="{
+                      'md-invalid': fieldError(`routes.${index}.prefix`),
+                    }"
+                  >
+                    <label>Prefix</label>
+                    <md-input
+                      v-model="route.prefix"
+                      :name="`routePrefix${index}`"
+                      placeholder="+258 84"
+                      @input="clearServerError(`routes.${index}.prefix`)"
+                    />
+                    <span class="md-error">
+                      {{ fieldError(`routes.${index}.prefix`) }}
+                    </span>
+                  </md-field>
+                </div>
+                <div class="md-layout-item md-size-35 md-small-size-100">
+                  <md-field
+                    :class="{
+                      'md-invalid': fieldError(`routes.${index}.device_id`),
+                    }"
+                  >
+                    <label>Device</label>
+                    <md-select
+                      v-model="route.deviceId"
+                      :name="`routeDevice${index}`"
+                      @md-selected="
+                        clearServerError(`routes.${index}.device_id`)
+                      "
                     >
-                      TextBee.dev
-                    </a>
-                    and create an account
-                  </li>
-                  <li>
-                    Download and install the TextBee Android app on each phone
-                  </li>
-                  <li>Login to your TextBee account in the app</li>
-                  <li>Generate an API key from the TextBee dashboard</li>
-                  <li>
-                    Paste the API key, click Load devices and choose the default
-                    device
-                  </li>
-                  <li>
-                    (Optional) Set up a webhook subscription in TextBee for
-                    incoming SMS, leave its device filter empty, and copy the
-                    webhook secret
-                  </li>
-                </ol>
-
-                <div class="pricing-info">
-                  <p>
-                    <strong>Pricing:</strong>
-                    The free plan includes 1 device and up to 300
-                    messages/month. Paid plans allow more devices.
-                  </p>
+                      <md-option
+                        v-for="device in deviceOptions(route.deviceId)"
+                        :key="device.id"
+                        :value="device.id"
+                      >
+                        {{ device.label }}
+                      </md-option>
+                    </md-select>
+                    <span class="md-error">
+                      {{ fieldError(`routes.${index}.device_id`) }}
+                    </span>
+                  </md-field>
+                </div>
+                <div class="md-layout-item md-size-20 md-small-size-80">
+                  <md-field
+                    :class="{
+                      'md-invalid': fieldError(
+                        `routes.${index}.sim_slot_index`,
+                      ),
+                    }"
+                  >
+                    <label>SIM</label>
+                    <md-select
+                      v-model="route.simSlotIndex"
+                      :name="`routeSim${index}`"
+                      @md-selected="
+                        clearServerError(`routes.${index}.sim_slot_index`)
+                      "
+                    >
+                      <md-option
+                        v-for="sim in simOptions(route)"
+                        :key="sim.slotIndex"
+                        :value="sim.slotIndex"
+                      >
+                        {{ sim.label }}
+                      </md-option>
+                    </md-select>
+                    <span class="md-error">
+                      {{ fieldError(`routes.${index}.sim_slot_index`) }}
+                    </span>
+                  </md-field>
+                </div>
+                <div class="md-layout-item md-size-10 md-small-size-20">
+                  <md-button
+                    class="md-icon-button"
+                    type="button"
+                    @click="removeRoute(index)"
+                  >
+                    <md-icon>delete</md-icon>
+                  </md-button>
                 </div>
               </div>
-            </div>
-          </div>
-
-          <div class="routes">
-            <div class="md-subheading">Routes</div>
-            <p class="md-caption">
-              Messages between mobile networks often fail. Send each network's
-              numbers through a SIM on that network. Numbers that match no
-              prefix go out from the default device.
-            </p>
-            <div
-              v-for="(route, index) in credentialService.credential.routes"
-              :key="index"
-              class="md-layout md-gutter route"
-            >
-              <!-- Enter adds a chip; without .prevent it would also submit the form. -->
-              <div
-                class="md-layout-item md-size-40 md-small-size-100"
-                @keydown.enter.prevent
+              <md-button
+                class="md-raised"
+                type="button"
+                @click="credentialService.addRoute()"
               >
-                <md-chips v-model="route.prefixes" md-placeholder="e.g. +25884">
-                  <label>Prefixes</label>
-                </md-chips>
-              </div>
-              <div class="md-layout-item md-size-30 md-small-size-100">
-                <md-field>
-                  <label>Device</label>
-                  <md-select
-                    v-model="route.deviceId"
-                    :name="`routeDevice${index}`"
-                  >
-                    <md-option
-                      v-for="device in deviceOptions(route.deviceId)"
-                      :key="device.id"
-                      :value="device.id"
-                    >
-                      {{ device.label }}
-                    </md-option>
-                  </md-select>
-                </md-field>
-              </div>
-              <div class="md-layout-item md-size-20 md-small-size-80">
-                <md-field>
-                  <label>SIM</label>
-                  <md-select
-                    v-model="route.simSlotIndex"
-                    :name="`routeSim${index}`"
-                  >
-                    <md-option
-                      v-for="sim in simOptions(route)"
-                      :key="String(sim.value)"
-                      :value="sim.value"
-                    >
-                      {{ sim.label }}
-                    </md-option>
-                  </md-select>
-                </md-field>
-              </div>
-              <div
-                class="md-layout-item md-size-10 md-small-size-20 route-remove"
-              >
-                <md-button
-                  class="md-icon-button"
-                  type="button"
-                  @click="removeRoute(index)"
-                >
-                  <md-icon>delete</md-icon>
-                </md-button>
-              </div>
-              <div
-                v-for="message in routeErrors(index)"
-                :key="message"
-                class="md-layout-item md-size-100 route-error"
-              >
-                {{ message }}
-              </div>
-            </div>
-            <md-button
-              class="md-raised"
-              type="button"
-              @click="credentialService.addRoute()"
-            >
-              <md-icon>add</md-icon>
-              Add route
-            </md-button>
-          </div>
-
-          <div class="md-layout md-gutter" style="padding: 2.5rem">
-            <div
-              class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100 md-layout-item--right"
-            >
-              <span style="font-weight: bold">
-                Incoming Messages Webhook URL:
-                <p class="token-value">{{ incomingMessagesUrl }}</p>
-              </span>
-            </div>
-          </div>
-        </md-card-content>
-        <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <md-card-actions>
-          <md-button class="md-raised md-primary" type="submit">
-            {{ $tc("words.save") }}
-          </md-button>
-        </md-card-actions>
-      </md-card>
+                <md-icon>add</md-icon>
+                Add route
+              </md-button>
+            </md-card-content>
+            <md-progress-bar md-mode="indeterminate" v-if="loading" />
+            <md-card-actions>
+              <md-button class="md-raised md-primary" type="submit">
+                {{ $tc("words.save") }}
+              </md-button>
+            </md-card-actions>
+          </md-card>
+        </widget>
+      </div>
     </form>
+
+    <div class="widget-line">
+      <widget color="primary" title="Incoming Messages Webhook">
+        <md-card>
+          <md-card-content>
+            <p>
+              To receive SMS in MicroPowerManager, create a webhook subscription
+              for
+              <strong>MESSAGE_RECEIVED</strong>
+              in your TextBee dashboard. Paste this URL, leave the device filter
+              empty, and copy its secret into the webhook secret above.
+            </p>
+            <md-field>
+              <label>Webhook URL</label>
+              <md-input :value="incomingMessagesUrl" readonly />
+            </md-field>
+          </md-card-content>
+          <md-card-actions md-alignment="left">
+            <md-button
+              class="md-primary"
+              @click="copyToClipboard(incomingMessagesUrl)"
+            >
+              <md-icon>content_copy</md-icon>
+              Copy
+            </md-button>
+          </md-card-actions>
+        </md-card>
+      </widget>
+    </div>
   </div>
 </template>
 
@@ -268,16 +259,22 @@ import { mapGetters } from "vuex"
 
 import { CredentialService } from "../../services/CredentialService.js"
 
+import { clipboard } from "@/mixins/clipboard.js"
 import { fieldErrors } from "@/mixins/fieldErrors.js"
 import { baseUrlExternal } from "@/repositories/Client/AxiosClient.js"
 import { EventBus } from "@/shared/eventbus.js"
+import Widget from "@/shared/Widget.vue"
+
+const FORM_FIELDS = ["api_key", "device_id"]
 
 export default {
   name: "Credential",
-  mixins: [fieldErrors],
+  mixins: [fieldErrors, clipboard],
+  components: { Widget },
   data() {
     return {
       credentialService: new CredentialService(),
+      formScope: "Credential-Form",
       loading: false,
     }
   },
@@ -301,8 +298,8 @@ export default {
       this.loading = false
     },
     async submitCredentialForm() {
-      let validator = await this.$validator.validateAll("Credential-Form")
-      if (!validator) {
+      const validation = await this.$validator.validateAll(this.formScope)
+      if (!validation) {
         return
       }
       try {
@@ -314,20 +311,16 @@ export default {
       } catch (error) {
         this.showRequestError(
           error,
-          Object.keys(error.errors).filter((field) =>
-            field.startsWith("routes."),
+          Object.keys(error.errors).filter(
+            (field) =>
+              FORM_FIELDS.includes(field) || field.startsWith("routes."),
           ),
         )
       }
       this.loading = false
     },
-    // The backend reports a route's errors under `routes.<index>.<field>`.
-    routeErrors(index) {
-      return Object.keys(this.serverErrors)
-        .filter((key) => key.startsWith(`routes.${index}.`))
-        .map((key) => this.serverErrors[key][0])
-    },
-    // Those keys shift when a route is removed.
+    // The backend reports route errors under `routes.<index>.<field>`, which
+    // shift when a route is removed.
     removeRoute(index) {
       this.credentialService.removeRoute(index)
       this.serverErrors = {}
@@ -356,15 +349,12 @@ export default {
       ) {
         sims.push({ slotIndex: route.simSlotIndex })
       }
-      return [
-        { value: null, label: "Phone default" },
-        ...sims.map((sim) => ({
-          value: sim.slotIndex,
-          label: [`SIM ${sim.slotIndex + 1}`, sim.carrierName]
-            .filter(Boolean)
-            .join(" · "),
-        })),
-      ]
+      return sims.map((sim) => ({
+        slotIndex: sim.slotIndex,
+        label: [`SIM ${sim.slotIndex + 1}`, sim.carrierName]
+          .filter(Boolean)
+          .join(" · "),
+      }))
     },
   },
   computed: {
@@ -379,107 +369,23 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.md-card {
-  height: 100% !important;
+.widget-line + .widget-line {
+  margin-top: 1rem;
 }
 
-.Credential-Form {
-  height: 100% !important;
-}
+.api-key {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 
-.load-devices {
-  margin: 0 0 1rem;
-}
-
-.routes {
-  margin-top: 2rem;
-
-  .md-caption {
-    margin: 0.25rem 0 1rem;
+  .md-button {
+    flex-shrink: 0;
   }
 }
 
 .route {
   align-items: center;
-}
-
-.route-remove {
-  text-align: right;
-}
-
-// vue-material's colour for `.md-invalid .md-error`, as in PhoneInput.
-.route-error {
-  font-size: 12px;
-  color: #ff1744;
-}
-
-.info-box {
-  padding: 1.5rem;
-  background-color: #f8f9fa;
-  border-radius: 4px;
-  border-left: 4px solid #4caf50;
-
-  h3 {
-    margin-top: 0;
-    color: #333;
-    font-size: 1.1rem;
-    margin-bottom: 1rem;
-  }
-
-  ol {
-    padding-left: 1.5rem;
-    margin-bottom: 1rem;
-
-    li {
-      margin-bottom: 0.5rem;
-      line-height: 1.5;
-    }
-  }
-
-  a {
-    color: #4caf50;
-    text-decoration: none;
-    font-weight: 500;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-
-  .pricing-info {
-    margin-top: 1rem;
-    padding-top: 1rem;
-    border-top: 1px solid #ddd;
-
-    p {
-      margin: 0;
-      color: #666;
-    }
-  }
-}
-
-.token-value {
-  font-size: 16px;
-  color: #333;
-  padding: 8px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  background-color: #f9f9f9;
-  font-weight: normal;
-}
-
-.md-subhead {
-  margin-top: 0.5rem;
-  font-size: 0.9rem;
-
-  a {
-    color: #4caf50;
-    text-decoration: none;
-    font-weight: 500;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
+  // Leaves room for a field error that wraps onto a second line.
+  margin-bottom: 1.5rem;
 }
 </style>

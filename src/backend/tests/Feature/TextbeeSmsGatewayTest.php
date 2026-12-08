@@ -73,8 +73,8 @@ class TextbeeSmsGatewayTest extends TestCase {
 
     public function testTheLongestMatchingPrefixPicksTheDeviceAndSim(): void {
         $this->saveCredentials([
-            ['prefixes' => ['+258'], 'device_id' => 'phone-a', 'sim_slot_index' => null],
-            ['prefixes' => ['+25884', '+25885'], 'device_id' => 'phone-b', 'sim_slot_index' => 1],
+            ['prefix' => '+258', 'device_id' => 'phone-a', 'sim_slot_index' => 0],
+            ['prefix' => '+25884', 'device_id' => 'phone-b', 'sim_slot_index' => 1],
         ]);
         $this->fakeAcceptedSend();
 
@@ -84,7 +84,7 @@ class TextbeeSmsGatewayTest extends TestCase {
     }
 
     public function testANumberMatchingNoRouteIsSentFromTheDefaultDeviceAndItsDefaultSim(): void {
-        $this->saveCredentials([['prefixes' => ['+25886'], 'device_id' => 'phone-b', 'sim_slot_index' => 1]]);
+        $this->saveCredentials([['prefix' => '+25886', 'device_id' => 'phone-b', 'sim_slot_index' => 1]]);
         $this->fakeAcceptedSend();
 
         $this->dispatchedMessageProcessor()->handle();
@@ -92,17 +92,11 @@ class TextbeeSmsGatewayTest extends TestCase {
         Http::assertSent(fn (Request $request): bool => $request['deviceId'] === self::DEFAULT_DEVICE && !isset($request['simSlotIndex']));
     }
 
-    public function testARouteWithoutASimLeavesTheChoiceOfSimToThePhone(): void {
-        $this->saveCredentials([['prefixes' => ['+25884'], 'device_id' => 'phone-a', 'sim_slot_index' => null]]);
-        $this->fakeAcceptedSend();
-
-        $this->dispatchedMessageProcessor()->handle();
-
-        Http::assertSent(fn (Request $request): bool => $request['deviceId'] === 'phone-a' && !isset($request['simSlotIndex']));
-    }
-
     public function testRoutesAreSavedWithTheCredentials(): void {
-        $routes = [['prefixes' => ['+25884', '+25885'], 'device_id' => 'phone-a', 'sim_slot_index' => 0]];
+        $routes = [
+            ['prefix' => '+25884', 'device_id' => 'phone-a', 'sim_slot_index' => 0],
+            ['prefix' => '+25885', 'device_id' => 'phone-a', 'sim_slot_index' => 0],
+        ];
 
         $response = $this->putCredentials(['routes' => $routes]);
 
@@ -114,44 +108,47 @@ class TextbeeSmsGatewayTest extends TestCase {
 
     public function testAPrefixCanOnlyBelongToOneRoute(): void {
         $response = $this->putCredentials(['routes' => [
-            ['prefixes' => ['+25884'], 'device_id' => 'phone-a', 'sim_slot_index' => null],
-            ['prefixes' => ['+25886', '+25884'], 'device_id' => 'phone-b', 'sim_slot_index' => null],
+            ['prefix' => '+25884', 'device_id' => 'phone-a', 'sim_slot_index' => 0],
+            ['prefix' => '+25884', 'device_id' => 'phone-b', 'sim_slot_index' => 1],
         ]]);
 
         $response->assertStatus(422);
-        $response->assertJsonValidationErrors(['routes.1.prefixes.1' => 'Each prefix can only belong to one route.']);
+        $response->assertJsonValidationErrors(['routes.1.prefix' => 'Each prefix can only belong to one route.']);
     }
 
     public function testAPrefixWithoutTheCountryCodeIsRejected(): void {
-        $response = $this->putCredentials(['routes' => [['prefixes' => ['84'], 'device_id' => 'phone-a', 'sim_slot_index' => null]]]);
+        $response = $this->putCredentials(['routes' => [['prefix' => '84', 'device_id' => 'phone-a', 'sim_slot_index' => 0]]]);
 
         $response->assertStatus(422);
-        $response->assertJsonValidationErrors(['routes.0.prefixes.0' => 'The prefix number must start with + and the country code, e.g. +255 712 345 678.']);
+        $response->assertJsonValidationErrors(['routes.0.prefix' => 'The prefix number must start with + and the country code, e.g. +255 712 345 678.']);
     }
 
     public function testAPrefixWithAnUnknownCountryCodeIsRejected(): void {
-        $response = $this->putCredentials(['routes' => [['prefixes' => ['+999'], 'device_id' => 'phone-a', 'sim_slot_index' => null]]]);
+        $response = $this->putCredentials(['routes' => [['prefix' => '+999', 'device_id' => 'phone-a', 'sim_slot_index' => 0]]]);
 
         $response->assertStatus(422);
-        $response->assertJsonValidationErrors(['routes.0.prefixes.0' => 'The prefix number does not start with a known country code, e.g. +255 for Tanzania.']);
+        $response->assertJsonValidationErrors(['routes.0.prefix' => 'The prefix number does not start with a known country code, e.g. +255 for Tanzania.']);
     }
 
     public function testAPrefixIsSavedWithoutSpaces(): void {
-        $response = $this->putCredentials(['routes' => [['prefixes' => ['+258 84'], 'device_id' => 'phone-a', 'sim_slot_index' => null]]]);
+        $response = $this->putCredentials(['routes' => [['prefix' => '+258 84', 'device_id' => 'phone-a', 'sim_slot_index' => 0]]]);
 
         $response->assertOk();
-        $response->assertJsonPath('data.routes.0.prefixes', ['+25884']);
+        $response->assertJsonPath('data.routes.0.prefix', '+25884');
     }
 
-    public function testARouteWithoutADeviceIsRejected(): void {
-        $response = $this->putCredentials(['routes' => [['prefixes' => ['+25884'], 'device_id' => null, 'sim_slot_index' => null]]]);
+    public function testARouteWithoutADeviceOrSimIsRejected(): void {
+        $response = $this->putCredentials(['routes' => [['prefix' => '+25884', 'device_id' => null, 'sim_slot_index' => null]]]);
 
         $response->assertStatus(422);
-        $response->assertJsonValidationErrors(['routes.0.device_id' => 'The device field is required.']);
+        $response->assertJsonValidationErrors([
+            'routes.0.device_id' => 'The device field is required.',
+            'routes.0.sim_slot_index' => 'The SIM field is required.',
+        ]);
     }
 
     public function testASimSlotOutsideTextbeesRangeIsRejected(): void {
-        $response = $this->putCredentials(['routes' => [['prefixes' => ['+25884'], 'device_id' => 'phone-a', 'sim_slot_index' => 8]]]);
+        $response = $this->putCredentials(['routes' => [['prefix' => '+25884', 'device_id' => 'phone-a', 'sim_slot_index' => 8]]]);
 
         $response->assertStatus(422);
         $response->assertJsonValidationErrors('routes.0.sim_slot_index');
@@ -203,7 +200,7 @@ class TextbeeSmsGatewayTest extends TestCase {
     }
 
     public function testPollingFollowsTheCursorAndSkipsMessagesSeenInThePreviousPoll(): void {
-        $this->saveCredentials([['prefixes' => ['+25886'], 'device_id' => 'phone-b', 'sim_slot_index' => 1]]);
+        $this->saveCredentials([['prefix' => '+25886', 'device_id' => 'phone-b', 'sim_slot_index' => 1]]);
         Http::fake(['api.textbee.dev/*' => Http::sequence()
             ->push($this->receivedPage([$this->receivedSms('sms-1', '2026-12-08T10:00:00.000Z')], 'cursor-1', true))
             ->push($this->receivedPage([$this->receivedSms('sms-2', '2026-12-08T10:05:00.000Z')], null, false))
@@ -227,7 +224,7 @@ class TextbeeSmsGatewayTest extends TestCase {
     }
 
     /**
-     * @param list<array{prefixes: list<string>, device_id: string, sim_slot_index: int|null}> $routes
+     * @param list<array{prefix: string, device_id: string, sim_slot_index: int}> $routes
      */
     private function saveCredentials(array $routes = []): void {
         $credentialService = $this->app->make(TextbeeCredentialService::class);
