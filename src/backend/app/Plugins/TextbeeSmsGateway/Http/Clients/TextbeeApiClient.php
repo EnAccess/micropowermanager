@@ -2,6 +2,7 @@
 
 namespace App\Plugins\TextbeeSmsGateway\Http\Clients;
 
+use App\Plugins\TextbeeSmsGateway\DTO\TextbeeDevice;
 use App\Plugins\TextbeeSmsGateway\Exceptions\TextbeeApiResponseException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -58,26 +59,14 @@ class TextbeeApiClient {
     }
 
     /**
-     * @return list<array{id: string, name: string, model: string, enabled: bool, is_default: bool, last_heartbeat: string|null, sims: list<array{slot_index: int, carrier_name: string|null, display_name: string|null}>}>
+     * @return list<TextbeeDevice>
      *
      * @throws TextbeeApiResponseException
      */
     public function devices(string $apiKey): array {
         $devices = $this->data($this->call(fn (): Response => $this->request($apiKey)->get('/gateway/devices')));
 
-        return array_map(static fn (array $device): array => [
-            'id' => (string) $device['_id'],
-            'name' => (string) ($device['name'] ?? ''),
-            'model' => trim(($device['brand'] ?? '').' '.($device['model'] ?? '')),
-            'enabled' => (bool) ($device['enabled'] ?? false),
-            'is_default' => (bool) ($device['isDefault'] ?? false),
-            'last_heartbeat' => $device['lastHeartbeat'] ?? null,
-            'sims' => array_map(static fn (array $sim): array => [
-                'slot_index' => (int) $sim['simSlotIndex'],
-                'carrier_name' => $sim['carrierName'] ?? null,
-                'display_name' => $sim['displayName'] ?? null,
-            ], array_values($device['simInfo']['sims'] ?? [])),
-        ], array_values($devices));
+        return array_map(TextbeeDevice::fromApi(...), array_values($devices));
     }
 
     private function request(string $apiKey): PendingRequest {
