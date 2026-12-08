@@ -61,7 +61,7 @@ export class CredentialService {
     this.credential.routes.push({
       prefix: "",
       deviceId: null,
-      simSlotIndex: 0,
+      simSlotIndex: null,
     })
   }
 

@@ -18,7 +18,7 @@ class TextbeeCredentialRequest extends FormRequest {
             'webhook_secret' => ['nullable', 'string'],
             'routes' => ['present', 'array', 'list'],
             'routes.*.device_id' => ['required', 'string'],
-            'routes.*.sim_slot_index' => ['required', 'integer', 'between:0,7'],
+            'routes.*.sim_slot_index' => ['nullable', 'integer', 'between:0,7'],
             'routes.*.prefix' => ['required', 'string', new InternationalPhoneNumber(prefix: true), 'distinct'],
         ];
     }

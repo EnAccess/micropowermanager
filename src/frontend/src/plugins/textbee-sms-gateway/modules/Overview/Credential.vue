@@ -152,9 +152,7 @@
                       v-model="route.deviceId"
                       :disabled="!apiKeySaved"
                       :name="`routeDevice${index}`"
-                      @md-selected="
-                        clearServerError(`routes.${index}.device_id`)
-                      "
+                      @md-selected="selectRouteDevice(route, index)"
                     >
                       <md-option
                         v-for="device in deviceOptions(route.deviceId)"
@@ -170,7 +168,15 @@
                   </md-field>
                 </div>
                 <div class="md-layout-item md-size-20 md-small-size-80">
+                  <md-field v-if="simOptions(route).length === 0">
+                    <label>SIM</label>
+                    <md-input value="Phone default" disabled />
+                    <span v-if="routeDevice(route)" class="md-helper-text">
+                      Update the TextBee app on this phone to choose a SIM
+                    </span>
+                  </md-field>
                   <md-field
+                    v-else
                     :class="{
                       'md-invalid': fieldError(
                         `routes.${index}.sim_slot_index`,
@@ -298,6 +304,7 @@ export default {
         if (devices.length === 0) {
           this.alertNotify("warn", "This TextBee account has no devices yet")
         }
+        this.credentialService.credential.routes.forEach(this.fitSimToDevice)
       } catch (e) {
         this.alertNotify("error", e.message)
       }
@@ -348,20 +355,34 @@ export default {
       }
       return options
     },
-    simOptions(route) {
-      const device = this.credentialService.devices.find(
-        (candidate) => candidate.id === route.deviceId,
+    routeDevice(route) {
+      return this.credentialService.devices.find(
+        (device) => device.id === route.deviceId,
       )
-      // A phone that has not reported its SIMs to TextBee yet still has slots to choose from.
-      const sims = device?.sims.length
-        ? [...device.sims]
-        : [{ slotIndex: 0 }, { slotIndex: 1 }]
+    },
+    selectRouteDevice(route, index) {
+      this.clearServerError(`routes.${index}.device_id`)
+      this.fitSimToDevice(route)
+    },
+    // A phone that reports no SIMs runs a TextBee app that cannot choose one,
+    // so its routes send from the app's Default SIM.
+    fitSimToDevice(route) {
+      const device = this.routeDevice(route)
       if (
-        route.simSlotIndex !== null &&
-        !sims.some((sim) => sim.slotIndex === route.simSlotIndex)
+        device &&
+        !device.sims.some((sim) => sim.slotIndex === route.simSlotIndex)
       ) {
-        sims.push({ slotIndex: route.simSlotIndex })
+        route.simSlotIndex = device.sims[0]?.slotIndex ?? null
       }
+    },
+    simOptions(route) {
+      const device = this.routeDevice(route)
+      // Without the device list, the saved SIM is the only one known.
+      const sims = device
+        ? device.sims
+        : route.simSlotIndex === null
+          ? []
+          : [{ slotIndex: route.simSlotIndex }]
       return sims.map((sim) => ({
         slotIndex: sim.slotIndex,
         label: [`SIM ${sim.slotIndex + 1}`, sim.carrierName]
