@@ -38,7 +38,7 @@ class TextbeeSmsGateway implements IMessagingGateway {
                 'recipients' => [$phoneNumber],
                 'message' => $message->body,
                 'deviceId' => $this->credentials->device_id,
-            ]);
+            ], 'mpm-message-'.$message->id);
         } catch (TextbeeApiResponseException $exception) {
             throw new MessageNotSentException($exception->getMessage(), 0, $exception);
         }
