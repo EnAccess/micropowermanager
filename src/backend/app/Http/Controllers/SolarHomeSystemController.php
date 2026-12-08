@@ -7,7 +7,6 @@ use App\Http\Requests\StoreSolarHomeSystemRequest;
 use App\Http\Requests\UpdateSolarHomeSystemRequest;
 use App\Http\Resources\ApiResource;
 use App\Services\DeviceService;
-use App\Services\PaymentHistoryService;
 use App\Services\SolarHomeSystemDeviceService;
 use App\Services\SolarHomeSystemService;
 use Illuminate\Http\Request;
@@ -19,7 +18,6 @@ class SolarHomeSystemController extends Controller {
         private DeviceService $deviceService,
         private SolarHomeSystemService $solarHomeSystemService,
         private SolarHomeSystemDeviceService $solarHomeSystemDeviceService,
-        private PaymentHistoryService $paymentHistoryService,
     ) {}
 
     public function index(Request $request): ApiResource {
@@ -104,12 +102,5 @@ class SolarHomeSystemController extends Controller {
         ]));
 
         return response()->noContent();
-    }
-
-    public function transactions(int $id): ApiResource {
-        $shs = $this->solarHomeSystemService->getById($id);
-        $paginate = request('paginate') ?? 15;
-
-        return ApiResource::make($this->paymentHistoryService->getBySerialNumber($shs->serial_number, $paginate));
     }
 }

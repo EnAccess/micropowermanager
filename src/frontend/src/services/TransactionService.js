@@ -5,11 +5,9 @@ import { resources } from "@/resources.js"
 import { EventBus } from "@/shared/eventbus.js"
 
 export class Transactions {
-  constructor(meterId) {
+  constructor(deviceId) {
     this.list = []
-    this.paginator = new Paginator(
-      resources.meters.transactions + meterId + "/transactions",
-    )
+    this.paginator = new Paginator(`/api/devices/${deviceId}/transactions`)
   }
 
   updateList(data) {

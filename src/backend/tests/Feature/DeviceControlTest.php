@@ -19,6 +19,7 @@ use App\Models\Transaction\CashTransaction;
 use App\Models\Transaction\Transaction;
 use App\Plugins\DemoMeterManufacturer\Providers\DemoMeterManufacturerServiceProvider;
 use App\Plugins\DemoShsManufacturer\Providers\DemoShsManufacturerServiceProvider;
+use Carbon\Carbon;
 use Database\Factories\ApplianceFactory;
 use Database\Factories\AppliancePersonFactory;
 use Database\Factories\ApplianceTypeFactory;
@@ -29,6 +30,8 @@ use Database\Factories\Meter\MeterTypeFactory;
 use Database\Factories\Person\PersonFactory;
 use Database\Factories\SolarHomeSystemFactory;
 use Database\Factories\TariffFactory;
+use Database\Factories\TokenFactory;
+use Database\Factories\TransactionFactory;
 use Tests\CreateEnvironments;
 use Tests\TestCase;
 
@@ -582,6 +585,51 @@ class DeviceControlTest extends TestCase {
             ->assertForbidden();
     }
 
+    public function testItListsTheTokenTransactionsOfADeviceNewestFirst(): void {
+        $this->createTestData();
+        $device = $this->seedMeter(null);
+        $otherDevice = $this->seedMeter(null);
+        $payment = $this->transactionWithToken($device, Transaction::TYPE_ENERGY, now()->subHour());
+        $adHoc = $this->transactionWithToken($device, Transaction::TYPE_AD_HOC, now());
+        $this->transactionWithToken($otherDevice, Transaction::TYPE_ENERGY, now());
+
+        $response = $this->actingAs($this->user)->getJson("/api/devices/{$device->id}/transactions");
+
+        $response->assertStatus(200);
+        $this->assertSame([$adHoc->id, $payment->id], array_column($response['data'], 'id'));
+        $response->assertJsonPath('data.0.type', Transaction::TYPE_AD_HOC);
+        $response->assertJsonPath('data.0.token.token', $adHoc->token->token);
+        $response->assertJsonPath('data.1.token.token_unit', Token::UNIT_KWH);
+    }
+
+    public function testItListsAnAdHocTokenGeneratedForASolarHomeSystem(): void {
+        $this->createTestData();
+        $device = $this->seedShs('ListApi');
+        $this->seedEnergyServicePlan($device, pricePerDay: 100);
+        $this->bindManufacturerApi('ListApi');
+        $this->actingAs($this->user)->postJson("/api/devices/{$device->id}/token", [
+            'amount' => 500,
+            'unit' => 'currency',
+        ])->assertStatus(201);
+
+        $response = $this->actingAs($this->user)->getJson("/api/devices/{$device->id}/transactions");
+
+        $response->assertStatus(200);
+        $response->assertJsonCount(1, 'data');
+        $response->assertJsonPath('data.0.type', Transaction::TYPE_AD_HOC);
+        $response->assertJsonPath('data.0.token.token', 'FAKE-TOKEN');
+    }
+
+    public function testItRequiresTheTransactionsPermissionToListDeviceTransactions(): void {
+        $this->createTestData();
+        $this->user->syncRoles('user');
+        $device = $this->seedShs(null);
+
+        $this->actingAs($this->user)
+            ->getJson("/api/devices/{$device->id}/transactions")
+            ->assertForbidden();
+    }
+
     private function seedShs(?string $apiName, bool $withCustomer = true): Device {
         if ($apiName !== null) {
             $this->createManufacturerPlugin($apiName);
@@ -619,6 +667,19 @@ class DeviceControlTest extends TestCase {
             'device_id' => $meter->id,
             'device_type' => Meter::RELATION_NAME,
         ]);
+    }
+
+    private function transactionWithToken(Device $device, string $type, Carbon $createdAt): Transaction {
+        $transaction = TransactionFactory::new()->create([
+            'type' => $type,
+            'message' => $device->device_serial,
+            'original_transaction_type' => 'cash_transaction',
+            'original_transaction_id' => $this->faker->unique()->randomNumber(),
+            'created_at' => $createdAt,
+        ]);
+        TokenFactory::new()->create(['transaction_id' => $transaction->id, 'device_id' => $device->id]);
+
+        return $transaction->load('token');
     }
 
     private function seedEnergyServicePlan(Device $device, int $pricePerDay): AppliancePerson {

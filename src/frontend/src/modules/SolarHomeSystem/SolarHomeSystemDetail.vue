@@ -29,6 +29,7 @@
           :manufacturer-name="shs.manufacturer?.name"
           :status="shs.device.manufacturerMappingStatus"
           :checked-at="shs.device.manufacturerMappingCheckedAt"
+          @token-generated="reloadTransactions"
         />
       </div>
     </div>
@@ -44,12 +45,9 @@
       </div>
     </div>
 
-    <div class="md-layout md-gutter" v-if="$can('transactions')">
+    <div class="md-layout md-gutter" v-if="transactions">
       <div class="md-layout-item md-size-100">
-        <transactions
-          :transactions="transactions"
-          @widget-loaded="handleWidgetLoaded"
-        />
+        <device-transactions :transactions="transactions" />
       </div>
     </div>
   </div>
@@ -59,14 +57,12 @@
 import BasicDetails from "./BasicDetails.vue"
 import Location from "./Location.vue"
 import Owner from "./Owner.vue"
-import Transactions from "./Transactions.vue"
 
 import { notify } from "@/mixins/notify.js"
 import ManufacturerControl from "@/modules/Device/ManufacturerControl.vue"
-import {
-  SolarHomeSystemService,
-  Transactions as TransactionsService,
-} from "@/services/SolarHomeSystemService.js"
+import DeviceTransactions from "@/modules/Device/Transactions.vue"
+import { SolarHomeSystemService } from "@/services/SolarHomeSystemService.js"
+import { Transactions } from "@/services/TransactionService.js"
 import { EventBus } from "@/shared/eventbus.js"
 
 export default {
@@ -76,7 +72,7 @@ export default {
     BasicDetails,
     Owner,
     Location,
-    Transactions,
+    DeviceTransactions,
     ManufacturerControl,
   },
   data() {
@@ -84,12 +80,11 @@ export default {
       serialNumber: this.$route.params.id,
       solarHomeSystemService: new SolarHomeSystemService(),
       shs: {},
-      transactions: new TransactionsService(this.$route.params.id),
+      transactions: null,
       loadedWidgets: {
         details: false,
         owner: false,
         location: false,
-        transactions: false,
       },
     }
   },
@@ -103,6 +98,15 @@ export default {
         this.shs.device.person &&
         this.shs.device.person.addresses
       )
+    },
+  },
+  watch: {
+    // The list is keyed on the device, which is only known once the SHS has loaded.
+    "shs.device.id"(deviceId) {
+      this.transactions =
+        deviceId && this.$can("transactions")
+          ? new Transactions(deviceId)
+          : null
     },
   },
   created() {
@@ -134,10 +138,10 @@ export default {
         case "location":
           EventBus.$emit("widgetContentLoaded", "shs-location", 1)
           break
-        case "transactions":
-          EventBus.$emit("widgetContentLoaded", "shs-transactions", 1)
-          break
       }
+    },
+    reloadTransactions() {
+      EventBus.$emit("loadPage", this.transactions.paginator)
     },
   },
 }

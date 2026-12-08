@@ -402,6 +402,7 @@ Route::group(['prefix' => 'devices', 'middleware' => 'auth:api'], static functio
     Route::get('/', [DeviceController::class, 'index']);
     Route::get('/{device}/device-info', [DeviceController::class, 'deviceInfo']);
     Route::get('/{device}/capabilities', [DeviceController::class, 'capabilities'])->middleware('permission:transactions');
+    Route::get('/{device}/transactions', [DeviceController::class, 'transactions'])->middleware('permission:transactions');
     Route::post('/{device}/token', [DeviceController::class, 'generateToken'])->middleware('permission:transactions');
     Route::get('/{device}/vending-plugins', [DeviceController::class, 'vendingPlugins'])->middleware('permission:transactions');
     Route::put('/{device}/vending-plugin', [DeviceController::class, 'updateVendingPlugin'])->middleware('permission:transactions');
@@ -414,7 +415,6 @@ Route::group(['prefix' => 'solar-home-systems', 'middleware' => 'auth:api'], sta
     Route::get('/{id}', [SolarHomeSystemController::class, 'show']);
     Route::put('/{id}', [SolarHomeSystemController::class, 'update']);
     Route::delete('/{id}', [SolarHomeSystemController::class, 'destroy']);
-    Route::get('/{id}/transactions', [SolarHomeSystemController::class, 'transactions']);
 });
 Route::group(['prefix' => 'e-bikes', 'middleware' => 'auth:api'], static function () {
     Route::get('/', [EBikeController::class, 'index']);

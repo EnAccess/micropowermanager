@@ -32,9 +32,9 @@
       </div>
       <div
         class="md-layout-item md-size-100 md-small-size-100"
-        v-if="$can('transactions')"
+        v-if="transactions"
       >
-        <meter-transactions :transactions="transactions" />
+        <device-transactions :transactions="transactions" />
       </div>
       <div class="md-layout-item md-size-100 md-small-size-100">
         <meter-readings
@@ -49,10 +49,10 @@
 <script>
 import { notify } from "@/mixins/notify.js"
 import ManufacturerControl from "@/modules/Device/ManufacturerControl.vue"
+import DeviceTransactions from "@/modules/Device/Transactions.vue"
 import MeterBasic from "@/modules/Meter/Basic.vue"
 import MeterDetails from "@/modules/Meter/Details.vue"
 import MeterReadings from "@/modules/Meter/Readings.vue"
-import MeterTransactions from "@/modules/Meter/Transactions.vue"
 import { MeterDetailService } from "@/services/MeterDetailService.js"
 import { Transactions } from "@/services/TransactionService.js"
 import { EventBus } from "@/shared/eventbus.js"
@@ -63,7 +63,7 @@ export default {
   components: {
     MeterBasic,
     MeterDetails,
-    MeterTransactions,
+    DeviceTransactions,
     MeterReadings,
     ManufacturerControl,
   },
@@ -74,11 +74,17 @@ export default {
       transactions: null,
     }
   },
+  watch: {
+    // The list is keyed on the device, which is only known once the meter has loaded.
+    "meterDetailService.meter.deviceId"(deviceId) {
+      this.transactions =
+        deviceId && this.$can("transactions")
+          ? new Transactions(deviceId)
+          : null
+    },
+  },
   created() {
     this.getMeterDetails()
-    if (this.$can("transactions")) {
-      this.transactions = new Transactions(this.$route.params.id)
-    }
   },
   methods: {
     async getMeterDetails() {

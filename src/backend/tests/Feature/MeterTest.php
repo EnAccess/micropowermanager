@@ -3,14 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Address\Address;
-use App\Models\Device;
 use App\Models\GeographicalInformation;
 use App\Models\Meter\Meter;
-use App\Models\Token;
-use App\Models\Transaction\Transaction;
 use Carbon\Carbon;
 use Database\Factories\ConnectionTypeFactory;
-use Database\Factories\DeviceFactory;
 use Database\Factories\ManufacturerFactory;
 use Database\Factories\Meter\MeterConsumptionFactory;
 use Database\Factories\Meter\MeterFactory;
@@ -138,23 +134,6 @@ class MeterTest extends TestCase {
         $response->assertStatus(200);
     }
 
-    public function testUserGetsMetersTransactionsIncludingAdHocTokens(): void {
-        $this->createTestData();
-        $device = $this->meterDevice('TRANSACTIONS-METER');
-        $otherDevice = $this->meterDevice('OTHER-METER');
-        $payment = $this->transactionWithToken($device, Transaction::TYPE_ENERGY, now()->subHour());
-        $adHoc = $this->transactionWithToken($device, Transaction::TYPE_AD_HOC, now());
-        $this->transactionWithToken($otherDevice, Transaction::TYPE_ENERGY, now());
-
-        $response = $this->actingAs($this->user)->get('/api/meters/TRANSACTIONS-METER/transactions');
-
-        $response->assertStatus(200);
-        $this->assertSame([$adHoc->id, $payment->id], array_column($response['data'], 'id'));
-        $response->assertJsonPath('data.0.type', Transaction::TYPE_AD_HOC);
-        $response->assertJsonPath('data.0.token.token', $adHoc->token->token);
-        $response->assertJsonPath('data.1.token.token_unit', Token::UNIT_KWH);
-    }
-
     public function testUserGetsMeterRevenueBySerialNumber(): void {
         $meter = $this->createMeterWithTransaction();
         $response = $this->actingAs($this->user)->get(sprintf(
@@ -274,33 +253,5 @@ class MeterTest extends TestCase {
         ]);
 
         return $meter;
-    }
-
-    private function meterDevice(string $serialNumber): Device {
-        $meter = MeterFactory::new()->create([
-            'meter_type_id' => MeterTypeFactory::new()->create()->id,
-            'manufacturer_id' => ManufacturerFactory::new()->create()->id,
-            'serial_number' => $serialNumber,
-        ]);
-
-        return DeviceFactory::new()->create([
-            'person_id' => PersonFactory::new()->create()->id,
-            'device_id' => $meter->id,
-            'device_type' => Meter::RELATION_NAME,
-            'device_serial' => $serialNumber,
-        ]);
-    }
-
-    private function transactionWithToken(Device $device, string $type, Carbon $createdAt): Transaction {
-        $transaction = TransactionFactory::new()->create([
-            'type' => $type,
-            'message' => $device->device_serial,
-            'original_transaction_type' => 'cash_transaction',
-            'original_transaction_id' => $this->faker->unique()->randomNumber(),
-            'created_at' => $createdAt,
-        ]);
-        TokenFactory::new()->create(['transaction_id' => $transaction->id, 'device_id' => $device->id]);
-
-        return $transaction->load('token');
     }
 }

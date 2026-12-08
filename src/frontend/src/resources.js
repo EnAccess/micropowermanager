@@ -107,7 +107,6 @@ export let resources = {
     getMeters: "/api/meters/",
     delete: "/api/meters/",
     revenue: "/api/meters/",
-    transactions: "/api/meters/",
     consumptions: "/api/meters/",
     geo: "/api/meters/geoList",
   },
@@ -169,6 +168,5 @@ export let resources = {
   solarHomeSystems: {
     list: "/api/solar-home-systems",
     search: "/api/solar-home-systems/search",
-    transactions: "/api/solar-home-systems/",
   },
 }
