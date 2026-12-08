@@ -29,6 +29,9 @@ class TextbeeCredentialRequest extends FormRequest {
      */
     public function attributes(): array {
         return [
+            'routes.*.device_id' => 'device',
+            'routes.*.sim_slot_index' => 'SIM',
+            'routes.*.prefixes' => 'prefixes',
             'routes.*.prefixes.*' => 'prefix',
         ];
     }

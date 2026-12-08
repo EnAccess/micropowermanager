@@ -143,6 +143,13 @@ class TextbeeSmsGatewayTest extends TestCase {
         $response->assertJsonPath('data.routes.0.prefixes', ['+25884']);
     }
 
+    public function testARouteWithoutADeviceIsRejected(): void {
+        $response = $this->putCredentials(['routes' => [['prefixes' => ['+25884'], 'device_id' => null, 'sim_slot_index' => null]]]);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['routes.0.device_id' => 'The device field is required.']);
+    }
+
     public function testASimSlotOutsideTextbeesRangeIsRejected(): void {
         $response = $this->putCredentials(['routes' => [['prefixes' => ['+25884'], 'device_id' => 'phone-a', 'sim_slot_index' => 8]]]);
 
