@@ -42,12 +42,13 @@ class TextbeeSmsGatewayTest extends TestCase {
 
         $this->dispatchedMessageProcessor()->handle();
 
+        $sms = Message::query()->where('receiver', self::RECEIVER)->firstOrFail();
         Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.textbee.dev/api/v1/gateway/send-sms'
             && $request->hasHeader('x-api-key', self::API_KEY)
+            && $request->hasHeader('Idempotency-Key', 'mpm-message-'.$sms->id)
             && $request['recipients'] === [self::RECEIVER]
             && $request['message'] === self::MESSAGE
             && $request['deviceId'] === self::DEFAULT_DEVICE);
-        $sms = Message::query()->where('receiver', self::RECEIVER)->firstOrFail();
         $this->assertSame(Message::STATUS_SENT, $sms->status);
         $textbeeMessage = $sms->providerMessage;
         $this->assertInstanceOf(TextbeeMessage::class, $textbeeMessage);

@@ -13,14 +13,19 @@ class TextbeeApiClient {
     private const int MESSAGES_PAGE_LIMIT = 100;
 
     /**
+     * TextBee answers a repeated idempotency key from its store for 24 hours, so a retry
+     * after a lost reply does not send the SMS a second time.
+     *
      * @param array<string, mixed> $body
      *
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      *
      * @throws TextbeeApiResponseException
      */
-    public function sendSms(string $apiKey, array $body): array {
-        return $this->data($this->call(fn (): Response => $this->request($apiKey)->post('/gateway/send-sms', $body)));
+    public function sendSms(string $apiKey, array $body, string $idempotencyKey): array {
+        return $this->data($this->call(fn (): Response => $this->request($apiKey)
+            ->withHeaders(['Idempotency-Key' => $idempotencyKey])
+            ->post('/gateway/send-sms', $body)));
     }
 
     /**
