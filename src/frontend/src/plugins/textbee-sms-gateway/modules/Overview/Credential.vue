@@ -169,31 +169,21 @@
               :key="index"
               class="md-layout md-gutter route"
             >
-              <div class="md-layout-item md-size-40 md-small-size-100">
-                <md-chips
-                  v-model="route.prefixes"
-                  :class="{ 'md-invalid': prefixError(index) }"
-                  md-placeholder="e.g. +25884"
-                  md-check-duplicated
-                  @input="clearPrefixErrors(index)"
-                >
+              <!-- Enter adds a chip; without .prevent it would also submit the form. -->
+              <div
+                class="md-layout-item md-size-40 md-small-size-100"
+                @keydown.enter.prevent
+              >
+                <md-chips v-model="route.prefixes" md-placeholder="e.g. +25884">
                   <label>Prefixes</label>
-                  <span class="md-error">{{ prefixError(index) }}</span>
                 </md-chips>
               </div>
               <div class="md-layout-item md-size-30 md-small-size-100">
-                <md-field
-                  :class="{
-                    'md-invalid': errors.has(
-                      `Credential-Form.routeDevice${index}`,
-                    ),
-                  }"
-                >
+                <md-field>
                   <label>Device</label>
                   <md-select
                     v-model="route.deviceId"
                     :name="`routeDevice${index}`"
-                    v-validate="'required'"
                   >
                     <md-option
                       v-for="device in deviceOptions(route.deviceId)"
@@ -203,9 +193,6 @@
                       {{ device.label }}
                     </md-option>
                   </md-select>
-                  <span class="md-error">
-                    {{ errors.first(`Credential-Form.routeDevice${index}`) }}
-                  </span>
                 </md-field>
               </div>
               <div class="md-layout-item md-size-20 md-small-size-80">
@@ -235,6 +222,13 @@
                 >
                   <md-icon>delete</md-icon>
                 </md-button>
+              </div>
+              <div
+                v-for="message in routeErrors(index)"
+                :key="message"
+                class="md-layout-item md-size-100 route-error"
+              >
+                {{ message }}
               </div>
             </div>
             <md-button
@@ -314,30 +308,26 @@ export default {
       try {
         this.loading = true
         await this.credentialService.updateCredential()
+        this.serverErrors = {}
         this.alertNotify("success", "Credentials updated successfully")
         EventBus.$emit("textbee_sms_gateway")
       } catch (error) {
         this.showRequestError(
           error,
           Object.keys(error.errors).filter((field) =>
-            /^routes\.\d+\.prefixes/.test(field),
+            field.startsWith("routes."),
           ),
         )
       }
       this.loading = false
     },
-    prefixError(index) {
-      const field = Object.keys(this.serverErrors).find((key) =>
-        key.startsWith(`routes.${index}.prefixes`),
-      )
-      return field ? this.serverErrors[field][0] : null
+    // The backend reports a route's errors under `routes.<index>.<field>`.
+    routeErrors(index) {
+      return Object.keys(this.serverErrors)
+        .filter((key) => key.startsWith(`routes.${index}.`))
+        .map((key) => this.serverErrors[key][0])
     },
-    clearPrefixErrors(index) {
-      Object.keys(this.serverErrors)
-        .filter((key) => key.startsWith(`routes.${index}.prefixes`))
-        .forEach((key) => this.clearServerError(key))
-    },
-    // Server errors are keyed by route position, which shifts when a route is removed.
+    // Those keys shift when a route is removed.
     removeRoute(index) {
       this.credentialService.removeRoute(index)
       this.serverErrors = {}
@@ -415,6 +405,12 @@ export default {
 
 .route-remove {
   text-align: right;
+}
+
+// vue-material's colour for `.md-invalid .md-error`, as in PhoneInput.
+.route-error {
+  font-size: 12px;
+  color: #ff1744;
 }
 
 .info-box {
