@@ -59,8 +59,14 @@ class TextbeeIncomingSmsTest extends TestCase {
         ];
     }
 
-    private function signPayload(array $payload): string {
-        return hash_hmac('sha256', json_encode($payload), $this->webhookSecret);
+    /**
+     * @return array<string, string>
+     */
+    private function signatureHeader(array $payload, ?int $timestamp = null): array {
+        $timestamp ??= now()->timestamp;
+        $signature = hash_hmac('sha256', $timestamp.'.'.json_encode($payload), $this->webhookSecret);
+
+        return ['X-Textbee-Signature' => 't='.$timestamp.',v1='.$signature];
     }
 
     public function testValidWebhookCreatesIncomingSmsRecord(): void {
@@ -69,11 +75,7 @@ class TextbeeIncomingSmsTest extends TestCase {
         Event::fake([MessageReceivedEvent::class]);
 
         $payload = $this->buildPayload();
-        $signature = $this->signPayload($payload);
-
-        $response = $this->postJson($this->webhookUrl, $payload, [
-            'x-signature' => $signature,
-        ]);
+        $response = $this->postJson($this->webhookUrl, $payload, $this->signatureHeader($payload));
 
         $response->assertStatus(200);
         $response->assertJson(['status' => 'success']);
@@ -93,11 +95,21 @@ class TextbeeIncomingSmsTest extends TestCase {
         $payload = $this->buildPayload();
 
         $response = $this->postJson($this->webhookUrl, $payload, [
-            'x-signature' => 'invalid-signature',
+            'X-Textbee-Signature' => 't='.now()->timestamp.',v1=invalid-signature',
         ]);
 
         $response->assertStatus(401);
         $response->assertJson(['status' => 'unauthorized']);
+    }
+
+    public function testSignatureOlderThanFiveMinutesReturns401(): void {
+        $this->createCredentialWithSecret();
+
+        $payload = $this->buildPayload();
+
+        $response = $this->postJson($this->webhookUrl, $payload, $this->signatureHeader($payload, now()->subSeconds(301)->timestamp));
+
+        $response->assertStatus(401);
     }
 
     public function testMessageReceivedEventIsDispatched(): void {
@@ -106,11 +118,7 @@ class TextbeeIncomingSmsTest extends TestCase {
         Event::fake([MessageReceivedEvent::class]);
 
         $payload = $this->buildPayload('+255787654321', 'Test message');
-        $signature = $this->signPayload($payload);
-
-        $response = $this->postJson($this->webhookUrl, $payload, [
-            'x-signature' => $signature,
-        ]);
+        $response = $this->postJson($this->webhookUrl, $payload, $this->signatureHeader($payload));
 
         $response->assertStatus(200);
 
