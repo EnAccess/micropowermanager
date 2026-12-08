@@ -16,6 +16,7 @@ export class CredentialService {
       webhookSecret: null,
       routes: [],
     }
+    this.savedApiKey = null
     this.devices = []
   }
 
@@ -24,6 +25,7 @@ export class CredentialService {
       const { data, status, error } = await this.repository.get()
       if (status !== 200) return new ErrorHandler(error, "http", status)
       this.credential = this.fromResponse(data.data)
+      this.savedApiKey = this.credential.apiKey
 
       return this.credential
     } catch (e) {
@@ -36,6 +38,7 @@ export class CredentialService {
       const params = convertObjectKeysToSnakeCase(this.credential)
       const { data } = await this.repository.update(params)
       this.credential = this.fromResponse(data.data)
+      this.savedApiKey = this.credential.apiKey
 
       return this.credential
     } catch (e) {
@@ -45,7 +48,7 @@ export class CredentialService {
 
   async loadDevices() {
     try {
-      const { data } = await this.repository.devices(this.credential.apiKey)
+      const { data } = await this.repository.devices()
       this.devices = data.data.map(convertObjectKeysToCamelCase)
 
       return this.devices

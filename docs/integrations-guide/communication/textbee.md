@@ -60,13 +60,14 @@ TextBee allows you to use your own Android device as an SMS gateway, providing u
 
 1. After enabling the plugin, click on **TextBee SMS Gateway** in the sidebar
 2. Click on **Overview** to access the configuration page
-3. In **TextBee API Credentials**, paste the **API Key** from Step 3 and click **Load devices**.
-   MPM lists the phones registered on your TextBee account.
+3. In **TextBee API Credentials**, paste the **API Key** from Step 3 and click **Save**.
+   MPM then lists the phones registered on your TextBee account.
 4. Choose the **Default device**.
    It sends every message whose number matches no route.
+   If a phone is missing, log in to the TextBee app on it and click **Load devices**.
 5. (Optional) Paste the **Webhook secret** from Step 3 to enable incoming SMS.
 6. (Optional) In **Routes**, add routes, see [Routing across mobile networks](#routing-across-mobile-networks).
-7. Click **Save** to store the configuration.
+7. Click **Save** again to store the configuration.
 
 ### Routing across mobile networks
 

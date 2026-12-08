@@ -40,7 +40,7 @@
                     <md-button
                       class="md-raised md-accent"
                       type="button"
-                      :disabled="!credentialService.credential.apiKey"
+                      :disabled="!apiKeySaved"
                       @click="loadDevices"
                     >
                       Load devices
@@ -58,7 +58,7 @@
                       id="deviceId"
                       name="deviceId"
                       v-model="credentialService.credential.deviceId"
-                      v-validate="'required'"
+                      :disabled="!apiKeySaved"
                       @md-selected="clearServerError('device_id')"
                     >
                       <md-option
@@ -72,7 +72,11 @@
                       </md-option>
                     </md-select>
                     <span class="md-helper-text">
-                      Sends to numbers that match no route
+                      {{
+                        apiKeySaved
+                          ? "Sends to numbers that match no route"
+                          : "Save the API key to choose a device"
+                      }}
                     </span>
                     <span class="md-error">
                       {{ fieldError("deviceId", "device_id") }}
@@ -146,6 +150,7 @@
                     <label>Device</label>
                     <md-select
                       v-model="route.deviceId"
+                      :disabled="!apiKeySaved"
                       :name="`routeDevice${index}`"
                       @md-selected="
                         clearServerError(`routes.${index}.device_id`)
@@ -206,6 +211,7 @@
               <md-button
                 class="md-raised"
                 type="button"
+                :disabled="!apiKeySaved"
                 @click="credentialService.addRoute()"
               >
                 <md-icon>add</md-icon>
@@ -280,7 +286,7 @@ export default {
   },
   async mounted() {
     await this.credentialService.getCredential()
-    if (this.credentialService.credential.apiKey) {
+    if (this.apiKeySaved) {
       await this.loadDevices()
     }
   },
@@ -302,12 +308,16 @@ export default {
       if (!validation) {
         return
       }
+      const previousApiKey = this.credentialService.savedApiKey
       try {
         this.loading = true
         await this.credentialService.updateCredential()
         this.serverErrors = {}
         this.alertNotify("success", "Credentials updated successfully")
-        EventBus.$emit("textbee_sms_gateway")
+        // The setup wizard step is done once messages can be sent, which needs a default device.
+        if (this.credentialService.credential.deviceId) {
+          EventBus.$emit("textbee_sms_gateway")
+        }
       } catch (error) {
         this.showRequestError(
           error,
@@ -318,6 +328,9 @@ export default {
         )
       }
       this.loading = false
+      if (this.credentialService.savedApiKey !== previousApiKey) {
+        await this.loadDevices()
+      }
     },
     // The backend reports route errors under `routes.<index>.<field>`, which
     // shift when a route is removed.
@@ -358,6 +371,14 @@ export default {
     },
   },
   computed: {
+    // Devices are listed with the saved key, so an edited key has to be saved first.
+    apiKeySaved() {
+      return (
+        !!this.credentialService.savedApiKey &&
+        this.credentialService.savedApiKey ===
+          this.credentialService.credential.apiKey
+      )
+    },
     ...mapGetters({
       authUser: "auth/getAuthenticateUser",
     }),

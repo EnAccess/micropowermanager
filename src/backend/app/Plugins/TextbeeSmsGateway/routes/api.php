@@ -8,7 +8,7 @@ Route::group(['prefix' => 'textbee-sms-gateway'], function () {
     Route::group(['prefix' => 'credential'], function () {
         Route::get('/', [TextbeeCredentialController::class, 'show']);
         Route::put('/', [TextbeeCredentialController::class, 'update']);
-        Route::post('/devices', [TextbeeCredentialController::class, 'devices']);
+        Route::get('/devices', [TextbeeCredentialController::class, 'devices']);
     });
     Route::group(['prefix' => 'callback'], function () {
         Route::post('/{slug}/incoming-messages', [TextbeeCallbackController::class, 'incoming']);
