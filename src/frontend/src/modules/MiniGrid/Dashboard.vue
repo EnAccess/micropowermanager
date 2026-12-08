@@ -297,6 +297,7 @@ export default {
         lon: null,
       },
       miniGridData: {},
+      miniGrids: [],
       miniGridId: null,
       chartOptions: {
         isStacked: true,
@@ -379,13 +380,22 @@ export default {
     async getMiniGridData() {
       this.loading = true
       EventBus.$emit("miniGridCachedDataLoading", this.loading)
-      await this.$store.dispatch("miniGridDashboard/update")
+      this.loadMiniGridList()
+      // Only the site that is shown is recalculated. Recalculating every site on each page
+      // load takes long on a company with many sites.
+      await this.$store.dispatch("miniGridDashboard/update", this.miniGridId)
       this.$store.dispatch("miniGridDashboard/get", this.miniGridId)
       this.miniGridData =
         this.$store.getters["miniGridDashboard/getMiniGridData"]
       this.setDashboardData()
       this.loading = false
       EventBus.$emit("miniGridCachedDataLoading", this.loading)
+    },
+    async loadMiniGridList() {
+      const miniGrids = await this.miniGridService.getMiniGrids()
+      if (Array.isArray(miniGrids)) {
+        this.miniGrids = miniGrids
+      }
     },
     async onPeriodChange() {
       let validator = await this.$validator.validateAll()
@@ -408,6 +418,7 @@ export default {
       await this.$store.dispatch("miniGridDashboard/updateByPeriod", {
         from,
         to,
+        miniGridId: this.miniGridId,
       })
       this.$store.dispatch("miniGridDashboard/get", this.miniGridId)
       this.miniGridData =
@@ -713,14 +724,12 @@ export default {
   },
   computed: {
     miniGridList() {
-      return this.$store.getters["miniGridDashboard/getMiniGridsData"].map(
-        (miniGrid) => {
-          return {
-            id: miniGrid.id,
-            name: miniGrid.name,
-          }
-        },
-      )
+      return this.miniGrids.map((miniGrid) => {
+        return {
+          id: miniGrid.id,
+          name: miniGrid.name,
+        }
+      })
     },
   },
 }

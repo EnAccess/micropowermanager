@@ -30,9 +30,9 @@ export const mutations = {
   },
 }
 export const actions = {
-  update({ commit, state }) {
+  update({ commit, state }, miniGridId = null) {
     return state.miniGridDashboardCacheDataService
-      .update()
+      .update(null, null, miniGridId)
       .then((response) => {
         commit("SET_MINI_GRIDS_DATA", response)
       })
@@ -53,9 +53,9 @@ export const actions = {
   get({ commit }, id) {
     commit("SET_MINI_GRID_DATA", id)
   },
-  updateByPeriod({ commit, state }, { from, to }) {
+  updateByPeriod({ commit, state }, { from, to, miniGridId = null }) {
     return state.miniGridDashboardCacheDataService
-      .update(from, to)
+      .update(from, to, miniGridId)
       .then((response) => {
         commit("SET_MINI_GRIDS_DATA", response)
       })
