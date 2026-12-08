@@ -8,7 +8,6 @@ use Nette\Utils\DateTime;
 
 class ClustersDashboardCacheDataService extends AbstractDashboardCacheDataService {
     private const string CACHE_KEY_CLUSTERS_DATA = 'ClustersData';
-    private const int REVENUE_BOX_DAYS = 30;
 
     public function __construct(
         private PeriodService $periodService,
@@ -44,10 +43,7 @@ class ClustersDashboardCacheDataService extends AbstractDashboardCacheDataServic
         $weeklyPeriods = $this->periodService->generatePeriodicList($startDate, $endDate, 'weekly', [
             'revenue' => 0,
         ]);
-        $revenueBoxDateRange = [
-            date('Y-m-d', strtotime('-'.self::REVENUE_BOX_DAYS.' days')),
-            date('Y-m-d'),
-        ];
+        $last30Days = [date('Y-m-d', strtotime('-30 days')), date('Y-m-d')];
         $clusters = $this->clusterMiniGridService->getClustersWithMiniGrids();
         $connectionTypes = $this->connectionTypeService->getAll();
 
@@ -57,9 +53,7 @@ class ClustersDashboardCacheDataService extends AbstractDashboardCacheDataServic
             $meters = $this->clusterDeviceService->getMetersByClusterId($cluster->id);
             $meterCount = $meters->count();
             $applianceCount = $this->appliancePersonService->getCountByClusterId($cluster->id);
-            // Shown in the boxes labelled "Revenue (last 30 days)", so it does not follow the
-            // period of the charts.
-            $revenue = $this->clusterTransactionsService->getById($cluster->id, $revenueBoxDateRange);
+            $revenueLast30Days = $this->clusterTransactionsService->getById($cluster->id, $last30Days);
             $population = $this->clusterPopulationService->getById($cluster->id);
 
             $citiesRevenue = $this->clusterRevenueService->getMonthlyMiniGridBasedRevenueById($cluster->id);
@@ -81,7 +75,7 @@ class ClustersDashboardCacheDataService extends AbstractDashboardCacheDataServic
                 deviceCount: $devicesInCluster->count(),
                 meterCount: $meterCount,
                 applianceCount: $applianceCount,
-                revenue: $revenue,
+                revenue: $revenueLast30Days,
                 population: $population,
                 citiesRevenue: $citiesRevenue,
                 revenueAnalysis: $revenueAnalysis,
