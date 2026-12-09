@@ -59,6 +59,15 @@ This demo data tries to mimic a real-world use-case and is generally helpful whe
 >
 > However, for a better development flow it is generally recommended to seed the local development environment with demo data.
 
+The amount of demo data that gets seeded can be configured with the [environment variable](/installation/environment-variables.html#micropowermanager) `MPM_DEMO_DATA_CUSTOMERS` (default `250`).
+Most demo entities (for example meters, solar home systems, transactions, messages, etc...) are generated as a ratio of this number.
+These ratios are defined in each seeder.
+
+The default should be fine for most developer use cases.
+However, it can be useful to generate a larger data set when exploring performance-related issues and improvements.
+
+## Log in to the development application
+
 Log in to the application using the following credentials:
 
 ```sh

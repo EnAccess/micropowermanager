@@ -35,9 +35,8 @@ class ClusterSeeder extends Seeder {
         $clusterAdmin->assignRole('admin');
 
         $clusters = Cluster::factory()
-            ->count(2)
             ->for($clusterAdmin, 'manager')
-            ->sequence(
+            ->createMany([
                 [
                     'name' => 'Cluster Mafia Island',
                     'geo_json' => json_decode(
@@ -87,14 +86,12 @@ class ClusterSeeder extends Seeder {
                     }'
                     ),
                 ],
-            )
-            ->create();
+            ]);
 
         // MiniGrids and Villages on Mafia Island
         $miniGridsMafiaIsland = MiniGrid::factory()
-            ->count(2)
             ->for($clusters[0])
-            ->sequence(
+            ->forEachSequence(
                 ['name' => 'Mafia'],
                 ['name' => 'Jibondo Island'],
             )
@@ -123,9 +120,8 @@ class ClusterSeeder extends Seeder {
 
         // MiniGrids and Villages on Pemba Island
         $miniGridsPembaIsland = MiniGrid::factory()
-            ->count(3)
             ->for($clusters[1])
-            ->sequence(
+            ->forEachSequence(
                 ['name' => 'Konde'],
                 ['name' => 'Wette'],
                 ['name' => 'Tumbe'],

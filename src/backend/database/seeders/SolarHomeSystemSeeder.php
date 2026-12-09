@@ -10,9 +10,13 @@ use App\Models\Manufacturer;
 use App\Models\Person\Person;
 use App\Models\SolarHomeSystem;
 use App\Services\DatabaseProxyManagerService;
+use App\Utils\DemoCompany;
 use Illuminate\Database\Seeder;
 
 class SolarHomeSystemSeeder extends Seeder {
+    private const SOLAR_HOME_SYSTEMS_PER_CUSTOMER = 0.3;
+    private const UNSOLD_SOLAR_HOME_SYSTEMS_PER_CUSTOMER = 0.04;
+
     public function __construct(
         private DatabaseProxyManagerService $databaseProxyManagerService,
     ) {
@@ -42,9 +46,8 @@ class SolarHomeSystemSeeder extends Seeder {
 
         // Create our appliances, i.e. sales deals (?)
         $appliances = Appliance::factory()
-            ->count(5)
             ->for($applianceType)
-            ->sequence(
+            ->forEachSequence(
                 // Thank you ChatGPT for generating these names... 🤖
                 [
                     'name' => 'SunPower Home 3000',
@@ -60,15 +63,7 @@ class SolarHomeSystemSeeder extends Seeder {
             )
             ->create();
 
-        // Get available customers
-        $persons = Person::all();
-
-        // Calculate how many customers should get SHS (random between 20% and 40%)
-        $percentage = rand(20, 40);
-        $numberOfCustomers = (int) ceil($persons->count() * ($percentage / 100));
-
-        // Get random subset of customers
-        $selectedPersons = $persons->random($numberOfCustomers);
+        $selectedPersons = Person::all()->random(DemoCompany::perCustomer(self::SOLAR_HOME_SYSTEMS_PER_CUSTOMER));
 
         // Create and assign SHS to selected customers
         foreach ($selectedPersons as $person) {
@@ -98,7 +93,7 @@ class SolarHomeSystemSeeder extends Seeder {
         }
 
         // Create additional not-yet-sold SHS
-        for ($i = 1; $i <= 10; ++$i) {
+        for ($i = 1; $i <= DemoCompany::perCustomer(self::UNSOLD_SOLAR_HOME_SYSTEMS_PER_CUSTOMER); ++$i) {
             $solarHomeSystem = SolarHomeSystem::factory()
                 ->for(Appliance::all()->random(), 'appliance')
                 ->for($demoShsManufacturer)

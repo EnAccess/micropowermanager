@@ -19,6 +19,7 @@ use App\Plugins\WaveMoneyPaymentProvider\Models\WaveMoneyTransaction;
 use App\Services\DatabaseProxyManagerService;
 use App\Utils\AccessRatePayer;
 use App\Utils\ApplianceInstallmentPayer;
+use App\Utils\DemoCompany;
 use Database\Factories\AgentTransactionFactory;
 use Database\Factories\TokenFactory;
 use Database\Factories\TransactionFactory;
@@ -27,6 +28,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 class TransactionSeeder extends Seeder {
+    private const TRANSACTIONS_PER_CUSTOMER = 4.0;
+
     public function __construct(
         private DatabaseProxyManagerService $databaseProxyManagerService,
     ) {
@@ -41,20 +44,19 @@ class TransactionSeeder extends Seeder {
         AgentTransaction::class,
     ];
 
-    private int $amount = 1000;
-
     /**
      * Run the database seeds.
      *
      * @return void
      */
     public function run() {
+        $amount = DemoCompany::perCustomer(self::TRANSACTIONS_PER_CUSTOMER);
         $this->command->outputComponents()->info(
-            "Running TransactionSeeder to generate $this->amount transactions. This may take some time."
+            "Running TransactionSeeder to generate $amount transactions. This may take some time."
         );
 
         $this->command->withProgressBar(
-            range(1, $this->amount),
+            $amount,
             fn () => $this->generateTransaction()
         );
         $this->command->newLine(2);

@@ -15,10 +15,13 @@ use App\Models\Transaction\CashTransaction;
 use App\Models\Transaction\Transaction;
 use App\Models\User;
 use App\Services\DatabaseProxyManagerService;
+use App\Utils\DemoCompany;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
 class OutstandingDebtsSeeder extends Seeder {
+    private const OUTSTANDING_DEBTS_PER_CUSTOMER = 0.08;
+
     public function __construct(
         private DatabaseProxyManagerService $databaseProxyManagerService,
     ) {
@@ -45,7 +48,7 @@ class OutstandingDebtsSeeder extends Seeder {
         }
 
         $demoUser = User::first();
-        $count = rand(15, 25);
+        $count = DemoCompany::perCustomer(self::OUTSTANDING_DEBTS_PER_CUSTOMER);
 
         for ($i = 0; $i < $count; ++$i) {
             $device = $devices->random();
