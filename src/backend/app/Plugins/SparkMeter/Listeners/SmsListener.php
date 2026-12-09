@@ -2,20 +2,20 @@
 
 namespace App\Plugins\SparkMeter\Listeners;
 
-use App\Events\SmsStoredEvent;
+use App\Events\MessageStoredEvent;
 use App\Plugins\SparkMeter\Exceptions\SparkAPIResponseException;
 use App\Plugins\SparkMeter\Models\SmCustomer;
 use App\Plugins\SparkMeter\Services\CustomerService;
 use App\Plugins\SparkMeter\Services\SmSmsFeedbackWordService;
 use App\Plugins\SparkMeter\Sms\Senders\SparkSmsConfig;
 use App\Plugins\SparkMeter\Sms\SparkSmsTypes;
-use App\Services\SmsService;
+use App\Services\MessageService;
 
 class SmsListener {
     public function __construct(
         private SmSmsFeedbackWordService $smsFeedbackWordService,
         private CustomerService $customerService,
-        private SmsService $smsService,
+        private MessageService $messageService,
     ) {}
 
     public function onSmsStored(string $sender, string $message): void {
@@ -29,7 +29,7 @@ class SmsListener {
         if ($meterReset !== false) {
             try {
                 $this->customerService->resetMeter($sparkCustomer);
-                $this->smsService->sendSms(
+                $this->messageService->send(
                     $meter->toArray(),
                     SparkSmsTypes::METER_RESET_FEEDBACK,
                     SparkSmsConfig::class
@@ -37,7 +37,7 @@ class SmsListener {
 
                 return;
             } catch (SparkAPIResponseException) {
-                $this->smsService->sendSms(
+                $this->messageService->send(
                     ['meter' => $meter['serial_number'], 'phone' => $sender],
                     SparkSmsTypes::METER_RESET_FEEDBACK,
                     SparkSmsConfig::class
@@ -46,7 +46,7 @@ class SmsListener {
         }
         $meterBalance = strpos(strtolower($message), strtolower($smsFeedbackWords[0]->meter_balance));
         if ($meterBalance !== false) {
-            $this->smsService->sendSms(
+            $this->messageService->send(
                 $sparkCustomer,
                 SparkSmsTypes::BALANCE_FEEDBACK,
                 SparkSmsConfig::class
@@ -56,7 +56,7 @@ class SmsListener {
         }
     }
 
-    public function handle(SmsStoredEvent $event): void {
-        $this->onSmsStored($event->sender, $event->message);
+    public function handle(MessageStoredEvent $event): void {
+        $this->onSmsStored($event->sender, $event->body);
     }
 }

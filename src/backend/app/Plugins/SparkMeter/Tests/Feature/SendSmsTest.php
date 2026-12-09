@@ -6,10 +6,10 @@ use App\Models\Address\Address;
 use App\Models\Device;
 use App\Models\MainSettings;
 use App\Models\Manufacturer;
+use App\Models\Message;
 use App\Models\Meter\Meter;
 use App\Models\Meter\MeterType;
 use App\Models\Person\Person;
-use App\Models\Sms;
 use App\Models\Tariff;
 use App\Models\User;
 use App\Plugins\SparkMeter\Models\SmCustomer;
@@ -31,9 +31,9 @@ class SendSmsTest extends TestCase {
             'sender' => $person->addresses[0]->phone,
             'message' => 'Reset',
         ];
-        $response = $this->actingAs($user)->post('/api/sms', $data);
+        $response = $this->actingAs($user)->post('/api/messages', $data);
         $response->assertStatus(201);
-        $smsCount = Sms::query()->first()->count();
+        $smsCount = Message::query()->first()->count();
         $this->assertEquals(2, $smsCount);
     }
 
@@ -47,12 +47,12 @@ class SendSmsTest extends TestCase {
             'sender' => $person->addresses[0]->phone,
             'message' => 'Balance',
         ];
-        $response = $this->actingAs($user)->post('/api/sms', $data);
-        // SmsController::store() always returns a freshly-created Sms resource, and
+        $response = $this->actingAs($user)->post('/api/messages', $data);
+        // MessageController::store() always returns a freshly-created Message resource, and
         // Laravel's JsonResource reports 201 whenever the underlying model
         // wasRecentlyCreated -- so this is 201 regardless of feedback message type.
         $response->assertStatus(201);
-        $smsCount = Sms::query()->first()->count();
+        $smsCount = Message::query()->first()->count();
         $this->assertEquals(2, $smsCount);
     }
 
@@ -135,7 +135,7 @@ class SendSmsTest extends TestCase {
 
     /**
      * The generic (non-Spark) SmsBody rows the SparkMeter senders lean on indirectly
-     * (e.g. via SmsService's other configs) are already seeded by the
+     * (e.g. via MessageService's other configs) are already seeded by the
      * `create_sms_bodies` tenant migration; only the Spark-specific SmSmsBody rows
      * consumed by SparkSmsConfig's senders need to be added here.
      */

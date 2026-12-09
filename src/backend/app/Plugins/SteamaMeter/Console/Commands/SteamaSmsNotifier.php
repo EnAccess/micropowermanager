@@ -3,6 +3,8 @@
 namespace App\Plugins\SteamaMeter\Console\Commands;
 
 use App\Console\Commands\AbstractSharedCommand;
+use App\Messaging\MessageTypes;
+use App\Messaging\Senders\MessageConfigs;
 use App\Plugins\SteamaMeter\Exceptions\CronJobException;
 use App\Plugins\SteamaMeter\Models\SteamaCustomer;
 use App\Plugins\SteamaMeter\Models\SteamaSmsNotifiedCustomer;
@@ -13,9 +15,7 @@ use App\Plugins\SteamaMeter\Services\SteamaSmsSettingService;
 use App\Plugins\SteamaMeter\Services\SteamaTransactionsService;
 use App\Plugins\SteamaMeter\Sms\Senders\SteamaSmsConfig;
 use App\Plugins\SteamaMeter\Sms\SteamaSmsTypes;
-use App\Services\SmsService;
-use App\Sms\Senders\SmsConfigs;
-use App\Sms\SmsTypes;
+use App\Services\MessageService;
 use App\Traits\ScheduledPluginCommand;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -31,7 +31,7 @@ class SteamaSmsNotifier extends AbstractSharedCommand {
         private SteamaTransactionsService $steamaTransactionService,
         private SteamaSmsNotifiedCustomerService $steamaSmsNotifiedCustomerService,
         private SteamaCustomerService $steamaCustomerService,
-        private SmsService $smsService,
+        private MessageService $messageService,
     ) {
         parent::__construct();
     }
@@ -70,10 +70,10 @@ class SteamaSmsNotifier extends AbstractSharedCommand {
                 ) {
                     return true;
                 }
-                $this->smsService->sendSms(
+                $this->messageService->send(
                     $steamaTransaction->thirdPartyTransaction->transaction->toArray(),
-                    SmsTypes::TRANSACTION_CONFIRMATION,
-                    SmsConfigs::class
+                    MessageTypes::TRANSACTION_CONFIRMATION,
+                    MessageConfigs::class
                 );
 
                 $this->steamaSmsNotifiedCustomerService->createTransactionSmsNotify(
@@ -113,7 +113,7 @@ class SteamaSmsNotifier extends AbstractSharedCommand {
             ) {
                 return true;
             }
-            $this->smsService->sendSms(
+            $this->messageService->send(
                 $customer,
                 SteamaSmsTypes::LOW_BALANCE_LIMIT_NOTIFIER,
                 SteamaSmsConfig::class

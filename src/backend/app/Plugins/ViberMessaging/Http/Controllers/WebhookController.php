@@ -2,15 +2,15 @@
 
 namespace App\Plugins\ViberMessaging\Http\Controllers;
 
+use App\Messaging\MessageTypes;
+use App\Messaging\Senders\MessageConfigs;
 use App\Models\Meter\Meter;
 use App\Models\Transaction\Transaction;
 use App\Plugins\ViberMessaging\Models\ViberContact;
 use App\Plugins\ViberMessaging\Services\ViberContactService;
 use App\Plugins\ViberMessaging\Services\ViberCredentialService;
+use App\Services\MessageService;
 use App\Services\SmsResendInformationKeyService;
-use App\Services\SmsService;
-use App\Sms\Senders\SmsConfigs;
-use App\Sms\SmsTypes;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
@@ -29,7 +29,7 @@ class WebhookController extends Controller {
         private ViberCredentialService $credentialService,
         private ViberContactService $viberContactService,
         private SmsResendInformationKeyService $smsResendInformationKeyService,
-        private SmsService $smsService,
+        private MessageService $messageService,
     ) {
         $this->botSender = new Sender([
             'name' => 'MicroPowerManager',
@@ -119,10 +119,10 @@ class WebhookController extends Controller {
                     return;
                 }
                 try {
-                    $this->smsService->sendSms(
+                    $this->messageService->send(
                         $transaction->toArray(),
-                        SmsTypes::RESEND_INFORMATION,
-                        SmsConfigs::class
+                        MessageTypes::RESEND_INFORMATION,
+                        MessageConfigs::class
                     );
                 } catch (\Exception $ex) {
                     Log::error('Resend transaction information message not send to customer', ['error' => $ex->getMessage()]);

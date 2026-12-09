@@ -34,7 +34,7 @@
           }
         ]
       },
-      "sms": null,
+      "triggered_message": null,
       "payment_histories": [],
       "meter": {
         "id": 43,

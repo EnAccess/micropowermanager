@@ -5,6 +5,8 @@ namespace App\Plugins\AfricasTalking\Providers;
 use App\Lib\IMpmPluginProvider;
 use App\Plugins\AfricasTalking\AfricasTalkingGateway;
 use App\Plugins\AfricasTalking\Console\Commands\InstallPackage;
+use App\Plugins\AfricasTalking\Models\AfricasTalkingMessage;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\ServiceProvider;
 
@@ -35,6 +37,7 @@ class AfricasTalkingServiceProvider extends ServiceProvider implements IMpmPlugi
     public function register(): void {
         $this->app->register(EventServiceProvider::class);
         $this->app->register(ObserverServiceProvider::class);
+        Relation::morphMap([AfricasTalkingMessage::RELATION_NAME => AfricasTalkingMessage::class]);
         $this->app->bind(AfricasTalkingGateway::class);
         $this->app->alias(AfricasTalkingGateway::class, 'AfricasTalkingGateway');
     }

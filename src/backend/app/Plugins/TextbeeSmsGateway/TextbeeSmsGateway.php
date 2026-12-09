@@ -2,7 +2,7 @@
 
 namespace App\Plugins\TextbeeSmsGateway;
 
-use App\Models\Sms;
+use App\Models\Message;
 use App\Plugins\TextbeeSmsGateway\Exceptions\MessageNotSentException;
 use App\Plugins\TextbeeSmsGateway\Models\TextbeeCredential;
 use App\Plugins\TextbeeSmsGateway\Services\TextbeeCredentialService;
@@ -24,7 +24,7 @@ class TextbeeSmsGateway {
     public function sendSms(
         string $body,
         string $phoneNumber,
-        Sms $registeredSms,
+        Message $message,
     ): void {
         try {
             $phoneNumber = str_replace(' ', '', $phoneNumber);
@@ -69,12 +69,11 @@ class TextbeeSmsGateway {
 
             $textbeeMessage = [
                 'status' => $status,
-                'message_id' => $messageId,
-                'sms_id' => $registeredSms->id,
+                'external_message_id' => $messageId,
                 'created_at_textbee' => null,
             ];
 
-            $this->textbeeMessageService->create($textbeeMessage);
+            $message->providerMessage()->associate($this->textbeeMessageService->create($textbeeMessage))->save();
         } catch (MessageNotSentException $exception) {
             throw $exception;
         } catch (\Exception $exception) {

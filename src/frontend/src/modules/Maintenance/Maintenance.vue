@@ -195,7 +195,7 @@ import NewUser from "./NewUser.vue"
 
 import { notify } from "@/mixins/notify.js"
 import { MaintenanceService } from "@/services/MaintenanceService.js"
-import { SmsService } from "@/services/SmsService.js"
+import { MessageService } from "@/services/MessageService.js"
 import { TicketService } from "@/services/TicketService.js"
 import { EventBus } from "@/shared/eventbus.js"
 import Widget from "@/shared/Widget.vue"
@@ -212,7 +212,7 @@ export default {
       maintenanceData: null,
       ticketService: new TicketService(),
       maintenanceService: new MaintenanceService(),
-      smsService: new SmsService(),
+      messageService: new MessageService(),
       selectedDue: null,
       selectAssigned: null,
       loading: false,
@@ -287,7 +287,7 @@ export default {
       try {
         this.loading = true
         await this.ticketService.createMaintenanceTicket(this.maintenanceData)
-        await this.smsService.sendMaintenanceSms(this.maintenanceData)
+        await this.messageService.sendMaintenanceSms(this.maintenanceData)
         this.alertNotify(
           "success",
           this.$tc("phrases.newMaintenanceRequest", 2),

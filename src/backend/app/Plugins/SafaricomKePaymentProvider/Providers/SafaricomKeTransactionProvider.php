@@ -2,13 +2,13 @@
 
 namespace App\Plugins\SafaricomKePaymentProvider\Providers;
 
+use App\Messaging\MessageTypes;
+use App\Messaging\Senders\MessageConfigs;
 use App\Models\Transaction\Transaction;
 use App\Models\Transaction\TransactionConflicts;
 use App\Plugins\SafaricomKePaymentProvider\Models\SafaricomTransaction;
 use App\Providers\Interfaces\ITransactionProvider;
-use App\Services\SmsService;
-use App\Sms\Senders\SmsConfigs;
-use App\Sms\SmsTypes;
+use App\Services\MessageService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -19,7 +19,7 @@ class SafaricomKeTransactionProvider implements ITransactionProvider {
     public function __construct(
         private SafaricomTransaction $safaricomTransaction,
         private TransactionConflicts $transactionConflicts,
-        private SmsService $smsService,
+        private MessageService $messageService,
     ) {}
 
     public function validateRequest(Request $request): void {
@@ -38,10 +38,10 @@ class SafaricomKeTransactionProvider implements ITransactionProvider {
         $safaricomSubTx = $transaction->originalTransaction()->first();
 
         if ($requestType) {
-            $this->smsService->sendSms(
+            $this->messageService->send(
                 $transaction->toArray(),
-                SmsTypes::TRANSACTION_CONFIRMATION,
-                SmsConfigs::class
+                MessageTypes::TRANSACTION_CONFIRMATION,
+                MessageConfigs::class
             );
         } else {
             Log::error('Safaricom transaction is being cancelled', [
