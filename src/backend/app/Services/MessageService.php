@@ -2,13 +2,16 @@
 
 namespace App\Services;
 
+use App\Events\MessageReceivedEvent;
+use App\Exceptions\MessageNotSentException;
 use App\Exceptions\MessageSenderNotExtendedException;
 use App\Exceptions\MessageTypeNotFoundException;
-use App\Exceptions\NoActiveSmsProviderException;
+use App\Exceptions\MessagingGatewayNotConfiguredException;
 use App\Jobs\MessageProcessor;
 use App\Messaging\MessageTypes;
 use App\Messaging\Senders\MessageConfigs;
 use App\Messaging\Senders\MessageSender;
+use App\Models\Address\Address;
 use App\Models\Message;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -16,25 +19,15 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class MessageService {
-    public const TICKET = 1;
-    public const FEEDBACK = 2;
-
     /** Gateway errors are shown verbatim in the UI; cap them so one runaway message cannot dominate the row. */
     private const int ERROR_MESSAGE_MAX_LENGTH = 1000;
 
     public function __construct(
         private Message $message,
+        private MessagingGatewayResolver $messagingGatewayResolver,
+        private AddressesService $addressesService,
+        private TicketCommentService $ticketCommentService,
     ) {}
-
-    public function checkMessageType(string $message): int {
-        $wordsInMessage = explode(' ', $message);
-        $firstWord = $wordsInMessage[0];
-
-        return match (strtolower($firstWord)) {
-            'ticket' => self::TICKET,
-            default => self::FEEDBACK,
-        };
-    }
 
     /**
      * @param array<string, mixed> $messageData
@@ -71,16 +64,56 @@ class MessageService {
             $receiver = $sender->getReceiver();
             $sender->validateReferences();
 
-            $sender->setMessage($this->resolveMessageRecord($sender, $message, $uuid, $receiver));
-            dispatch(new MessageProcessor($sender));
-        } catch (
-            MessageTypeNotFoundException|
-            MessageSenderNotExtendedException|
-            NoActiveSmsProviderException $exception) {
-                Log::error('Message send failed.', ['message : ' => $exception->getMessage()]);
+            dispatch(new MessageProcessor($this->resolveMessageRecord($sender, $message, $uuid, $receiver)));
+        } catch (MessageTypeNotFoundException|MessageSenderNotExtendedException $exception) {
+            Log::error('Message send failed.', ['message : ' => $exception->getMessage()]);
 
-                throw $exception;
-            }
+            throw $exception;
+        }
+    }
+
+    /**
+     * @throws MessagingGatewayNotConfiguredException
+     * @throws MessageNotSentException
+     */
+    public function deliver(Message $message): void {
+        $messagingPlugin = $this->messagingGatewayResolver->configuredGateway();
+
+        resolve($messagingPlugin->messagingGateway())->send($message);
+
+        $this->markSent($message, $messagingPlugin->slug());
+    }
+
+    /**
+     * Entry point for every message a customer or staff member sends to MPM, whichever
+     * plugin received it. Only senders with a known address are logged; the event still
+     * fires for the others so listeners like payment parsing can act on them.
+     */
+    public function receive(string $sender, string $body, ?string $messagingPluginSlug): ?Message {
+        $address = $this->addressesService->getAddressByPhoneNumber(str_replace(' ', '', $sender));
+
+        if (!$address instanceof Address) {
+            event(new MessageReceivedEvent($sender, $body));
+
+            return null;
+        }
+
+        $incomingMessage = $this->create([
+            'receiver' => $address->phone,
+            'body' => $body,
+            'sender_id' => $address->owner?->getKey(),
+            'messaging_plugin_slug' => $messagingPluginSlug,
+            'direction' => Message::DIRECTION_INCOMING,
+            'status' => Message::STATUS_DELIVERED,
+        ]);
+
+        if (strtolower(explode(' ', $body)[0]) === 'ticket') {
+            $this->ticketCommentService->storeComment($address->phone, $body);
+        } else {
+            event(new MessageReceivedEvent($sender, $body, $incomingMessage));
+        }
+
+        return $incomingMessage;
     }
 
     /**
@@ -104,6 +137,21 @@ class MessageService {
             'attempts' => DB::raw('attempts + 1'),
         ]);
         $message->refresh();
+    }
+
+    public function markDelivered(Message $message): void {
+        $message->update(['status' => Message::STATUS_DELIVERED]);
+    }
+
+    /**
+     * The provider accepted the message but reported later that it never arrived. The send
+     * itself was already counted as an attempt, so this does not count another one.
+     */
+    public function markDeliveryFailed(Message $message, string $reason): void {
+        $message->update([
+            'status' => Message::STATUS_FAILED,
+            'error_message' => Str::limit($reason, self::ERROR_MESSAGE_MAX_LENGTH),
+        ]);
     }
 
     /**
@@ -135,6 +183,7 @@ class MessageService {
         if ($message instanceof Message) {
             $message->update([
                 'uuid' => $uuid,
+                'receiver' => $receiver,
                 'messaging_plugin_slug' => null,
             ]);
 

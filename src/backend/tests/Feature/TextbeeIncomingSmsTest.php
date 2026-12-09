@@ -2,10 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Events\MessageStoredEvent;
+use App\Events\MessageReceivedEvent;
 use App\Models\Address\Address;
 use App\Models\Message;
 use App\Plugins\TextbeeSmsGateway\Models\TextbeeCredential;
+use App\Plugins\TextbeeSmsGateway\Providers\TextbeeSmsGatewayServiceProvider;
 use Database\Factories\Address\AddressFactory;
 use Database\Factories\Person\PersonFactory;
 use Illuminate\Support\Facades\Crypt;
@@ -65,7 +66,7 @@ class TextbeeIncomingSmsTest extends TestCase {
     public function testValidWebhookCreatesIncomingSmsRecord(): void {
         $this->createCredentialWithSecret();
         $this->createCustomerAddress('+255712345678');
-        Event::fake([MessageStoredEvent::class]);
+        Event::fake([MessageReceivedEvent::class]);
 
         $payload = $this->buildPayload();
         $signature = $this->signPayload($payload);
@@ -80,6 +81,7 @@ class TextbeeIncomingSmsTest extends TestCase {
         $this->assertDatabaseHas('messages', [
             'receiver' => '+255712345678',
             'body' => 'Hello from SMS',
+            'messaging_plugin_slug' => TextbeeSmsGatewayServiceProvider::SLUG,
             'direction' => Message::DIRECTION_INCOMING,
             'status' => Message::STATUS_DELIVERED,
         ], 'tenant');
@@ -98,10 +100,10 @@ class TextbeeIncomingSmsTest extends TestCase {
         $response->assertJson(['status' => 'unauthorized']);
     }
 
-    public function testMessageStoredEventIsDispatched(): void {
+    public function testMessageReceivedEventIsDispatched(): void {
         $this->createCredentialWithSecret();
         $this->createCustomerAddress('+255787654321');
-        Event::fake([MessageStoredEvent::class]);
+        Event::fake([MessageReceivedEvent::class]);
 
         $payload = $this->buildPayload('+255787654321', 'Test message');
         $signature = $this->signPayload($payload);
@@ -112,14 +114,14 @@ class TextbeeIncomingSmsTest extends TestCase {
 
         $response->assertStatus(200);
 
-        Event::assertDispatched(MessageStoredEvent::class, fn (MessageStoredEvent $event): bool => $event->sender === '+255787654321'
+        Event::assertDispatched(MessageReceivedEvent::class, fn (MessageReceivedEvent $event): bool => $event->sender === '+255787654321'
             && $event->body === 'Test message'
             && $event->message instanceof Message);
     }
 
     public function testWebhookWorksWithoutSecret(): void {
         $this->createCredentialWithoutSecret();
-        Event::fake([MessageStoredEvent::class]);
+        Event::fake([MessageReceivedEvent::class]);
 
         $payload = $this->buildPayload();
 

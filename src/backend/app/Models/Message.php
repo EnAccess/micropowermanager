@@ -12,25 +12,45 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 
 /**
- * @property      int          $id
- * @property      string       $receiver
- * @property      string|null  $trigger_type
- * @property      int|null     $trigger_id
- * @property      string       $body
- * @property      int          $status
- * @property      string|null  $uuid
- * @property      int|null     $sender_id
- * @property      Carbon|null  $created_at
- * @property      Carbon|null  $updated_at
- * @property      int          $direction
- * @property      string|null  $messaging_plugin_slug
- * @property      string|null  $provider_message_type
- * @property      int|null     $provider_message_id
- * @property      string|null  $error_message
- * @property      int          $attempts
- * @property-read Address|null $address
- * @property-read Model|null   $trigger
- * @property-read Model|null   $providerMessage
+ * General purpose message exchanged with a customer or staff member.
+ *
+ * Serves as the channel-neutral log of every message MPM sends or receives, whichever
+ * messaging plugin (SMS gateway, Viber, WhatsApp, …) carried it. Core owns this record and its
+ * status; plugins keep their provider-specific details in their own tables.
+ *
+ * `direction` tells the two flows apart:
+ * - Outgoing messages are created as stored, handed to the configured gateway by
+ *   MessageService::deliver(), and then move to sent, delivered or failed. A failed
+ *   send is retried until `attempts` reaches the resend limit.
+ * - Incoming messages are created as delivered by MessageService::receive(), and only
+ *   for senders with a known address.
+ *
+ * `messaging_plugin_slug` records the plugin that sent or received the message.
+ *
+ * The `trigger()` method links the message to the record that caused it, e.g. the
+ * Transaction a token confirmation was sent for, which keeps that confirmation from
+ * being sent twice. The `providerMessage()` method links it to the plugin's record of
+ * the latest accepted send, which holds the provider's message ID and status.
+ *
+ * @property      int                      $id
+ * @property      string                   $receiver
+ * @property      string|null              $trigger_type
+ * @property      int|null                 $trigger_id
+ * @property      string                   $body
+ * @property      int                      $status
+ * @property      string|null              $uuid
+ * @property      int|null                 $sender_id
+ * @property      Carbon|null              $created_at
+ * @property      Carbon|null              $updated_at
+ * @property      int                      $direction
+ * @property      string|null              $messaging_plugin_slug
+ * @property      string|null              $provider_message_type
+ * @property      int|null                 $provider_message_id
+ * @property      string|null              $error_message
+ * @property      int                      $attempts
+ * @property-read Address|null             $address
+ * @property-read Model|null               $trigger
+ * @property-read BaseProviderMessage|null $providerMessage
  */
 class Message extends BaseModel {
     /** @use HasFactory<MessageFactory> */
@@ -52,10 +72,13 @@ class Message extends BaseModel {
     }
 
     /**
-     * @return MorphTo<Model, $this>
+     * @return MorphTo<BaseProviderMessage, $this>
      */
     public function providerMessage(): MorphTo {
-        return $this->morphTo();
+        /** @var MorphTo<BaseProviderMessage, $this> $relation */
+        $relation = $this->morphTo();
+
+        return $relation;
     }
 
     /**

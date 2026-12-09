@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Exceptions\MessageNotSentException;
 use App\Jobs\MessageProcessor;
 use App\Messaging\MessageTypes;
 use App\Messaging\Senders\MessageConfigs;
-use App\Models\MainSettings;
 use App\Models\Message;
-use App\Plugins\EgoSmsGateway\Exceptions\MessageNotSentException;
 use App\Plugins\EgoSmsGateway\Models\EgoSmsCredential;
 use App\Plugins\EgoSmsGateway\Models\EgoSmsMessage;
 use App\Plugins\EgoSmsGateway\Providers\EgoSmsGatewayServiceProvider;
@@ -36,7 +35,7 @@ class EgoSmsGatewayTest extends TestCase {
 
         // AbstractJob resolves the tenant it belongs to from the first user on record.
         UserFactory::new()->create(['company_id' => $this->companyId]);
-        MainSettings::query()->firstOrFail()->update(['sms_gateway_plugin_slug' => EgoSmsGatewayServiceProvider::SLUG]);
+        $this->configureMessagingGateway(EgoSmsGatewayServiceProvider::SLUG);
     }
 
     public function testAnSmsIsSentThroughEgoSmsAndMarkedAsSent(): void {
@@ -60,7 +59,8 @@ class EgoSmsGatewayTest extends TestCase {
         $this->assertSame(EgoSmsGatewayServiceProvider::SLUG, $sms->messaging_plugin_slug);
         $egoSmsMessage = $sms->providerMessage;
         $this->assertInstanceOf(EgoSmsMessage::class, $egoSmsMessage);
-        $this->assertSame('ApiJsonSubmit-1234', $egoSmsMessage->follow_up_code);
+        $this->assertSame('ApiJsonSubmit-1234', $egoSmsMessage->external_message_id);
+        $this->assertSame('OK', $egoSmsMessage->external_status);
     }
 
     public function testARejectedSmsIsMarkedAsFailedWithTheReasonEgoSmsGave(): void {

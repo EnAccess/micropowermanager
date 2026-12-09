@@ -6,7 +6,7 @@ use App\Console\Commands\ResendRejectedMessages;
 use App\Models\Message;
 use App\Plugins\AfricasTalking\AfricasTalkingGateway;
 use App\Plugins\AfricasTalking\Providers\AfricasTalkingServiceProvider;
-use App\Services\SmsGatewayResolverService;
+use App\Services\MessageService;
 use Illuminate\Support\Facades\Log;
 use Mockery\MockInterface;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -38,30 +38,23 @@ class ResendRejectedMessagesTest extends TestCase {
         );
     }
 
-    private function mockResolverWithFailingGateway(): void {
-        $this->mock(SmsGatewayResolverService::class, function (MockInterface $mock) {
-            $mock->shouldReceive('isSmsGatewayConfigured')->andReturn(true);
-            $mock->shouldReceive('determineGateway')->andThrow(new \RuntimeException('gateway unreachable'));
+    private function mockFailingGateway(): void {
+        $this->configureMessagingGateway(AfricasTalkingServiceProvider::SLUG);
+        $this->mock(AfricasTalkingGateway::class, function (MockInterface $mock) {
+            $mock->shouldReceive('send')->andThrow(new \RuntimeException('gateway unreachable'));
         });
     }
 
-    private function mockResolverWithWorkingGateway(): void {
-        $gateway = \Mockery::mock(AfricasTalkingGateway::class);
-        $gateway->shouldReceive('sendSms');
-
-        $this->mock(SmsGatewayResolverService::class, function (MockInterface $mock) use ($gateway) {
-            $mock->shouldReceive('isSmsGatewayConfigured')->andReturn(true);
-            $mock->shouldReceive('determineGateway')->andReturn([AfricasTalkingServiceProvider::SLUG, null]);
-            $mock->shouldReceive('resolveGatewayAndArgs')->andReturn([
-                'gateway' => $gateway,
-                'args' => ['test message', '255700000001', new Message()],
-            ]);
+    private function mockWorkingGateway(): void {
+        $this->configureMessagingGateway(AfricasTalkingServiceProvider::SLUG);
+        $this->mock(AfricasTalkingGateway::class, function (MockInterface $mock) {
+            $mock->shouldReceive('send');
         });
     }
 
     public function testFailedResendIncrementsAttemptsAndLogsWarning(): void {
         $sms = $this->createFailedSms();
-        $this->mockResolverWithFailingGateway();
+        $this->mockFailingGateway();
         Log::spy();
 
         $this->assertEquals(0, $this->runCommand());
@@ -76,7 +69,7 @@ class ResendRejectedMessagesTest extends TestCase {
 
     public function testFinalAttemptLogsErrorInsteadOfWarning(): void {
         $sms = $this->createFailedSms(attempts: ResendRejectedMessages::MAX_ATTEMPTS - 1);
-        $this->mockResolverWithFailingGateway();
+        $this->mockFailingGateway();
         Log::spy();
 
         $this->assertEquals(0, $this->runCommand());
@@ -90,9 +83,9 @@ class ResendRejectedMessagesTest extends TestCase {
     public function testMessagesBeyondRetryCapAreNotResent(): void {
         $sms = $this->createFailedSms(attempts: ResendRejectedMessages::MAX_ATTEMPTS);
 
-        $this->mock(SmsGatewayResolverService::class, function (MockInterface $mock) {
-            $mock->shouldReceive('isSmsGatewayConfigured')->andReturn(true);
-            $mock->shouldNotReceive('determineGateway');
+        $this->configureMessagingGateway(AfricasTalkingServiceProvider::SLUG);
+        $this->mock(AfricasTalkingGateway::class, function (MockInterface $mock) {
+            $mock->shouldNotReceive('send');
         });
 
         $this->assertEquals(0, $this->runCommand());
@@ -104,7 +97,7 @@ class ResendRejectedMessagesTest extends TestCase {
 
     public function testSuccessfulResendMarksMessageSent(): void {
         $sms = $this->createFailedSms(attempts: 1);
-        $this->mockResolverWithWorkingGateway();
+        $this->mockWorkingGateway();
 
         $this->assertEquals(0, $this->runCommand());
 
@@ -122,7 +115,7 @@ class ResendRejectedMessagesTest extends TestCase {
      */
     public function testDeliveryFailureAfterSuccessfulSendIsResentOnlyOnce(): void {
         $sms = $this->createFailedSms(attempts: 1);
-        $this->mockResolverWithWorkingGateway();
+        $this->mockWorkingGateway();
 
         $this->assertEquals(0, $this->runCommand());
 
@@ -130,7 +123,7 @@ class ResendRejectedMessagesTest extends TestCase {
         $this->assertEquals(Message::STATUS_SENT, $sms->status);
         $this->assertEquals(2, $sms->attempts);
 
-        $sms->update(['status' => Message::STATUS_FAILED]);
+        $this->app->make(MessageService::class)->markDeliveryFailed($sms, 'Africa\'s Talking reported the message as Failed.');
 
         $this->assertEquals(0, $this->runCommand());
 
@@ -142,9 +135,8 @@ class ResendRejectedMessagesTest extends TestCase {
     public function testNoResendWhenGatewayIsNotConfigured(): void {
         $sms = $this->createFailedSms(attempts: 1);
 
-        $this->mock(SmsGatewayResolverService::class, function (MockInterface $mock) {
-            $mock->shouldReceive('isSmsGatewayConfigured')->andReturn(false);
-            $mock->shouldNotReceive('determineGateway');
+        $this->mock(AfricasTalkingGateway::class, function (MockInterface $mock) {
+            $mock->shouldNotReceive('send');
         });
 
         $this->assertEquals(0, $this->runCommand());

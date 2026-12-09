@@ -2,15 +2,12 @@
 
 namespace App\Plugins\ViberMessaging\Http\Controllers;
 
-use App\Messaging\MessageTypes;
-use App\Messaging\Senders\MessageConfigs;
 use App\Models\Meter\Meter;
-use App\Models\Transaction\Transaction;
 use App\Plugins\ViberMessaging\Models\ViberContact;
+use App\Plugins\ViberMessaging\Providers\ViberMessagingServiceProvider;
 use App\Plugins\ViberMessaging\Services\ViberContactService;
 use App\Plugins\ViberMessaging\Services\ViberCredentialService;
 use App\Services\MessageService;
-use App\Services\SmsResendInformationKeyService;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
@@ -28,7 +25,6 @@ class WebhookController extends Controller {
     public function __construct(
         private ViberCredentialService $credentialService,
         private ViberContactService $viberContactService,
-        private SmsResendInformationKeyService $smsResendInformationKeyService,
         private MessageService $messageService,
     ) {
         $this->botSender = new Sender([
@@ -45,7 +41,6 @@ class WebhookController extends Controller {
         $this->bot = new Bot(['token' => $apiKey]);
         $bot = $this->bot;
         $botSender = $this->botSender;
-        $resendInformationKey = $this->smsResendInformationKeyService->getResendInformationKeys()->first()->key;
         $this->bot
             ->onConversation(fn ($event) => new Text()->setSender($this->botSender)->setText('Can I help you?'))
             ->onText('|register+.*|si', function (MessageEvent $event) use ($bot, $botSender) {
@@ -98,37 +93,19 @@ class WebhookController extends Controller {
                     Log::info('Someone who is not a customer tried to register with viber');
                 }
             })
-            ->onText("|$resendInformationKey.*|si", function (MessageEvent $event) use ($bot, $botSender, $resendInformationKey) {
-                if (!$resendInformationKey) {
-                    return;
-                }
-                $meterSerial = $this->viberContactService->getByViberId($event->getSender()
-                    ->getId())->registered_meter_serial_number;
+            ->onText('|.*|s', function (MessageEvent $event) use ($bot, $botSender) {
+                $viberContact = $this->viberContactService->getByViberId($event->getSender()->getId());
+                $phone = $viberContact?->mpmPerson?->addresses->first()?->phone;
 
-                if (!$meterSerial) {
+                if ($phone === null) {
                     $this->answerToCustomer($bot, $botSender, $event, $this->setNotRegisteredMessage());
 
                     return;
                 }
-                $transaction = Transaction::with('paymentHistories')
-                    ->where('message', $meterSerial)->latest()->first();
 
-                if (!$transaction) {
-                    $this->answerToCustomer($bot, $botSender, $event, $this->setNoTransactionMessage($meterSerial));
-
-                    return;
-                }
-                try {
-                    $this->messageService->send(
-                        $transaction->toArray(),
-                        MessageTypes::RESEND_INFORMATION,
-                        MessageConfigs::class
-                    );
-                } catch (\Exception $ex) {
-                    Log::error('Resend transaction information message not send to customer', ['error' => $ex->getMessage()]);
-
-                    return;
-                }
+                /** @var Text */
+                $viberMessage = $event->getMessage();
+                $this->messageService->receive($phone, $viberMessage->getText(), ViberMessagingServiceProvider::SLUG);
             })
             ->run();
 
@@ -155,10 +132,6 @@ class WebhookController extends Controller {
 
     private function setNotRegisteredMessage(): string {
         return 'Not registered with MicroPowerManager.';
-    }
-
-    private function setNoTransactionMessage(string $meterSerial): string {
-        return "No transaction found for meter serial: $meterSerial";
     }
 
     private function answerToCustomer(Bot $bot, Sender $botSender, MessageEvent $event, string $message): void {

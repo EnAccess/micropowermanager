@@ -2,10 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Exceptions\MessageSenderNotExtendedException;
-use App\Exceptions\MessageTypeNotFoundException;
-use App\Exceptions\NoActiveSmsProviderException;
-use App\Messaging\Senders\MessageSender;
+use App\Exceptions\MessagingGatewayNotConfiguredException;
 use App\Models\Message;
 use App\Services\MessageService;
 use Illuminate\Bus\Queueable;
@@ -29,7 +26,7 @@ class MessageProcessor extends AbstractJob {
     /**
      * Create a new job instance.
      */
-    public function __construct(private MessageSender $messageSender) {
+    public function __construct(private Message $message) {
         $this->onConnection('redis');
         $this->onQueue('messages');
 
@@ -41,22 +38,14 @@ class MessageProcessor extends AbstractJob {
      */
     public function executeJob(): void {
         try {
-            $this->messageSender->send();
-        } catch (MessageTypeNotFoundException|MessageSenderNotExtendedException|NoActiveSmsProviderException $exception) {
+            app()->make(MessageService::class)->deliver($this->message);
+        } catch (MessagingGatewayNotConfiguredException $exception) {
             Log::critical('Message send failed.', ['message : ' => $exception->getMessage()]);
-            $this->recordFailure($exception);
+            $this->handleFailure($exception);
         }
     }
 
     protected function handleFailure(\Throwable $throwable): void {
-        $this->recordFailure($throwable);
-    }
-
-    private function recordFailure(\Throwable $throwable): void {
-        $message = $this->messageSender->getMessage();
-
-        if ($message instanceof Message) {
-            app()->make(MessageService::class)->markFailed($message, $throwable);
-        }
+        app()->make(MessageService::class)->markFailed($this->message, $throwable);
     }
 }

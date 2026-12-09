@@ -2,7 +2,7 @@
 
 namespace App\Listeners;
 
-use App\Events\MessageStoredEvent;
+use App\Events\MessageReceivedEvent;
 use App\Messaging\MessageTypes;
 use App\Messaging\Senders\MessageConfigs;
 use App\Models\Transaction\Transaction;
@@ -35,7 +35,7 @@ class MessageListener {
         }
     }
 
-    public function handle(MessageStoredEvent $event): void {
+    public function handle(MessageReceivedEvent $event): void {
         $this->onMessageStored($event->sender, $event->body);
     }
 }

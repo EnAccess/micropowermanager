@@ -125,7 +125,7 @@ Visit [TextBee Pricing](https://textbee.dev/) for more details.
   - Check that your device has cellular connectivity
   - Ensure API credentials are correct in MPM
   - Verify TextBee is selected in Main Settings
-- **"No active SMS provider" error**:
+- **"No active messaging gateway" error**:
   - Verify the plugin is enabled in MPM Settings → Plugins
   - Check that credentials are properly configured
   - Ensure TextBee is selected as the SMS gateway in Main Settings

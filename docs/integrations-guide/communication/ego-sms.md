@@ -72,12 +72,12 @@ The password is stored encrypted.
 
 A failed SMS shows the reason in the SMS list.
 
-| Message                                   | What to do                                                                                                                                  |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EgoSMS credentials are not configured.`  | Enter the username, password and sender ID (step 2).                                                                                        |
-| `EgoSMS message sending failed: …`        | EgoSMS refused the SMS. The text after the colon is the reason EgoSMS gave, for example a wrong username or password, or not enough credit. |
-| `Could not reach EgoSMS: …`               | The server could not connect to EgoSMS. Check its internet connection and try again.                                                        |
-| `No active SMS provider is configured. …` | Select EgoSMS as the SMS gateway in Main Settings (step 3).                                                                                 |
+| Message                                        | What to do                                                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EgoSMS credentials are not configured.`       | Enter the username, password and sender ID (step 2).                                                                                        |
+| `EgoSMS message sending failed: …`             | EgoSMS refused the SMS. The text after the colon is the reason EgoSMS gave, for example a wrong username or password, or not enough credit. |
+| `Could not reach EgoSMS: …`                    | The server could not connect to EgoSMS. Check its internet connection and try again.                                                        |
+| `No active messaging gateway is configured. …` | Enable the plugin and select EgoSMS as the SMS gateway in Main Settings (step 3).                                                           |
 
 ## References
 

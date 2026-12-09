@@ -6,7 +6,6 @@ use App\Events\PaymentSuccessEvent;
 use App\Models\Address\Address;
 use App\Models\Device;
 use App\Models\GeographicalInformation;
-use App\Models\Plugins;
 use Database\Factories\AgentAssignedAppliancesFactory;
 use Database\Factories\AgentBalanceHistoryFactory;
 use Database\Factories\AgentCommissionFactory;
@@ -294,10 +293,6 @@ trait CreateEnvironments {
         }
 
         return $provider->slug();
-    }
-
-    protected function activatePlugin(string $mpmPlugin): void {
-        Plugins::query()->updateOrCreate(['mpm_plugin_slug' => $mpmPlugin], ['status' => Plugins::ACTIVE]);
     }
 
     protected function createMeterTariff($meterTariffCount = 1, $withTimeOfUsage = false): void {

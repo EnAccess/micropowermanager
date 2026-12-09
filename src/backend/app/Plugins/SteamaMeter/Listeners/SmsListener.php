@@ -2,7 +2,7 @@
 
 namespace App\Plugins\SteamaMeter\Listeners;
 
-use App\Events\MessageStoredEvent;
+use App\Events\MessageReceivedEvent;
 use App\Plugins\SteamaMeter\Models\SteamaCustomer;
 use App\Plugins\SteamaMeter\Services\SteamaCustomerService;
 use App\Plugins\SteamaMeter\Services\SteamaSmsFeedbackWordService;
@@ -36,7 +36,7 @@ class SmsListener {
         }
     }
 
-    public function handle(MessageStoredEvent $event): void {
+    public function handle(MessageReceivedEvent $event): void {
         $this->onSmsStored($event->sender, $event->body);
     }
 }

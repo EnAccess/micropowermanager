@@ -2,15 +2,16 @@
 
 namespace App\Plugins\TextbeeSmsGateway;
 
+use App\Exceptions\MessageNotSentException;
+use App\Lib\IMessagingGateway;
 use App\Models\Message;
-use App\Plugins\TextbeeSmsGateway\Exceptions\MessageNotSentException;
 use App\Plugins\TextbeeSmsGateway\Models\TextbeeCredential;
 use App\Plugins\TextbeeSmsGateway\Services\TextbeeCredentialService;
 use App\Plugins\TextbeeSmsGateway\Services\TextbeeMessageService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class TextbeeSmsGateway {
+class TextbeeSmsGateway implements IMessagingGateway {
     private const string BASE_URL = 'https://api.textbee.dev/api/v1';
     private TextbeeCredential $credentials;
 
@@ -21,11 +22,10 @@ class TextbeeSmsGateway {
         $this->credentials = $this->credentialService->getCredentials();
     }
 
-    public function sendSms(
-        string $body,
-        string $phoneNumber,
-        Message $message,
-    ): void {
+    public function send(Message $message): void {
+        $body = $message->body;
+        $phoneNumber = $message->receiver;
+
         try {
             $phoneNumber = str_replace(' ', '', $phoneNumber);
 
@@ -68,7 +68,7 @@ class TextbeeSmsGateway {
             $status = $data['success'] ?? 'PENDING';
 
             $textbeeMessage = [
-                'status' => $status,
+                'external_status' => $status,
                 'external_message_id' => $messageId,
                 'created_at_textbee' => null,
             ];

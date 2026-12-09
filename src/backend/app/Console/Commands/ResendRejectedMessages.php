@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Message;
 use App\Services\MessageService;
-use App\Services\SmsGatewayResolverService;
+use App\Services\MessagingGatewayResolver;
 use Illuminate\Support\Facades\Log;
 
 class ResendRejectedMessages extends AbstractSharedCommand {
@@ -26,14 +26,14 @@ class ResendRejectedMessages extends AbstractSharedCommand {
      */
     public function __construct(
         private Message $message,
-        private SmsGatewayResolverService $gatewayResolver,
+        private MessagingGatewayResolver $gatewayResolver,
         private MessageService $messageService,
     ) {
         parent::__construct();
     }
 
     public function handle(): void {
-        if (!$this->gatewayResolver->isSmsGatewayConfigured()) {
+        if (!$this->gatewayResolver->isConfigured()) {
             return;
         }
 
@@ -47,15 +47,7 @@ class ResendRejectedMessages extends AbstractSharedCommand {
             ->get()->each(function (Message $message) {
                 try {
                     Log::info("Resending rejected message {$message->id} to {$message->receiver}");
-                    [$gateway, $viberId] = $this->gatewayResolver->determineGateway($message->receiver);
-
-                    $resolved = $this->gatewayResolver->resolveGatewayAndArgs($gateway, $message, [
-                        'viberId' => $viberId,
-                    ]);
-
-                    $resolved['gateway']->sendSms(...$resolved['args']);
-
-                    $this->messageService->markSent($message, $gateway);
+                    $this->messageService->deliver($message);
                 } catch (\Throwable $exception) {
                     $this->messageService->markFailed($message, $exception);
                     $logMessage = "Failed to resend message {$message->id}: {$exception->getMessage()}";

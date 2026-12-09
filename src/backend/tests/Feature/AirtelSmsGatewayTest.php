@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Exceptions\MessageNotSentException;
 use App\Jobs\MessageProcessor;
 use App\Messaging\MessageTypes;
 use App\Messaging\Senders\MessageConfigs;
-use App\Models\MainSettings;
 use App\Models\Message;
-use App\Plugins\AirtelSmsGateway\Exceptions\MessageNotSentException;
 use App\Plugins\AirtelSmsGateway\Models\AirtelSmsCredential;
 use App\Plugins\AirtelSmsGateway\Models\AirtelSmsMessage;
 use App\Plugins\AirtelSmsGateway\Providers\AirtelSmsGatewayServiceProvider;
@@ -37,7 +36,7 @@ class AirtelSmsGatewayTest extends TestCase {
 
         // AbstractJob resolves the tenant it belongs to from the first user on record.
         UserFactory::new()->create(['company_id' => $this->companyId]);
-        MainSettings::query()->firstOrFail()->update(['sms_gateway_plugin_slug' => AirtelSmsGatewayServiceProvider::SLUG]);
+        $this->configureMessagingGateway(AirtelSmsGatewayServiceProvider::SLUG);
     }
 
     public function testAnSmsIsSubmittedOverSmppAndMarkedAsSent(): void {
@@ -57,6 +56,7 @@ class AirtelSmsGatewayTest extends TestCase {
         $airtelSmsMessage = $message->providerMessage;
         $this->assertInstanceOf(AirtelSmsMessage::class, $airtelSmsMessage);
         $this->assertSame('smsc-message-1', $airtelSmsMessage->external_message_id);
+        $this->assertSame('ESME_ROK', $airtelSmsMessage->external_status);
     }
 
     public function testAFailedSubmissionIsMarkedAsFailedWithTheReason(): void {

@@ -3,14 +3,15 @@
 namespace App\Plugins\AfricasTalking;
 
 use AfricasTalking\SDK\AfricasTalking;
+use App\Exceptions\MessageNotSentException;
+use App\Lib\IMessagingGateway;
 use App\Models\Message;
-use App\Plugins\AfricasTalking\Exceptions\MessageNotSentException;
 use App\Plugins\AfricasTalking\Models\AfricasTalkingCredential;
 use App\Plugins\AfricasTalking\Services\AfricasTalkingCredentialService;
 use App\Plugins\AfricasTalking\Services\AfricasTalkingMessageService;
 use Illuminate\Support\Facades\Log;
 
-class AfricasTalkingGateway {
+class AfricasTalkingGateway implements IMessagingGateway {
     private AfricasTalking $africasTalking;
     private AfricasTalkingCredential $credentials;
 
@@ -25,11 +26,10 @@ class AfricasTalkingGateway {
         );
     }
 
-    public function sendSms(
-        string $body,
-        string $phoneNumber,
-        Message $message,
-    ): void {
+    public function send(Message $message): void {
+        $body = $message->body;
+        $phoneNumber = $message->receiver;
+
         try {
             $sms = $this->africasTalking->sms();
             $phoneNumber = str_replace(' ', '', $phoneNumber);
@@ -70,7 +70,7 @@ class AfricasTalkingGateway {
                 }
 
                 $africasTalkingMessage = [
-                    'status' => $recipient['status'],
+                    'external_status' => $recipient['status'],
                     'external_message_id' => $recipient['messageId'],
                     'status_code' => $recipient['statusCode'],
                 ];
