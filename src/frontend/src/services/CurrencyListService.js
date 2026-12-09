@@ -18,6 +18,12 @@ export class CurrencyListService {
       this.currencyList.push(currency)
     }
   }
+  listedCurrencyCode(currencyCode) {
+    return this.currencyList.some((currency) => currency.name === currencyCode)
+      ? currencyCode
+      : null
+  }
+
   async list() {
     try {
       let response = await this.repository.list()
