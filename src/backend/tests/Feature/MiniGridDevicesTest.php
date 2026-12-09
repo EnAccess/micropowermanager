@@ -30,17 +30,29 @@ class MiniGridDevicesTest extends TestCase {
         $this->cityId = CityFactory::new()->create(['country_id' => 1, 'mini_grid_id' => $this->miniGridId])->id;
     }
 
-    public function testDevicesCarryTheOwnerWithLatestPaymentAndActivity(): void {
-        $payer = $this->createCustomerWithMeter();
-        $this->createCustomerWithMeter(withPayment: false);
+    public function testDevicesCarryWhatTheMapReadsAndNotTheOwner(): void {
+        $this->createCustomerWithMeter();
+        $this->createCustomerWithMeter();
 
         $response = $this->actingAs($this->user)->getJson("/api/mini-grids/{$this->miniGridId}/devices");
 
         $response->assertStatus(200)->assertJsonCount(2, 'data');
-        $devices = collect($response->json('data'))->keyBy('person_id');
-        $this->assertTrue($devices[$payer->id]['person']['is_active']);
-        $this->assertNotNull($devices[$payer->id]['person']['latest_payment']);
-        $this->assertNotEmpty($devices[$payer->id]['person']['addresses']);
+        $device = $response->json('data.0');
+        $this->assertSame('meter', $device['device_type']);
+        $this->assertNotEmpty($device['device_serial']);
+        $this->assertArrayHasKey('geo', $device);
+        $this->assertArrayNotHasKey('person', $device);
+    }
+
+    public function testDevicesOfOtherSitesAreNotListed(): void {
+        $this->createCustomerWithMeter();
+        $cluster = ClusterFactory::new()->create(['manager_id' => $this->user->id]);
+        $otherSite = MiniGridFactory::new()->create(['cluster_id' => $cluster->id]);
+        $this->cityId = CityFactory::new()->create(['country_id' => 1, 'mini_grid_id' => $otherSite->id])->id;
+        $this->createCustomerWithMeter();
+
+        $this->actingAs($this->user)->getJson("/api/mini-grids/{$this->miniGridId}/devices")
+            ->assertStatus(200)->assertJsonCount(1, 'data');
     }
 
     public function testTheNumberOfQueriesDoesNotGrowWithTheNumberOfDevices(): void {
@@ -51,8 +63,25 @@ class MiniGridDevicesTest extends TestCase {
             $this->createCustomerWithMeter();
         }
 
-        // Before, every device owner added one latest-payment query.
+        // Before, serialising every device owner added one latest-payment query.
         $this->assertSame($queriesForOne, $this->countQueriesOfDeviceList());
+    }
+
+    public function testLatestPaymentOfAPersonIgnoresOtherPayerTypesWithTheSameId(): void {
+        $person = $this->createCustomerWithMeter();
+        PaymentHistoryFactory::new()->create([
+            'id' => null,
+            'payer_type' => 'agent',
+            'payer_id' => $person->id,
+            'transaction_id' => 999,
+            'created_at' => now()->addDay(),
+        ]);
+
+        $latest = $person->fresh()->latestPayment;
+
+        $this->assertNotNull($latest);
+        $this->assertSame('person', $latest->payer_type);
+        $this->assertTrue($person->fresh()->is_active);
     }
 
     private function countQueriesOfDeviceList(): int {

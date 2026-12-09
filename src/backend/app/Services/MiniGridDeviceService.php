@@ -35,9 +35,9 @@ class MiniGridDeviceService {
      */
     public function getDevicesByMiniGridId(int $miniGridId): Collection {
         return $this->device->newQuery()
-            // Person appends is_active, which reads latestPayment. Without loading it here that is
-            // one query per device owner.
-            ->with(['device', 'geo', 'person.addresses.city', 'person.latestPayment'])
+            // The owner is only used to find the site. The map that reads this list needs the
+            // device and its location, so the owner is not part of the response.
+            ->with(['device', 'geo'])
             ->whereHasMorph(
                 'device',
                 '*'
