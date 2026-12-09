@@ -35,8 +35,6 @@ class MiniGridDeviceService {
      */
     public function getDevicesByMiniGridId(int $miniGridId): Collection {
         return $this->device->newQuery()
-            // The owner is only used to find the site. The map that reads this list needs the
-            // device and its location, so the owner is not part of the response.
             ->with(['device', 'geo'])
             ->whereHasMorph(
                 'device',
