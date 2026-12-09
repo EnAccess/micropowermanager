@@ -23,11 +23,6 @@ use Propaganistas\LaravelPhone\PhoneNumber;
  * assumes the `tenant` connection is already bound to the company being read.
  */
 class OperatorTenantMetricsService {
-    private const string COUNTRIES_PATH = 'data/countries.json';
-
-    /** @var array<string, array{name: string, currency: string|null}>|null */
-    private ?array $countries = null;
-
     /**
      * @param array<string, string> $usageTypeNamesByValue
      */
@@ -287,13 +282,11 @@ class OperatorTenantMetricsService {
     }
 
     private function countryName(string $countryCode): ?string {
-        if ($this->countries === null) {
-            $contents = file_get_contents(resource_path(self::COUNTRIES_PATH));
-            $decoded = $contents === false ? null : json_decode($contents, true);
-            $this->countries = is_array($decoded) ? $decoded : [];
-        }
+        $countryName = DB::connection('tenant')->table('countries')
+            ->where('country_code', $countryCode)
+            ->value('country_name');
 
-        return $this->countries[$countryCode]['name'] ?? null;
+        return $countryName === null ? null : (string) $countryName;
     }
 
     /** @return list<array{type: string, at: string|null, count: int|null, detail: string|null}> */

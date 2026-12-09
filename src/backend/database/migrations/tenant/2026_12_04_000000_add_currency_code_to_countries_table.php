@@ -11,11 +11,11 @@ return new class extends Migration {
             $table->string('currency_code')->nullable()->after('country_code');
         });
 
-        $countries = json_decode((string) file_get_contents(resource_path('data/countries.json')), true);
+        $countries = json_decode((string) file_get_contents(resource_path('data/countries.json')), true)['data'];
 
-        foreach ($countries as $code => $country) {
+        foreach ($countries as $country) {
             DB::connection('tenant')->table('countries')
-                ->where('country_code', $code)
+                ->where('country_code', $country['country_code'])
                 ->update(['currency_code' => $country['currency']]);
         }
     }

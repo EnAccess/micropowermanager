@@ -8,18 +8,15 @@ return new class extends Migration {
      * Run the migrations.
      */
     public function up(): void {
-        $country = file_get_contents(resource_path('data/countries.json'));
-        $countries = json_decode($country, true);
+        $countries = json_decode((string) file_get_contents(resource_path('data/countries.json')), true)['data'];
 
-        if (is_array($countries)) {
-            foreach ($countries as $code => $country) {
-                DB::connection('tenant')->table('countries')->insert([
-                    'country_code' => $code,
-                    'country_name' => $country['name'],
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
+        foreach ($countries as $country) {
+            DB::connection('tenant')->table('countries')->insert([
+                'country_code' => $country['country_code'],
+                'country_name' => $country['name'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
         }
     }
 
