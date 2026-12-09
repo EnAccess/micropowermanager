@@ -35,7 +35,7 @@ class MiniGridDeviceService {
      */
     public function getDevicesByMiniGridId(int $miniGridId): Collection {
         return $this->device->newQuery()
-            ->with(['device', 'geo', 'person.addresses.city'])
+            ->with(['device', 'geo'])
             ->whereHasMorph(
                 'device',
                 '*'
