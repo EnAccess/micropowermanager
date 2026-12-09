@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
  * plugin sent the message.
  *
  * @property      string|null  $external_message_id
- * @property      string       $status
+ * @property      string       $external_status
  * @property-read Message|null $message
  */
 abstract class BaseProviderMessage extends BaseModel {

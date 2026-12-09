@@ -70,7 +70,7 @@ class AfricasTalkingGateway implements IMessagingGateway {
                 }
 
                 $africasTalkingMessage = [
-                    'status' => $recipient['status'],
+                    'external_status' => $recipient['status'],
                     'external_message_id' => $recipient['messageId'],
                     'status_code' => $recipient['statusCode'],
                 ];

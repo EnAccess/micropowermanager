@@ -65,7 +65,7 @@ class EgoSmsGateway implements IMessagingGateway {
 
         $egoSmsMessage = $this->egoSmsMessage->newQuery()->create([
             'external_message_id' => $response->json('MsgFollowUpUniqueCode'),
-            'status' => $response->json('Status'),
+            'external_status' => $response->json('Status'),
         ]);
         $message->providerMessage()->associate($egoSmsMessage)->save();
     }

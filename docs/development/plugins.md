@@ -263,7 +263,7 @@ Core owns the `messages` table and each message's status, and it talks to the pl
 
 1. **Outgoing.**
    Core calls `send(Message $message)` on the gateway with the message's `body` and `receiver`.
-   The gateway stores the provider's reply in its own table, whose model extends `App\Models\BaseProviderMessage` and keeps the provider's `external_message_id` and `status`.
+   The gateway stores the provider's reply in its own table, whose model extends `App\Models\BaseProviderMessage` and keeps the provider's `external_message_id` and `external_status`.
    It links that row with `$message->providerMessage()->associate($row)->save()`.
    If the provider does not accept the message, the gateway throws `App\Exceptions\MessageNotSentException` with the reason, which is shown on the message.
 2. **Incoming.**

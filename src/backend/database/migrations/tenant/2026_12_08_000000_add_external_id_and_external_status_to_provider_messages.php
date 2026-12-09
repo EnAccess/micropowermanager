@@ -18,8 +18,19 @@ return new class extends Migration {
         'viber_messages' => 'ok',
     ];
 
+    private const array TABLES_WITH_STATUS = [
+        'africas_talking_messages',
+        'textbee_messages',
+    ];
+
     public function up(): void {
         $schema = Schema::connection('tenant');
+
+        foreach (self::TABLES_WITH_STATUS as $tableName) {
+            $schema->table($tableName, function (Blueprint $table) {
+                $table->renameColumn('status', 'external_status');
+            });
+        }
 
         $schema->table('ego_sms_messages', function (Blueprint $table) {
             $table->renameColumn('follow_up_code', 'external_message_id');
@@ -31,13 +42,13 @@ return new class extends Migration {
 
         foreach (self::ACCEPTED_STATUS_BY_TABLE as $tableName => $acceptedStatus) {
             $schema->table($tableName, function (Blueprint $table) {
-                $table->string('status')->nullable()->after('external_message_id');
+                $table->string('external_status')->nullable()->after('external_message_id');
             });
 
-            DB::connection('tenant')->table($tableName)->update(['status' => $acceptedStatus]);
+            DB::connection('tenant')->table($tableName)->update(['external_status' => $acceptedStatus]);
 
             $schema->table($tableName, function (Blueprint $table) {
-                $table->string('status')->nullable(false)->change();
+                $table->string('external_status')->nullable(false)->change();
             });
         }
     }
@@ -47,7 +58,7 @@ return new class extends Migration {
 
         foreach (array_keys(self::ACCEPTED_STATUS_BY_TABLE) as $tableName) {
             $schema->table($tableName, function (Blueprint $table) {
-                $table->dropColumn('status');
+                $table->dropColumn('external_status');
             });
         }
 
@@ -58,5 +69,11 @@ return new class extends Migration {
         $schema->table('ego_sms_messages', function (Blueprint $table) {
             $table->renameColumn('external_message_id', 'follow_up_code');
         });
+
+        foreach (self::TABLES_WITH_STATUS as $tableName) {
+            $schema->table($tableName, function (Blueprint $table) {
+                $table->renameColumn('external_status', 'status');
+            });
+        }
     }
 };

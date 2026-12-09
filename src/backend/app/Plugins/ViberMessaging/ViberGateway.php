@@ -55,7 +55,7 @@ class ViberGateway implements IMessagingGateway {
 
         $viberMessage = $this->viberMessageService->create([
             'external_message_id' => (string) $response->getData()['message_token'],
-            'status' => $response->getData()['status_message'],
+            'external_status' => $response->getData()['status_message'],
         ]);
         $message->providerMessage()->associate($viberMessage)->save();
     }

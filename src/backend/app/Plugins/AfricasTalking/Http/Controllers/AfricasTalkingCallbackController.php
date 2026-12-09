@@ -33,7 +33,7 @@ class AfricasTalkingCallbackController extends Controller {
         $africasTalkingMessage = $this->africasTalkingMessageService->getByExternalMessageId($request->string('id')->toString());
 
         $africasTalkingMessage->update([
-            'status' => $status,
+            'external_status' => $status,
         ]);
 
         $message = $africasTalkingMessage->message;

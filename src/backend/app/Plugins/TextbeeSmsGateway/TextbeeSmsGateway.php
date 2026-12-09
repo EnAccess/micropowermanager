@@ -68,7 +68,7 @@ class TextbeeSmsGateway implements IMessagingGateway {
             $status = $data['success'] ?? 'PENDING';
 
             $textbeeMessage = [
-                'status' => $status,
+                'external_status' => $status,
                 'external_message_id' => $messageId,
                 'created_at_textbee' => null,
             ];

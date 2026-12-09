@@ -20,7 +20,7 @@ class AfricasTalkingDeliveryReportTest extends TestCase {
         foreach ($externalMessageIds as $externalMessageId) {
             $africasTalkingMessage = AfricasTalkingMessage::query()->create([
                 'external_message_id' => $externalMessageId,
-                'status' => 'Success',
+                'external_status' => 'Success',
                 'status_code' => 101,
             ]);
             $message->providerMessage()->associate($africasTalkingMessage)->save();
@@ -42,7 +42,7 @@ class AfricasTalkingDeliveryReportTest extends TestCase {
         $this->reportDelivery('ATXid_1', 'Success');
 
         $this->assertSame(Message::STATUS_DELIVERED, $message->refresh()->status);
-        $this->assertSame('Success', AfricasTalkingMessage::query()->where('external_message_id', 'ATXid_1')->firstOrFail()->status);
+        $this->assertSame('Success', AfricasTalkingMessage::query()->where('external_message_id', 'ATXid_1')->firstOrFail()->external_status);
     }
 
     public function testReportForASupersededAttemptLeavesTheMessageUntouched(): void {
@@ -51,7 +51,7 @@ class AfricasTalkingDeliveryReportTest extends TestCase {
         $this->reportDelivery('ATXid_1', 'Failed');
 
         $this->assertSame(Message::STATUS_SENT, $message->refresh()->status);
-        $this->assertSame('Failed', AfricasTalkingMessage::query()->where('external_message_id', 'ATXid_1')->firstOrFail()->status);
+        $this->assertSame('Failed', AfricasTalkingMessage::query()->where('external_message_id', 'ATXid_1')->firstOrFail()->external_status);
     }
 
     public function testAFailedDeliveryReportFailsTheMessageWithTheReason(): void {
@@ -74,6 +74,6 @@ class AfricasTalkingDeliveryReportTest extends TestCase {
         $this->reportDelivery('ATXid_1', 'Buffered');
 
         $this->assertSame(Message::STATUS_SENT, $message->refresh()->status);
-        $this->assertSame('Buffered', AfricasTalkingMessage::query()->where('external_message_id', 'ATXid_1')->firstOrFail()->status);
+        $this->assertSame('Buffered', AfricasTalkingMessage::query()->where('external_message_id', 'ATXid_1')->firstOrFail()->external_status);
     }
 }

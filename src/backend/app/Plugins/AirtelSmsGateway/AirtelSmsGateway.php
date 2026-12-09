@@ -48,7 +48,7 @@ class AirtelSmsGateway implements IMessagingGateway {
 
         $airtelSmsMessage = $this->airtelSmsMessage->newQuery()->create([
             'external_message_id' => $externalMessageId,
-            'status' => 'ESME_ROK',
+            'external_status' => 'ESME_ROK',
         ]);
         $message->providerMessage()->associate($airtelSmsMessage)->save();
     }

@@ -56,7 +56,7 @@ class AirtelSmsGatewayTest extends TestCase {
         $airtelSmsMessage = $message->providerMessage;
         $this->assertInstanceOf(AirtelSmsMessage::class, $airtelSmsMessage);
         $this->assertSame('smsc-message-1', $airtelSmsMessage->external_message_id);
-        $this->assertSame('ESME_ROK', $airtelSmsMessage->status);
+        $this->assertSame('ESME_ROK', $airtelSmsMessage->external_status);
     }
 
     public function testAFailedSubmissionIsMarkedAsFailedWithTheReason(): void {
