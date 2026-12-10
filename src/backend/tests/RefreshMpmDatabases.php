@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Schema;
  * both MPM connections:
  * - Once per PHP process it runs all DDL and migrations: `migrate:fresh` on the central database,
  *   then drop, create and migrate of the tenant database, named by the test company convention
- *   (TestCompany::TEST_COMPANY_DATABASE_NAME). It also seeds the default roles and permissions
+ *   (TestCompany::databaseName()). It also seeds the default roles and permissions
  *   every tenant needs. Running this once per process keeps it cheap, and it has to happen before
  *   any transaction is opened because MySQL implicitly commits an open transaction on DDL.
  * - Before every test it points the `tenant` connection at that database and opens a transaction
@@ -59,8 +59,8 @@ trait RefreshMpmDatabases {
      */
     private function recreateTenantDatabase(): void {
         $centralSchema = Schema::connection('micro_power_manager');
-        $centralSchema->dropDatabaseIfExists(TestCompany::TEST_COMPANY_DATABASE_NAME);
-        $centralSchema->createDatabase(TestCompany::TEST_COMPANY_DATABASE_NAME);
+        $centralSchema->dropDatabaseIfExists(TestCompany::databaseName());
+        $centralSchema->createDatabase(TestCompany::databaseName());
 
         Artisan::call(
             'migrate',
@@ -75,7 +75,7 @@ trait RefreshMpmDatabases {
      * company's database here.
      */
     private function buildTenantConnection(): void {
-        resolve(DatabaseProxyManagerService::class)->buildDatabaseConnectionTestCompany(TestCompany::TEST_COMPANY_DATABASE_NAME);
+        resolve(DatabaseProxyManagerService::class)->buildDatabaseConnectionTestCompany(TestCompany::databaseName());
     }
 
     /**

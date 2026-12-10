@@ -6,7 +6,6 @@ use App\Services\ClustersDashboardCacheDataService;
 use App\Services\ClusterTransactionService;
 use Database\Factories\ClusterFactory;
 use Database\Factories\UserFactory;
-use Illuminate\Support\Facades\Cache;
 use Mockery\MockInterface;
 use Tests\TestCase;
 
@@ -16,7 +15,6 @@ class ClustersDashboardRevenueBoxTest extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        Cache::flush();
 
         $this->user = UserFactory::new()->create();
         $this->user->syncRoles('admin');

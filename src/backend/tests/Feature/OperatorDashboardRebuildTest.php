@@ -21,7 +21,6 @@ class OperatorDashboardRebuildTest extends TestCase {
     protected function setUp(): void {
         parent::setUp();
 
-        Cache::flush();
         $this->operatorDashboardService = resolve(OperatorDashboardService::class);
     }
 
@@ -206,7 +205,7 @@ class OperatorDashboardRebuildTest extends TestCase {
 
             CompanyDatabase::query()->create([
                 'company_id' => $company->id,
-                'database_name' => TestCompany::TEST_COMPANY_DATABASE_NAME,
+                'database_name' => TestCompany::databaseName(),
             ]);
         }
     }
