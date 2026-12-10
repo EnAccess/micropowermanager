@@ -33,6 +33,10 @@ class TextbeeSmsGatewayServiceProvider extends ServiceProvider implements IMessa
         return TextbeeSmsGateway::class;
     }
 
+    public function messagingChannel(): string {
+        return 'sms';
+    }
+
     public function boot(): void {
         $this->app->register(RouteServiceProvider::class);
         $this->commands([InstallPackage::class, FetchIncomingSms::class]);

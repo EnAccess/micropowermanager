@@ -112,86 +112,41 @@ export class MessageService {
   }
 
   async sendMaintenanceSms(maintenanceData) {
-    console.log("maintenanceData: ", maintenanceData)
-    try {
-      let sendSmsPM = {
-        person_id: maintenanceData.assigned.id,
-        message:
-          maintenanceData.description +
-          "\n Amount : " +
-          maintenanceData.amount +
-          "\n Due Date " +
-          maintenanceData.dueDate,
-        senderId: maintenanceData.creator,
-      }
-      let response = await this.repository.send(sendSmsPM, "single")
-      if (response.status === 200 || response.status === 201) {
-        return response
-      } else {
-        return new ErrorHandler(response.error, "http", response.status)
-      }
-    } catch (e) {
-      let errorMessage = e.response.data.message
-      return new ErrorHandler(errorMessage, "http")
-    }
+    return this.sendSingle({
+      person_id: maintenanceData.assigned.id,
+      message:
+        maintenanceData.description +
+        "\n Amount : " +
+        maintenanceData.amount +
+        "\n Due Date " +
+        maintenanceData.dueDate,
+      senderId: maintenanceData.creator,
+    })
   }
 
   async sendToNumber(type, message, phone, senderId) {
-    let sendSmsPM = {
+    return this.sendSingle({
       type: type,
       message: message,
       phone: phone,
       senderId: senderId,
-    }
-    try {
-      let response = await this.repository.send(sendSmsPM, "single")
-      if (response.status === 200 || response.status === 201) {
-        return response
-      } else {
-        return new ErrorHandler(response.error, "http", response.status)
-      }
-    } catch (e) {
-      if (e.response.status === 422) {
-        return new ErrorHandler(
-          e.response.data.message,
-          "http",
-          e.response.status,
-        )
-      }
-      return new ErrorHandler(
-        e.response.data.message,
-        "http",
-        e.response.status,
-      )
-    }
+    })
   }
 
   async sendToPerson(message, personId, senderId) {
-    let sendSmsPM = {
+    return this.sendSingle({
       message: message,
       person_id: personId,
       senderId: senderId,
-    }
+    })
+  }
+
+  async sendSingle(payload) {
     try {
-      let response = await this.repository.send(sendSmsPM, "single")
-      if (response.status === 200 || response.status === 201) {
-        return response
-      } else {
-        return new ErrorHandler(response.error, "http", response.status)
-      }
+      return await this.repository.send(payload, "single")
     } catch (e) {
-      if (e.response.status === 422) {
-        return new ErrorHandler(
-          e.response.data.message,
-          "http",
-          e.response.status,
-        )
-      }
-      return new ErrorHandler(
-        e.response.data.message,
-        "http",
-        e.response.status,
-      )
+      const errorMessage = e.response?.data?.message || e.message
+      throw new ErrorHandler(errorMessage, "http", e.response?.status)
     }
   }
 
@@ -219,12 +174,10 @@ export class MessageService {
     this.resetLists()
     try {
       const response = await this.repository.send(sendSmsPM, "bulk")
-      if (response.status !== 200 && response.status !== 201) {
-        return new ErrorHandler(response.error, "http", response.status)
-      }
       return response.data.data
     } catch (e) {
-      return new ErrorHandler(e, "http")
+      const errorMessage = e.response?.data?.message || e.message
+      throw new ErrorHandler(errorMessage, "http", e.response?.status)
     }
   }
 

@@ -401,6 +401,12 @@
                           transaction.triggered_message.error_message
                         "
                       />
+                      <messaging-provider-icon
+                        :provider="
+                          transaction.triggered_message.messaging_provider
+                        "
+                        :direction="transaction.triggered_message.direction"
+                      />
                     </div>
                   </div>
                 </md-card-content>
@@ -455,6 +461,7 @@ import { TransactionService } from "@/services/TransactionService.js"
 import MessageDeliveryStatus, {
   hasDeliveryStatus,
 } from "@/shared/MessageDeliveryStatus.vue"
+import MessagingProviderIcon from "@/shared/MessagingProviderIcon.vue"
 import Widget from "@/shared/Widget.vue"
 
 export default {
@@ -465,6 +472,7 @@ export default {
     AgentTransactionDetail,
     CashTransactionDetail,
     MessageDeliveryStatus,
+    MessagingProviderIcon,
     SmsTransactionDetail,
     PaymentHistoryChart,
   },

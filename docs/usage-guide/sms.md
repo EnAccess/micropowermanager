@@ -55,23 +55,47 @@ AfricasTalking provides reliable, high-volume SMS delivery with wide coverage ac
 
 ---
 
-## Configuring Your SMS Gateway
+## Configuring Your Messaging Providers
 
-After enabling and configuring one or more SMS gateway plugins, you must select which gateway to use for sending messages.
+After enabling and configuring one or more messaging plugins, you must select which providers send your messages.
+You pick a default provider and, optionally, a fallback provider.
 
-### Setting Your Preferred SMS Gateway
+### Setting Your Default and Fallback Provider
 
 1. Navigate to **Settings** → **Configuration** → **Main Settings**
-2. Scroll to the **SMS Gateway** dropdown field
-3. Select your preferred gateway from the available options:
+2. In the **Default Messaging Provider** dropdown field, select the provider that sends every message first:
    - **Africa's Talking** - Available when the AfricasTalking plugin is enabled
    - **TextBee SMS Gateway** - Available when the TextBee plugin is enabled
    - **Viber Messaging** - Available when the Viber plugin is enabled
+3. Optionally, select a different provider in the **Fallback Messaging Provider** dropdown field.
+   It can be chosen once a default provider is selected.
+   Choose **None** to send through the default provider only.
 4. Click **Save** to apply your selection
 
 ![img.png](images/sms-gateways.png)
 
-> **Important:** You must have at least one SMS gateway plugin enabled and configured before you can select it in the settings. The dropdown will only show gateways that are currently active.
+> **Important:** You must have at least one messaging plugin enabled and configured before you can select it in the settings.
+> Installed plugins that are not active are listed greyed out and cannot be selected.
+
+### How Messages Are Sent
+
+- Every outgoing message is sent through the default provider first.
+- If the default provider cannot send it, for example because the receiver has no Viber account, the provider is unreachable or its credentials are wrong, the message is sent through the fallback provider.
+- Each message shows an icon for the channel it was sent or received on, such as SMS or Viber.
+  Hover over the icon to see the provider's name.
+- If a selected provider is deactivated later, Main Settings keeps showing it with a warning.
+  While the default provider is inactive, messages go through the fallback provider.
+  Without an active fallback provider, messages cannot be sent.
+
+### When Sending Fails
+
+- A message you send yourself, for example from a customer's message history or the SMS list, is sent straight away.
+  If every provider fails, an error notification shows each provider's reason.
+  The message is not retried automatically.
+- Messages sent automatically, such as transaction confirmations, and bulk messages are queued.
+  If every provider fails, the message is marked as not delivered and is tried once more after 5 minutes.
+- A failed message is marked **Not delivered** in the SMS list, in the customer's message history and on the transaction page.
+  Click **Not delivered** to see each provider's reason.
 
 ## Choosing the Right SMS Gateway
 

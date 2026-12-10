@@ -2,9 +2,13 @@
 
 namespace App\Services;
 
-use App\Exceptions\MessagingGatewayNotConfiguredException;
 use App\Lib\IMessagingPluginProvider;
+use Illuminate\Container\Attributes\Scoped;
 
+/**
+ * Scoped so that serializing many messages, each looking up its plugin, shares one memoized plugin list.
+ */
+#[Scoped]
 class MessagingGatewayResolver {
     public function __construct(
         private PluginsService $pluginsService,
@@ -15,52 +19,52 @@ class MessagingGatewayResolver {
      * @return array<string, IMessagingPluginProvider> keyed by plugin slug
      */
     public function messagingPlugins(): array {
-        /** @var array<string, IMessagingPluginProvider> $providers */
-        $providers = app()->getProviders(IMessagingPluginProvider::class);
+        return once(function (): array {
+            /** @var array<string, IMessagingPluginProvider> $providers */
+            $providers = app()->getProviders(IMessagingPluginProvider::class);
 
-        return collect($providers)
-            ->keyBy(fn (IMessagingPluginProvider $provider): string => $provider->slug())
-            ->all();
+            return collect($providers)
+                ->keyBy(fn (IMessagingPluginProvider $provider): string => $provider->slug())
+                ->all();
+        });
     }
 
     /**
-     * The gateways the tenant can choose from, i.e. its active messaging plugins.
+     * Every installed messaging plugin, so a selected but inactive one stays visible in the settings.
      *
-     * @return list<array{slug: string, display_name: string}>
+     * @return list<array{slug: string, display_name: string, channel: string, is_active: bool}>
      */
     public function availableGateways(): array {
-        $activePlugins = array_filter(
-            $this->messagingPlugins(),
-            fn (IMessagingPluginProvider $provider): bool => $this->pluginsService->isPluginActive($provider->slug()),
-        );
-
         return array_values(array_map(
-            fn (IMessagingPluginProvider $provider): array => ['slug' => $provider->slug(), 'display_name' => $provider->displayName()],
-            $activePlugins,
+            fn (IMessagingPluginProvider $provider): array => [
+                'slug' => $provider->slug(),
+                'display_name' => $provider->displayName(),
+                'channel' => $provider->messagingChannel(),
+                'is_active' => $this->pluginsService->isPluginActive($provider->slug()),
+            ],
+            $this->messagingPlugins(),
         ));
     }
 
     /**
-     * @throws MessagingGatewayNotConfiguredException
+     * The primary and then the secondary messaging plugin, as long as each is installed and active.
+     *
+     * @return list<IMessagingPluginProvider>
      */
-    public function configuredGateway(): IMessagingPluginProvider {
-        $slug = $this->mainSettingsService->getAll()->first()?->sms_gateway_plugin_slug;
-        $provider = $slug === null ? null : $this->messagingPlugins()[$slug] ?? null;
+    public function messagingGateways(): array {
+        $mainSettings = $this->mainSettingsService->getAll()->first();
+        $messagingPlugins = $this->messagingPlugins();
 
-        if (!$provider instanceof IMessagingPluginProvider || !$this->pluginsService->isPluginActive($slug)) {
-            throw new MessagingGatewayNotConfiguredException();
-        }
-
-        return $provider;
+        return collect([$mainSettings?->messaging_plugin_slug_primary, $mainSettings?->messaging_plugin_slug_secondary])
+            ->filter()
+            ->unique()
+            ->map(fn (string $slug): ?IMessagingPluginProvider => $messagingPlugins[$slug] ?? null)
+            ->filter(fn (?IMessagingPluginProvider $provider): bool => $provider instanceof IMessagingPluginProvider && $this->pluginsService->isPluginActive($provider->slug()))
+            ->values()
+            ->all();
     }
 
     public function isConfigured(): bool {
-        try {
-            $this->configuredGateway();
-
-            return true;
-        } catch (MessagingGatewayNotConfiguredException) {
-            return false;
-        }
+        return $this->messagingGateways() !== [];
     }
 }

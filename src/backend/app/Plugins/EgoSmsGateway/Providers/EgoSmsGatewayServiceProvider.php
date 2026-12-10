@@ -32,6 +32,10 @@ class EgoSmsGatewayServiceProvider extends ServiceProvider implements IMessaging
         return EgoSmsGateway::class;
     }
 
+    public function messagingChannel(): string {
+        return 'sms';
+    }
+
     public function boot(): void {
         $this->app->register(RouteServiceProvider::class);
         $this->commands([InstallPackage::class]);

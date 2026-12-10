@@ -47,10 +47,10 @@ Incoming SMS and delivery reports are not supported.
 
 The password is stored encrypted.
 
-## Step 3: Select EgoSMS as your SMS gateway
+## Step 3: Select EgoSMS as your messaging provider
 
 1. Navigate to **Settings** → **Configuration** → **Main Settings**
-2. Select **EgoSMS Gateway** in the **SMS Gateway** dropdown field
+2. Select **EgoSMS Gateway** in the **Default Messaging Provider** dropdown field (or **Fallback Messaging Provider**, to use EgoSMS only when the default provider cannot send a message)
 3. Click **Save**
 
 ## Step 4: Test SMS functionality
@@ -72,12 +72,12 @@ The password is stored encrypted.
 
 A failed SMS shows the reason in the SMS list.
 
-| Message                                        | What to do                                                                                                                                  |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EgoSMS credentials are not configured.`       | Enter the username, password and sender ID (step 2).                                                                                        |
-| `EgoSMS message sending failed: …`             | EgoSMS refused the SMS. The text after the colon is the reason EgoSMS gave, for example a wrong username or password, or not enough credit. |
-| `Could not reach EgoSMS: …`                    | The server could not connect to EgoSMS. Check its internet connection and try again.                                                        |
-| `No active messaging gateway is configured. …` | Enable the plugin and select EgoSMS as the SMS gateway in Main Settings (step 3).                                                           |
+| Message                                         | What to do                                                                                                                                  |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EgoSMS credentials are not configured.`        | Enter the username, password and sender ID (step 2).                                                                                        |
+| `EgoSMS message sending failed: …`              | EgoSMS refused the SMS. The text after the colon is the reason EgoSMS gave, for example a wrong username or password, or not enough credit. |
+| `Could not reach EgoSMS: …`                     | The server could not connect to EgoSMS. Check its internet connection and try again.                                                        |
+| `No active messaging provider is configured. …` | Enable the plugin and select EgoSMS as the default (or fallback) messaging provider in Main Settings (step 3).                              |
 
 ## References
 

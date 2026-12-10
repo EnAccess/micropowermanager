@@ -51,6 +51,19 @@ class SettingsImportControllerTest extends TestCase {
         $this->assertSame(14, MainSettings::query()->firstOrFail()->down_payment_max_token_days);
     }
 
+    public function testImportStoresTheMessagingProviders(): void {
+        $user = UserFactory::new()->create();
+        $this->assignPermission($user, 'settings');
+
+        $this->actingAs($user)->postJson('/api/import/settings', [
+            'data' => [['messaging_plugin_slug_primary' => 'viber_messaging', 'messaging_plugin_slug_secondary' => 'africas_talking']],
+        ])->assertStatus(200);
+
+        $settings = MainSettings::query()->firstOrFail();
+        $this->assertSame('viber_messaging', $settings->messaging_plugin_slug_primary);
+        $this->assertSame('africas_talking', $settings->messaging_plugin_slug_secondary);
+    }
+
     public function testImportRejectsABareSettingsObjectPayload(): void {
         $user = UserFactory::new()->create();
         $this->assignPermission($user, 'settings');

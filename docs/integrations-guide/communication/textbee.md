@@ -91,10 +91,10 @@ This command fetches new messages from the TextBee API and processes them the sa
 It runs automatically on a schedule when the plugin is active, so no manual setup is needed.
 It tracks the last poll timestamp so it only fetches messages received since the previous run.
 
-## Step 6: Select TextBee as Your SMS Gateway
+## Step 6: Select TextBee as Your Messaging Provider
 
 1. Navigate to **Settings** → **Configuration** → **Main Settings**
-2. Scroll to the **SMS Gateway** dropdown field
+2. Scroll to the **Default Messaging Provider** dropdown field (or **Fallback Messaging Provider**, to use TextBee only when the default provider cannot send a message)
 3. Select **TextBee SMS Gateway** from the list
 4. Click **Save** to apply your selection
 
@@ -124,11 +124,11 @@ Visit [TextBee Pricing](https://textbee.dev/) for more details.
   - Verify the TextBee app is running on your Android device
   - Check that your device has cellular connectivity
   - Ensure API credentials are correct in MPM
-  - Verify TextBee is selected in Main Settings
-- **"No active messaging gateway" error**:
+  - Verify TextBee is selected as the default (or fallback) messaging provider in Main Settings
+- **"No active messaging provider" error**:
   - Verify the plugin is enabled in MPM Settings → Plugins
   - Check that credentials are properly configured
-  - Ensure TextBee is selected as the SMS gateway in Main Settings
+  - Ensure TextBee is selected as the default (or fallback) messaging provider in Main Settings
 - **Authentication errors**:
   - Double-check API key and Device ID in plugin settings
   - Try regenerating the API key in TextBee dashboard
@@ -139,7 +139,7 @@ Visit [TextBee Pricing](https://textbee.dev/) for more details.
 2. Review MPM logs for any error messages
 3. Verify your TextBee account hasn't exceeded message limits
 4. Test with different phone numbers to ensure compatibility
-5. Confirm TextBee is selected in Settings → Main Settings
+5. Confirm TextBee is selected as the default (or fallback) messaging provider in Settings → Main Settings
 
 ## Production Considerations
 

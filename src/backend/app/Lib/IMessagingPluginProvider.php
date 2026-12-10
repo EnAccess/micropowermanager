@@ -12,4 +12,9 @@ interface IMessagingPluginProvider extends IMpmPluginProvider {
      * @return class-string<IMessagingGateway>
      */
     public function messagingGateway(): string;
+
+    /**
+     * The channel the plugin carries messages over, e.g. `sms`, `viber` or `whatsapp`. The UI picks the message icon from it.
+     */
+    public function messagingChannel(): string;
 }
