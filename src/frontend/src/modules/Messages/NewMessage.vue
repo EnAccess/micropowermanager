@@ -313,10 +313,7 @@ export default {
               this.alertNotify("success", this.$tc("phrases.bulkSms", 2))
             }
           } catch (exception) {
-            this.alertNotify(
-              "error",
-              "SMS service failed with following error" + exception.message,
-            )
+            this.alertNotify("error", exception.message)
           }
         this.message = ""
         this.$validator.reset()
