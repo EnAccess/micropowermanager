@@ -12,9 +12,6 @@ export class UserService {
       id: null,
       name: null,
       email: null,
-      phone: null,
-      street: null,
-      cityId: null,
       roles: [],
     }
   }
@@ -23,12 +20,6 @@ export class UserService {
       id: user.id,
       name: user.name,
       email: user.email,
-      phone: user.address_details ? user.address_details.phone : null,
-      street: user.address_details ? user.address_details.street : null,
-      cityId:
-        user.address_details && user.address_details.city
-          ? user.address_details.city.id
-          : null,
       roles: user.roles,
     }
     return this.user
@@ -95,21 +86,6 @@ export class UserService {
       throw toRequestError(e)
     }
 
-    if (this.user.phone || this.user.street || this.user.cityId) {
-      const addressData = {
-        id: this.user.id,
-        name: this.user.name,
-        phone: this.user.phone,
-        street: this.user.street,
-        city_id: this.user.cityId,
-      }
-      try {
-        await this.repository.putAddress(addressData)
-      } catch (e) {
-        throw toRequestError(e)
-      }
-    }
-
     this.resetUser()
     return this.user
   }
@@ -130,9 +106,6 @@ export class UserService {
       id: null,
       name: null,
       email: null,
-      phone: null,
-      street: null,
-      cityId: null,
     }
   }
 }
