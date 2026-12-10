@@ -395,10 +395,13 @@ To run the backend tests, cd into the backend directory `src/backend` and then u
 composer test
 ```
 
+This runs the suite in parallel, one process per CPU core.
 PHPUnit options are passed after `--`, for example `composer test -- --filter=TestName`.
 
-`php artisan test` works as well, provided OPcache is enabled as described in [Local PHP installation](#local-php-installation).
+`php artisan test --parallel --testdox` works as well, provided OPcache is enabled as described in [Local PHP installation](#local-php-installation).
 
 > [!NOTE]
-> Tests are run on a test database (`mpm_testing`) that is created when docker compose is run.
-> Tests must be run outside the backend container to avoid conflicting environment configurations.
+> Each test process gets its own central (`mpm_testing`) and tenant test database (`TestCompany_1`), both suffixed with `_test_<process number>` when run in parallel.
+
+> [!WARNING]
+> Tests cannot be run from inside the backend container as the environment configurations are conflicting.
