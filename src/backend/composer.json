@@ -114,7 +114,11 @@
     "rector-version": "vendor/bin/rector --version",
     "test": [
       "Composer\\Config::disableProcessTimeout",
-      "@php -d opcache.enable_cli=1 artisan test --parallel --testdox"
+      "@php -d opcache.enable_cli=1 vendor/bin/phpunit"
+    ],
+    "test-parallel": [
+      "Composer\\Config::disableProcessTimeout",
+      "@php artisan test --parallel --testdox --passthru-php=\"'-d' 'opcache.enable_cli=1'\""
     ],
     "quality:check": [
       "@php-cs-fixer-check",

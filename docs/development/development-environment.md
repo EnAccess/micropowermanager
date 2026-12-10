@@ -395,8 +395,13 @@ To run the backend tests, cd into the backend directory `src/backend` and then u
 composer test
 ```
 
-This runs the suite in parallel, one process per CPU core.
-PHPUnit options are passed after `--`, for example `composer test -- --filter=TestName`.
+To run the suite in parallel, one process per CPU core, use:
+
+```sh
+composer test-parallel
+```
+
+PHPUnit options are passed after `--` to both, for example `composer test -- --filter=TestName`.
 
 `php artisan test --parallel --testdox` works as well, provided OPcache is enabled as described in [Local PHP installation](#local-php-installation).
 
