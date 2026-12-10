@@ -4,13 +4,23 @@ namespace Tests;
 
 use App\Models\Company;
 use App\Services\CompanyDatabaseService;
+use Illuminate\Support\Facades\ParallelTesting;
 
 class TestCompany {
     public const TEST_COMPANY_NAME = 'Test Company';
-    public const TEST_COMPANY_DATABASE_NAME = 'TestCompany_1';
     public const TEST_COMPANY_PASSWORD = '123123';
     public const TEST_COMPANY_ADMIN_EMAIL = 'test@example.com';
     public const TEST_COMPANY_ID = 1;
+
+    /**
+     * Each parallel test process gets its own tenant database, suffixed like Laravel suffixes the
+     * central database, so processes never drop or write each other's tenant tables.
+     */
+    public static function databaseName(): string {
+        $token = ParallelTesting::token();
+
+        return $token === false ? 'TestCompany_1' : 'TestCompany_1_test_'.$token;
+    }
 }
 
 /**
@@ -43,7 +53,7 @@ trait CreateTenantCompany {
 
         resolve(CompanyDatabaseService::class)->createRecord([
             'company_id' => TestCompany::TEST_COMPANY_ID,
-            'database_name' => TestCompany::TEST_COMPANY_DATABASE_NAME,
+            'database_name' => TestCompany::databaseName(),
         ]);
     }
 }

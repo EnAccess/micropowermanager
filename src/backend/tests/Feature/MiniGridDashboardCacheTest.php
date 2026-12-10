@@ -9,7 +9,6 @@ use Database\Factories\ConnectionGroupFactory;
 use Database\Factories\ConnectionTypeFactory;
 use Database\Factories\MiniGridFactory;
 use Database\Factories\UserFactory;
-use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class MiniGridDashboardCacheTest extends TestCase {
@@ -20,7 +19,6 @@ class MiniGridDashboardCacheTest extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        Cache::flush();
 
         $this->user = UserFactory::new()->create();
         $this->user->syncRoles('admin');

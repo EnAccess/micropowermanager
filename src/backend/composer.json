@@ -42,6 +42,7 @@
   },
   "require-dev": {
     "barryvdh/laravel-debugbar": "^3.5",
+    "brianium/paratest": "^7.8",
     "driftingly/rector-laravel": "^2.0",
     "filp/whoops": "^2.0",
     "friendsofphp/php-cs-fixer": "^3.64",
@@ -113,7 +114,7 @@
     "rector-version": "vendor/bin/rector --version",
     "test": [
       "Composer\\Config::disableProcessTimeout",
-      "@php -d opcache.enable_cli=1 vendor/bin/phpunit"
+      "@php -d opcache.enable_cli=1 artisan test --parallel --testdox"
     ],
     "quality:check": [
       "@php-cs-fixer-check",
