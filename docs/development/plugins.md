@@ -245,7 +245,9 @@ A payment for a device whose vending plugin is disabled fails with that reason.
 A plugin that sends messages to customers (SMS, Viber, WhatsApp, …) has its service provider name the class that sends them.
 That class implements `App\Lib\IMessagingGateway`.
 
-This is declared by `App\Lib\IMessagingPluginProvider::messagingGateway()`, which extends `IMpmPluginProvider`:
+This is declared by `App\Lib\IMessagingPluginProvider::messagingGateway()`, which extends `IMpmPluginProvider`.
+`messagingChannel()` names the channel the plugin carries messages over, for example `sms`, `viber` or `whatsapp`.
+The UI shows that channel's icon on every message the plugin sends or receives, and a generic chat icon for a channel it does not know:
 
 ```php
 // Providers/YourPluginServiceProvider.php
@@ -255,17 +257,24 @@ class YourPluginServiceProvider extends ServiceProvider implements IMessagingPlu
     public function messagingGateway(): string {
         return YourPluginGateway::class;
     }
+
+    public function messagingChannel(): string {
+        return 'sms';
+    }
 }
 ```
 
-Every active messaging plugin can be picked as the gateway in Main Settings.
+Every installed messaging plugin can be picked as the default or fallback messaging provider in Main Settings.
+Core sends each message through the default provider first and through the fallback provider when the default one fails.
 Core owns the `messages` table and each message's status, and it talks to the plugin in three directions:
 
 1. **Outgoing.**
    Core calls `send(Message $message)` on the gateway with the message's `body` and `receiver`.
    The gateway stores the provider's reply in its own table, whose model extends `App\Models\BaseProviderMessage` and keeps the provider's `external_message_id` and `external_status`.
    It links that row with `$message->providerMessage()->associate($row)->save()`.
-   If the provider does not accept the message, the gateway throws `App\Exceptions\MessageNotSentException` with the reason, which is shown on the message.
+   If the provider does not accept the message or cannot reach the receiver, the gateway throws `App\Exceptions\MessageNotSentException` with the reason.
+   Core then tries the fallback provider.
+   When every provider fails, each provider's reason is shown on the message.
 2. **Incoming.**
    The plugin's webhook or polling command passes each received message to `MessageService::receive($sender, $body, YourPluginServiceProvider::SLUG)`.
    Core logs it, routes ticket replies, and fires `MessageReceivedEvent` for the listeners (resend information, payment SMS parsing, meter keywords).

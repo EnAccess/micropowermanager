@@ -85,10 +85,10 @@ This guide will walk you through the complete setup process for integrating Afri
 
 ![Register callback URL for sms delivery](../images/africanstalking-sms-delivery-callback.png)
 
-## Step 7: Select AfricasTalking as Your SMS Gateway
+## Step 7: Select AfricasTalking as Your Messaging Provider
 
 1. Navigate to **Settings** → **Configuration** → **Main Settings**
-2. Scroll to the **SMS Gateway** dropdown field
+2. Scroll to the **Default Messaging Provider** dropdown field (or **Fallback Messaging Provider**, to use AfricasTalking only when the default provider cannot send a message)
 3. Select **Africa's Talking** from the list
 4. Click **Save** to apply your selection
 
@@ -110,7 +110,7 @@ This guide will walk you through the complete setup process for integrating Afri
 
 - **SMS not sending**:
   - Verify API credentials and check if the plugin is properly enabled
-  - Ensure AfricasTalking is selected in Main Settings
+  - Ensure AfricasTalking is selected as the default (or fallback) messaging provider in Main Settings
   - Check your AfricasTalking account balance
 - **Delivery reports not updating**:
   - Ensure callback URL is correctly configured and accessible
@@ -124,7 +124,7 @@ This guide will walk you through the complete setup process for integrating Afri
 1. Check MPM logs for any error messages
 2. Verify SMS delivery in AfricasTalking dashboard
 3. Test with different phone numbers to ensure compatibility
-4. Confirm AfricasTalking is selected in Settings → Main Settings
+4. Confirm AfricasTalking is selected as the default (or fallback) messaging provider in Settings → Main Settings
 5. Check delivery reports in AfricasTalking dashboard
 
 ## Production Considerations
