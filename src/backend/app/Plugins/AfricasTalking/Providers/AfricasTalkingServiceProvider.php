@@ -33,6 +33,10 @@ class AfricasTalkingServiceProvider extends ServiceProvider implements IMessagin
         return AfricasTalkingGateway::class;
     }
 
+    public function messagingChannel(): string {
+        return 'sms';
+    }
+
     public function boot(Filesystem $filesystem): void {
         $this->app->register(RouteServiceProvider::class);
         $this->commands([InstallPackage::class]);

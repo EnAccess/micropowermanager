@@ -32,6 +32,10 @@ class AirtelSmsGatewayServiceProvider extends ServiceProvider implements IMessag
         return AirtelSmsGateway::class;
     }
 
+    public function messagingChannel(): string {
+        return 'sms';
+    }
+
     public function boot(): void {
         $this->app->register(RouteServiceProvider::class);
         $this->commands([InstallPackage::class]);

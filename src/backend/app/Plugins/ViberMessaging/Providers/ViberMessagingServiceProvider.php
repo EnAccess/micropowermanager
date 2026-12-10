@@ -33,6 +33,10 @@ class ViberMessagingServiceProvider extends ServiceProvider implements IMessagin
         return ViberGateway::class;
     }
 
+    public function messagingChannel(): string {
+        return 'viber';
+    }
+
     public function boot(Filesystem $filesystem): void {
         $this->app->register(RouteServiceProvider::class);
         $this->commands([InstallPackage::class]);
