@@ -206,12 +206,10 @@
             <md-select
               name="messaging_provider_secondary"
               id="messaging_provider_secondary"
-              v-model="
-                mainSettingsService.mainSettings.messagingPluginSlugSecondary
-              "
+              v-model="secondaryProviderSlug"
               :disabled="!primaryProvider"
             >
-              <md-option :value="null">{{ $tc("words.none") }}</md-option>
+              <md-option value="">{{ $tc("words.none") }}</md-option>
               <md-option
                 v-for="provider in fallbackProviders"
                 :key="provider.slug"
@@ -290,6 +288,19 @@ export default {
       return this.findProvider(
         this.mainSettingsService.mainSettings.messagingPluginSlugPrimary,
       )
+    },
+    // md-select throws when an option's value is null, so "None" is "" in the select and null in the settings.
+    secondaryProviderSlug: {
+      get() {
+        return (
+          this.mainSettingsService.mainSettings.messagingPluginSlugSecondary ??
+          ""
+        )
+      },
+      set(slug) {
+        this.mainSettingsService.mainSettings.messagingPluginSlugSecondary =
+          slug || null
+      },
     },
     secondaryProvider() {
       return this.findProvider(
