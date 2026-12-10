@@ -99,7 +99,7 @@ class Message extends BaseModel {
             return null;
         }
 
-        return ['display_name' => $provider->displayName(), 'channel' => $provider->messagingChannel()];
+        return ['display_name' => $provider->displayName(), 'channel' => $provider->messagingChannel()->value];
     }
 
     /**

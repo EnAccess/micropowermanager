@@ -39,7 +39,7 @@ class MessagingGatewayResolver {
             fn (IMessagingPluginProvider $provider): array => [
                 'slug' => $provider->slug(),
                 'display_name' => $provider->displayName(),
-                'channel' => $provider->messagingChannel(),
+                'channel' => $provider->messagingChannel()->value,
                 'is_active' => $this->pluginsService->isPluginActive($provider->slug()),
             ],
             $this->messagingPlugins(),

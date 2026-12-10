@@ -246,8 +246,9 @@ A plugin that sends messages to customers (SMS, Viber, WhatsApp, …) has its se
 That class implements `App\Lib\IMessagingGateway`.
 
 This is declared by `App\Lib\IMessagingPluginProvider::messagingGateway()`, which extends `IMpmPluginProvider`.
-`messagingChannel()` names the channel the plugin carries messages over, for example `sms`, `viber` or `whatsapp`.
-The UI shows that channel's icon on every message the plugin sends or receives, and a generic chat icon for a channel it does not know:
+`messagingChannel()` returns the `App\Enums\MessagingChannel` the plugin carries messages over, for example `MessagingChannel::Sms`.
+The UI shows that channel's icon on every message the plugin sends or receives.
+A plugin for a new channel adds a case to the enum and an icon to `src/frontend/src/shared/MessagingProviderIcon.vue`:
 
 ```php
 // Providers/YourPluginServiceProvider.php
@@ -258,8 +259,8 @@ class YourPluginServiceProvider extends ServiceProvider implements IMessagingPlu
         return YourPluginGateway::class;
     }
 
-    public function messagingChannel(): string {
-        return 'sms';
+    public function messagingChannel(): MessagingChannel {
+        return MessagingChannel::Sms;
     }
 }
 ```

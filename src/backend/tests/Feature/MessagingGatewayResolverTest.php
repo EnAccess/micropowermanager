@@ -15,13 +15,12 @@ use Database\Factories\UserFactory;
 use Tests\TestCase;
 
 class MessagingGatewayResolverTest extends TestCase {
-    public function testEveryMessagingPluginNamesAMessagingGatewayAndAChannel(): void {
+    public function testEveryMessagingPluginNamesAMessagingGateway(): void {
         $messagingPlugins = $this->app->make(MessagingGatewayResolver::class)->messagingPlugins();
 
         $this->assertNotEmpty($messagingPlugins);
         foreach ($messagingPlugins as $slug => $provider) {
             $this->assertTrue(is_subclass_of($provider->messagingGateway(), IMessagingGateway::class), "{$slug} must name an IMessagingGateway.");
-            $this->assertNotSame('', $provider->messagingChannel(), "{$slug} must declare its channel.");
         }
     }
 

@@ -2,6 +2,8 @@
 
 namespace App\Lib;
 
+use App\Enums\MessagingChannel;
+
 /**
  * Implemented by the service provider of a plugin that sends messages. Core finds the
  * messaging plugins by asking Laravel for the registered providers of this type, so a
@@ -13,8 +15,5 @@ interface IMessagingPluginProvider extends IMpmPluginProvider {
      */
     public function messagingGateway(): string;
 
-    /**
-     * The channel the plugin carries messages over, e.g. `sms`, `viber` or `whatsapp`. The UI picks the message icon from it.
-     */
-    public function messagingChannel(): string;
+    public function messagingChannel(): MessagingChannel;
 }

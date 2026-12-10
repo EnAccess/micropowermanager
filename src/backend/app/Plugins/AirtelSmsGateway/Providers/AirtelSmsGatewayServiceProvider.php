@@ -2,6 +2,7 @@
 
 namespace App\Plugins\AirtelSmsGateway\Providers;
 
+use App\Enums\MessagingChannel;
 use App\Lib\IMessagingPluginProvider;
 use App\Plugins\AirtelSmsGateway\AirtelSmsGateway;
 use App\Plugins\AirtelSmsGateway\Console\Commands\InstallPackage;
@@ -32,8 +33,8 @@ class AirtelSmsGatewayServiceProvider extends ServiceProvider implements IMessag
         return AirtelSmsGateway::class;
     }
 
-    public function messagingChannel(): string {
-        return 'sms';
+    public function messagingChannel(): MessagingChannel {
+        return MessagingChannel::Sms;
     }
 
     public function boot(): void {
