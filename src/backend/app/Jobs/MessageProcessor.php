@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Exceptions\MessageNotSentException;
 use App\Exceptions\MessagingGatewayNotConfiguredException;
 use App\Models\Message;
 use App\Services\MessageService;
@@ -17,11 +18,12 @@ class MessageProcessor extends AbstractJob {
     use Queueable;
     use SerializesModels;
 
+    private const int RETRY_DELAY_SECONDS = 300;
+
     /**
-     * A failed send is retried by the scheduled `messages:resend-rejected` command,
-     * so the queue worker only needs a single attempt before marking it failed.
+     * A message the providers refused is delivered once more, five minutes later.
      */
-    public int $tries = 1;
+    public int $tries = 2;
 
     /**
      * Create a new job instance.
@@ -37,11 +39,20 @@ class MessageProcessor extends AbstractJob {
      * Execute the job.
      */
     public function executeJob(): void {
+        $messageService = app()->make(MessageService::class);
+
         try {
-            app()->make(MessageService::class)->deliver($this->message);
-        } catch (MessagingGatewayNotConfiguredException $exception) {
-            Log::critical('Message send failed.', ['message : ' => $exception->getMessage()]);
-            $this->handleFailure($exception);
+            $messageService->deliver($this->message);
+        } catch (MessageNotSentException|MessagingGatewayNotConfiguredException $exception) {
+            $messageService->markFailed($this->message, $exception);
+
+            if ($this->attempts() < $this->tries) {
+                $this->release(self::RETRY_DELAY_SECONDS);
+
+                return;
+            }
+
+            Log::warning('Message could not be sent.', ['message_id' => $this->message->getKey(), 'reason' => $exception->getMessage()]);
         }
     }
 

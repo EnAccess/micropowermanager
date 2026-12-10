@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\MainSettings;
 use App\Services\ExportServices\SettingsExportService;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class SettingsExportServiceTest extends TestCase {
@@ -36,11 +37,13 @@ class SettingsExportServiceTest extends TestCase {
             'vat_energy',
             'vat_appliance',
             'usage_type',
-            'sms_gateway_plugin_slug',
+            'messaging_plugin_slug_primary',
+            'messaging_plugin_slug_secondary',
             'transaction_sms_enabled',
             'down_payment_max_token_days',
             'created_at',
             'updated_at',
         ], array_keys($service->exportDataToArray()[0]));
+        $this->assertSame('N', IOFactory::load($service->getTemplatePath())->getSheetByNameOrThrow('Sheet1')->getHighestColumn(1));
     }
 }

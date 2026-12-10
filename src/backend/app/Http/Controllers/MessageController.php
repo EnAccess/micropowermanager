@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class MessageController extends Controller {
     public function __construct(
@@ -176,8 +177,6 @@ class MessageController extends Controller {
     }
 
     public function storeAndSend(MessageRequest $request): ApiResource {
-        $this->ensureMessagingGatewayIsConfigured();
-
         $personId = $request->input('person_id');
         $message = $request->input('message');
         $senderId = $request->input('senderId');
@@ -193,8 +192,7 @@ class MessageController extends Controller {
         }
 
         if (!$phone) {
-            // raise exception
-            throw new \Exception('Phone number is required for sending a message.');
+            throw ValidationException::withMessages(['phone' => 'Phone number is required for sending a message.']);
         }
 
         $outgoingMessage = $this->messageService->createAndSend([

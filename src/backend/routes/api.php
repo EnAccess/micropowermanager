@@ -280,7 +280,7 @@ Route::group(['prefix' => 'settings'], static function () {
     // update requires auth and permission
     Route::put('/main/{mainSettings}', [MainSettingsController::class, 'update'])
         ->middleware(['auth:api', 'permission:settings']);
-    Route::get('/sms-gateways', [MainSettingsController::class, 'getAvailableSmsGateways'])
+    Route::get('/messaging-providers', [MainSettingsController::class, 'messagingProviders'])
         ->middleware('permission:settings');
     Route::get('/currency-list', [CurrencyController::class, 'index']);
 });

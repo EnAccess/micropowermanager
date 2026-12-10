@@ -64,7 +64,7 @@ abstract class TestCase extends BaseTestCase {
     }
 
     protected function configureMessagingGateway(string $messagingPluginSlug): void {
-        MainSettings::query()->firstOrFail()->update(['sms_gateway_plugin_slug' => $messagingPluginSlug]);
+        MainSettings::query()->firstOrFail()->update(['messaging_plugin_slug_primary' => $messagingPluginSlug]);
         $this->activatePlugin($messagingPluginSlug);
     }
 
