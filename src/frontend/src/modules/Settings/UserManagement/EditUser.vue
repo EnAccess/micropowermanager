@@ -13,7 +13,6 @@
                 >
                   <label>{{ $tc("words.name") }}</label>
                   <md-input
-                    disabled
                     v-model="user.name"
                     v-validate="'required|min:2|max:20'"
                     :name="$tc('words.name')"
@@ -23,6 +22,13 @@
                   <span class="md-error">
                     {{ errors.first("Edit-Form." + $tc("words.name")) }}
                   </span>
+                </md-field>
+              </div>
+              <div class="md-layout-item md-size-50 md-small-size-100">
+                <md-field>
+                  <label>{{ $tc("words.email") }}</label>
+                  <md-input readonly v-model="user.email" id="email" />
+                  <md-icon>sms</md-icon>
                 </md-field>
               </div>
               <div
