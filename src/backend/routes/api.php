@@ -67,7 +67,6 @@ use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransactionExportController;
 use App\Http\Controllers\TransactionImportController;
 use App\Http\Controllers\UsageTypeController;
-use App\Http\Controllers\UserAddressController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserPasswordController;
 use App\Http\Controllers\UserPermissionExportController;
@@ -117,11 +116,6 @@ Route::group(['prefix' => 'users', 'middleware' => 'auth:api'], static function 
     Route::get('/{user}', [UserController::class, 'show'])->middleware('can:view,user');
     Route::get('/', [UserController::class, 'index'])->middleware('permission:users');
 
-    Route::group(['prefix' => '/{user}/addresses'], static function () {
-        Route::post('/', [UserAddressController::class, 'store'])->middleware('permission:users');
-        Route::put('/', [UserAddressController::class, 'update'])->middleware('can:update,user');
-        Route::get('/', [UserAddressController::class, 'show'])->middleware('can:view,user');
-    });
     Route::group(['prefix' => '/password'], static function () {
         Route::put('/{user}', [UserPasswordController::class, 'update'])->middleware('permission:users');
     });

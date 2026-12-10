@@ -68,6 +68,10 @@ class UserController extends Controller {
                 }
             }
 
+            if ($user->hasRole('owner') && !in_array('owner', $roles, true) && User::role('owner')->count() === 1) {
+                abort(403, 'The company must keep at least one owner.');
+            }
+
             // Ensure user has at least one role
             if ($roles !== []) {
                 $user->syncRoles($roles);
