@@ -130,6 +130,10 @@
                     <md-icon>schedule</md-icon>
                     {{ formatDate(sms.created_at) }} -
                     {{ getTimeAgo(sms.created_at) }}
+                    <messaging-provider-icon
+                      :provider="sms.messaging_provider"
+                      :direction="sms.direction"
+                    />
                     <message-delivery-status
                       v-if="sms.direction === 1"
                       :status="sms.status"
@@ -181,6 +185,7 @@ import { notify } from "@/mixins/notify.js"
 import { MessageService } from "@/services/MessageService.js"
 import { EventBus } from "@/shared/eventbus.js"
 import MessageDeliveryStatus from "@/shared/MessageDeliveryStatus.vue"
+import MessagingProviderIcon from "@/shared/MessagingProviderIcon.vue"
 import Widget from "@/shared/Widget.vue"
 
 const debounce = require("debounce")
@@ -188,7 +193,7 @@ const debounce = require("debounce")
 export default {
   name: "List",
   mixins: [notify],
-  components: { MessageDeliveryStatus, Widget },
+  components: { MessageDeliveryStatus, MessagingProviderIcon, Widget },
   watch: {
     filterNumber: debounce(function () {
       this.searchSms(this.filterNumber)
