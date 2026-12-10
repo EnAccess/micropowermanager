@@ -14,14 +14,14 @@
           <md-step
             class="stepper-step"
             id="Company-Form"
-            md-label="Company Form"
+            :md-label="$tc('phrases.organisation')"
             :md-done.sync="firstStep"
           >
             <div class="exclamation">
               <div>
                 <div class="md-layout-item md-size-100 exclamation-div">
                   <h2 class="stepper-title">
-                    Please fill your company specific information's
+                    {{ $tc("phrases.registerOrganisationTitle") }}
                   </h2>
                 </div>
                 <div class="md-layout-item md-size-100">
@@ -32,21 +32,23 @@
                     <div class="md-layout-item md-size-50 md-small-size-100">
                       <md-field
                         :class="{
-                          'md-invalid': !!fieldError($tc('words.name'), 'name'),
+                          'md-invalid': !!fieldError('organization', 'name'),
                         }"
                       >
-                        <label for="name">
-                          {{ $tc("words.name") }}
+                        <label for="organization">
+                          {{ $tc("phrases.organisationName") }}
                         </label>
                         <md-input
                           type="text"
-                          :name="$tc('words.name')"
-                          :id="$tc('words.name')"
+                          name="organization"
+                          id="organization"
+                          autocomplete="organization"
+                          :data-vv-as="$tc('phrases.organisationName')"
                           v-model="companyForm.name"
                           v-validate="'required|min:3|max:50'"
                         />
                         <span class="md-error">
-                          {{ fieldError($tc("words.name"), "name") }}
+                          {{ fieldError("organization", "name") }}
                         </span>
                       </md-field>
                     </div>
@@ -54,8 +56,11 @@
                       <phone-input
                         id="company-phone"
                         name="telephone"
+                        autocomplete="work tel"
+                        :placeholder="$tc('phrases.contactPhone')"
                         v-model="companyForm.phone"
                         data-vv-name="phone"
+                        :data-vv-as="$tc('phrases.contactPhone')"
                         v-validate="'required'"
                         :error="fieldError('phone')"
                         @input="onPhoneInput"
@@ -64,49 +69,52 @@
                     <div class="md-layout-item md-size-50 md-small-size-100">
                       <md-field
                         :class="{
-                          'md-invalid': !!fieldError(
-                            $tc('words.address'),
-                            'address',
-                          ),
+                          'md-invalid': !!fieldError('address'),
                         }"
                       >
                         <label for="address">
-                          {{ $tc("words.address") }}
+                          {{ $tc("phrases.organisationAddress") }}
                         </label>
                         <md-input
                           type="text"
-                          :name="$tc('words.address')"
-                          :id="$tc('words.address')"
+                          name="address"
+                          id="address"
+                          autocomplete="street-address"
+                          :data-vv-as="$tc('phrases.organisationAddress')"
                           v-validate="'required'"
                           v-model="companyForm.address"
                         />
                         <span class="md-error">
-                          {{ fieldError($tc("words.address"), "address") }}
+                          {{ fieldError("address") }}
                         </span>
                       </md-field>
                     </div>
                     <div class="md-layout-item md-size-50 md-small-size-100">
                       <md-field
                         :class="{
-                          'md-invalid': !!fieldError(
-                            $tc('words.email'),
-                            'email',
-                          ),
+                          'md-invalid': !!fieldError('contact_email', 'email'),
                         }"
                       >
-                        <label for="email">
-                          {{ $tc("words.email") }}
+                        <label for="contact_email">
+                          {{ $tc("phrases.contactEmail") }}
                         </label>
                         <md-input
                           type="email"
-                          :name="$tc('words.email')"
-                          :id="$tc('words.email')"
-                          autocomplete="email"
+                          name="contact_email"
+                          id="contact_email"
+                          autocomplete="work email"
+                          :data-vv-as="$tc('phrases.contactEmail')"
                           v-validate="'required|email'"
                           v-model="companyForm.email"
                         />
+                        <md-icon class="contact-email-info">
+                          info
+                          <md-tooltip md-direction="top">
+                            {{ $tc("phrases.registerContactEmailInfo") }}
+                          </md-tooltip>
+                        </md-icon>
                         <span class="md-error">
-                          {{ fieldError($tc("words.email"), "email") }}
+                          {{ fieldError("contact_email", "email") }}
                         </span>
                       </md-field>
                     </div>
@@ -223,14 +231,23 @@
           <md-step
             class="stepper-step"
             id="Create-Form"
-            md-label="User Creation"
+            :md-label="$tc('phrases.registerUserAccount')"
             :md-done.sync="thirdStep"
           >
             <div class="exclamation">
               <div>
                 <div class="md-layout-item md-size-100 exclamation-div">
                   <h2 class="stepper-title">
-                    Please create owner account for MicroPowerManager
+                    {{ $tc("phrases.registerUserAccountTitle") }}
+                    <small class="roles-link">
+                      <a
+                        href="https://micropowermanager.io/usage-guide/user-management-access-control.html#role-based-permissions-rbac"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {{ $tc("phrases.registerLearnMoreAboutRoles") }}
+                      </a>
+                    </small>
                   </h2>
                 </div>
                 <div class="md-layout-item md-size-100">
@@ -251,6 +268,7 @@
                           v-validate="'required|min:2|max:20'"
                           :name="$tc('words.name')"
                           id="name"
+                          autocomplete="name"
                         />
                         <md-icon>create</md-icon>
                         <span class="md-error">
@@ -270,17 +288,20 @@
                           {{ $tc("words.email") }}
                         </label>
                         <md-input
-                          type="text"
+                          type="email"
                           :name="$tc('words.email')"
                           id="email"
+                          autocomplete="email"
                           v-model="companyForm.user.email"
-                          v-validate="'required|email'"
+                          v-validate="{
+                            required: true,
+                            email: true,
+                            is_not: companyForm.email,
+                          }"
                         />
                         <md-icon>email</md-icon>
                         <span class="md-error">
-                          {{
-                            errors.first("Create-Form." + $tc("words.email"))
-                          }}
+                          {{ userEmailError }}
                         </span>
                       </md-field>
                     </div>
@@ -299,6 +320,7 @@
                           type="password"
                           :name="$tc('words.password')"
                           id="password"
+                          autocomplete="new-password"
                           v-validate="'required|min:3|max:128'"
                           v-model="companyForm.user.password"
                           ref="passwordRef"
@@ -326,6 +348,7 @@
                           type="password"
                           :name="$tc('phrases.confirmPassword')"
                           id="confirmPassword"
+                          autocomplete="new-password"
                           v-model="companyForm.user.confirmPassword"
                           v-validate="
                             'required|confirmed:passwordRef|min:3|max:128'
@@ -375,9 +398,7 @@
 
                   <div class="md-layout-item md-size-100 exclamation-div">
                     <span>
-                      Congratulations! you have registered to MicroPowerManager
-                      successfully. You will be redirected to login page in
-                      seconds..
+                      {{ $tc("phrases.registerSucceeded") }}
                     </span>
                   </div>
                 </div>
@@ -393,8 +414,7 @@
 
                   <div class="md-layout-item md-size-100 exclamation-div">
                     <span>
-                      Unexpected error occurred during registration please reach
-                      to system admin.
+                      {{ $tc("phrases.registerFailed") }}
                     </span>
                   </div>
                 </div>
@@ -415,7 +435,7 @@ import { UsageTypeListService } from "@/services/UsageTypeListService.js"
 import PhoneInput from "@/shared/PhoneInput.vue"
 
 const COMPANY_FORM_SCOPE = "Company-Form"
-// Request fields entered on the company step; see `showRequestError`.
+// Request fields entered on the organisation step; see `showRequestError`.
 const COMPANY_FORM_FIELDS = ["name", "address", "phone", "email"]
 
 export default {
@@ -454,6 +474,15 @@ export default {
       succeed: true,
       errorMessage: this.$tc("phrases.somethingWentWrong"),
     }
+  },
+  computed: {
+    userEmailError() {
+      const field = "Create-Form." + this.$tc("words.email")
+      if (this.errors.firstByRule(field, "is_not")) {
+        return this.$tc("phrases.registerUserEmailSameAsContact")
+      }
+      return this.errors.first(field)
+    },
   },
   mounted() {
     this.mpmPluginsService.getMpmPlugins()
@@ -525,7 +554,7 @@ export default {
           this.$router.push("/")
         }, 2000)
       } catch (e) {
-        // The company details were entered on the first step, so send the
+        // The organisation details were entered on the first step, so send the
         // user back there to see what the backend rejected.
         if (COMPANY_FORM_FIELDS.some((field) => e.errors[field])) {
           this.showRequestError(e, COMPANY_FORM_FIELDS)
@@ -636,6 +665,17 @@ export default {
 
 .phone-input {
   margin-top: 1rem;
+}
+
+.contact-email-info {
+  cursor: help;
+}
+
+.roles-link {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: small;
+  font-weight: normal;
 }
 
 .box {
