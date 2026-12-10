@@ -327,6 +327,9 @@ export default {
           null
       }
     },
+    "$store.state.settings.plugins"() {
+      this.getMessagingProviders()
+    },
   },
   data() {
     return {
