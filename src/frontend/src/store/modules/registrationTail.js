@@ -1,3 +1,5 @@
+import Vue from "vue"
+
 import { RegistrationTailService } from "@/services/RegistrationTailService.js"
 
 export const namespaced = true
@@ -33,5 +35,14 @@ export const actions = {
 
 export const getters = {
   getTail: (state) => state.registrationTail,
+  // Steps still to do whose component this frontend can render.
+  getPendingSteps: (state) =>
+    (Array.isArray(state.registrationTail)
+      ? state.registrationTail
+      : []
+    ).filter(
+      (step) =>
+        step.adjusted === false && !!Vue.options.components[step.component],
+    ),
   getIsWizardShown: (state) => state.isWizardShown,
 }

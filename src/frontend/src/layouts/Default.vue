@@ -48,7 +48,6 @@
   </div>
 </template>
 <script>
-import Vue from "vue"
 import { mapGetters } from "vuex"
 
 import FooterBar from "../layouts/FooterBar.vue"
@@ -74,13 +73,7 @@ export default {
       return
     }
     if (this.status !== "") {
-      const tail = Array.isArray(this.registrationTail)
-        ? this.registrationTail
-        : []
-      this.tail = tail.filter(
-        (step) =>
-          step.adjusted === false && !!Vue.options.components[step.component],
-      )
+      this.tail = this.pendingSteps
       this.showWizard = this.tail.length > 0 && !this.isWizardShown
     }
   },
@@ -131,7 +124,7 @@ export default {
   computed: {
     ...mapGetters({
       status: "auth/getStatus",
-      registrationTail: "registrationTail/getTail",
+      pendingSteps: "registrationTail/getPendingSteps",
       isWizardShown: "registrationTail/getIsWizardShown",
       permissions: "auth/getPermissions",
     }),

@@ -180,6 +180,7 @@
     "changeVendingPlugin": "Alterar fornecedor de venda",
     "changeVendingPluginHelp": "Escolha o fornecedor que emite os tokens deste dispositivo. O fabricante é o padrão.",
     "checkoutRequestId": "ID do Pedido de Pagamento",
+    "choosePlugins": "Escolha os plugins que deseja usar. Os plugins são filtrados pelo tipo de uso definido na etapa anterior.",
     "clickPaymentLink": "Clique no link de pagamento",
     "closedTicket": "Bilhete Fechado",
     "clusterDeleted": "Agrupamento eliminado com sucesso",

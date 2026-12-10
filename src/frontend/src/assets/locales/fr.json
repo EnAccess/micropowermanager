@@ -180,6 +180,7 @@
     "changeVendingPlugin": "Changer le fournisseur de vente",
     "changeVendingPluginHelp": "Choisissez le fournisseur qui émet les jetons de cet appareil. Son fabricant est le fournisseur par défaut.",
     "checkoutRequestId": "ID de demande de paiement",
+    "choosePlugins": "Choisissez les plugins que vous souhaitez utiliser. Les plugins sont filtrés selon le type d'utilisation défini à l'étape précédente.",
     "clickPaymentLink": "Cliquez sur le lien de paiement",
     "closedTicket": "Ticket fermé",
     "clusterDeleted": "Cluster supprimé avec succès",

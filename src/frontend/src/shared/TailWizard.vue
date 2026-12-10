@@ -12,7 +12,7 @@
         >
           <md-step
             class="stepper-step"
-            v-for="(tailObj, index) in tail"
+            v-for="(tailObj, index) in steps"
             :key="index"
             :id="tailObj.component"
             :md-label="stepLabel(tailObj.component)"
@@ -24,7 +24,7 @@
               <div class="md-layout-item md-size-100 exclamation-div">
                 <md-button
                   class="md-primary md-block"
-                  @click="nextStep(tailObj.component, tail[index + 1])"
+                  @click="nextStep(tailObj.component, steps[index + 1])"
                 >
                   Do this later.
                 </md-button>
@@ -61,15 +61,8 @@ export default {
     if (!this.tail || !this.tail.length) {
       return
     }
-    for (const tailObj of this.tail) {
-      if (!("component" in tailObj)) {
-        continue
-      }
-      const handler = () => this.updateRegistrationTail(tailObj.component)
-      this.tailListeners.push({ component: tailObj.component, handler })
-      EventBus.$on(tailObj.component, handler)
-    }
-    this.activeStep = this.tail[0].component
+    this.tail.forEach(this.addStep)
+    this.activeStep = this.steps[0].component
   },
   beforeDestroy() {
     EventBus.$off("tail-wizard.close", this.closeWizard)
@@ -82,12 +75,31 @@ export default {
       loadingNextStep: false,
       activeStep: "",
       wizardIsVisible: false,
+      steps: [],
       tailListeners: [],
       registrationTailService: new RegistrationTailService(),
       mpmPluginService: new MpmPluginService(),
     }
   },
   methods: {
+    addStep(step) {
+      const handler = () => this.updateRegistrationTail(step.component)
+      this.tailListeners.push({ component: step.component, handler })
+      EventBus.$on(step.component, handler)
+      this.steps.push(step)
+    },
+    // Finishing a step can add new ones, e.g. enabling a plugin in the
+    // `Plugins` step adds that plugin's configuration step to the tail.
+    async appendNewSteps() {
+      await this.$store.dispatch("registrationTail/getRegistrationTail")
+      const pendingSteps =
+        this.$store.getters["registrationTail/getPendingSteps"]
+      for (const step of pendingSteps) {
+        if (!this.steps.some((known) => known.component === step.component)) {
+          this.addStep(step)
+        }
+      }
+    },
     stepLabel(component) {
       const plugin = this.mpmPluginService.list.find(
         (mpmPlugin) => mpmPlugin.slug === component,
@@ -116,14 +128,15 @@ export default {
     async updateRegistrationTail(component) {
       this.loadingNextStep = true
       try {
-        const stepIndex = this.tail.findIndex(
+        const stepIndex = this.steps.findIndex(
           (step) => step.component === component,
         )
-        const step = this.tail[stepIndex]
+        const step = this.steps[stepIndex]
         if (step) {
           await this.registrationTailService.adjustStep(step.id)
         }
-        this.nextStep(component, this.tail[stepIndex + 1])
+        await this.appendNewSteps()
+        this.nextStep(component, this.steps[stepIndex + 1])
       } catch (e) {
         this.alertNotify("error", e.message)
       } finally {

@@ -180,6 +180,7 @@
     "changeVendingPlugin": "Change Vending Provider",
     "changeVendingPluginHelp": "Choose the provider that issues this device's tokens. Its manufacturer is the default.",
     "checkoutRequestId": "ငွေပေးချေရန် တောင်းဆိုမှု ID",
+    "choosePlugins": "အသုံးပြုလိုသော plugin များကို ရွေးချယ်ပါ။ ယခင်အဆင့်တွင် သတ်မှတ်ထားသော အသုံးပြုမှုအမျိုးအစားအလိုက် plugin များကို စစ်ထုတ်ထားသည်။",
     "clickPaymentLink": "Click on the payment link",
     "closedTicket": " လက်မှတ်ပိတ်",
     "clusterDeleted": "Cluster ကိုအောင်မြင်စွာဖျက်လိုက်ပါပြီ။",

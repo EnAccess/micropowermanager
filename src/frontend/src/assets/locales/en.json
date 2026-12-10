@@ -180,6 +180,7 @@
     "changeVendingPlugin": "Change Vending Provider",
     "changeVendingPluginHelp": "Choose the provider that issues this device's tokens. Its manufacturer is the default.",
     "checkoutRequestId": "Checkout Request ID",
+    "choosePlugins": "Choose the plugins you want to use. Plugins are filtered by the usage type set in the previous step.",
     "clickPaymentLink": "Click on the payment link",
     "closedTicket": "Closed Ticket",
     "clusterDeleted": "Cluster deleted successfully",
