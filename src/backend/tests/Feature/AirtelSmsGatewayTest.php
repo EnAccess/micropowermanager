@@ -98,19 +98,12 @@ class AirtelSmsGatewayTest extends TestCase {
     }
 
     private function assertSmsFailsWith(string $reason): void {
-        $job = $this->dispatchedMessageProcessor();
-
-        try {
-            $job->handle();
-            $this->fail('The gateway failure should propagate so the queue can retry it.');
-        } catch (MessageNotSentException $exception) {
-            $job->failed($exception);
-        }
+        $this->dispatchedMessageProcessor()->withFakeQueueInteractions()->handle();
 
         $this->assertDatabaseHas('messages', [
             'receiver' => self::RECEIVER,
             'status' => Message::STATUS_FAILED,
-            'error_message' => $reason,
+            'error_message' => 'Airtel SMS Gateway: '.$reason,
         ], 'tenant');
     }
 

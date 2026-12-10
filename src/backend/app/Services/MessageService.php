@@ -14,7 +14,6 @@ use App\Messaging\Senders\MessageSender;
 use App\Models\Address\Address;
 use App\Models\Message;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -30,16 +29,27 @@ class MessageService {
     ) {}
 
     /**
+     * Delivers during the request so the operator sees the provider's answer.
+     *
      * @param array<string, mixed> $messageData
+     *
+     * @throws MessagingGatewayNotConfiguredException
+     * @throws MessageNotSentException
      */
     public function createAndSend(array $messageData): Message {
-        $message = $this->create($messageData);
-
         $data = [
             'message' => $messageData['body'],
             'phone' => $messageData['receiver'],
         ];
-        $this->send($data, MessageTypes::MANUAL, MessageConfigs::class, $message);
+        $message = $this->prepare($data, MessageTypes::MANUAL, MessageConfigs::class, $this->create($messageData));
+
+        try {
+            $this->deliver($message);
+        } catch (MessagingGatewayNotConfiguredException|MessageNotSentException $exception) {
+            $this->markFailed($message, $exception);
+
+            throw $exception;
+        }
 
         return $message;
     }
@@ -57,31 +67,45 @@ class MessageService {
      * @param Message|null                $message        row the caller already persisted; created here when absent
      */
     public function send(array|object $data, int $messageType, string $messageConfigs, ?Message $message = null): void {
-        $uuid = Str::uuid()->toString();
-
-        try {
-            $sender = $this->getSender($data, $messageType, $messageConfigs);
-            $receiver = $sender->getReceiver();
-            $sender->validateReferences();
-
-            dispatch(new MessageProcessor($this->resolveMessageRecord($sender, $message, $uuid, $receiver)));
-        } catch (MessageTypeNotFoundException|MessageSenderNotExtendedException $exception) {
-            Log::error('Message send failed.', ['message : ' => $exception->getMessage()]);
-
-            throw $exception;
-        }
+        dispatch(new MessageProcessor($this->prepare($data, $messageType, $messageConfigs, $message)));
     }
 
     /**
+     * Hands the message to the primary messaging plugin and, if that one fails, to the secondary.
+     *
      * @throws MessagingGatewayNotConfiguredException
      * @throws MessageNotSentException
      */
     public function deliver(Message $message): void {
-        $messagingPlugin = $this->messagingGatewayResolver->configuredGateway();
+        $messagingPlugins = $this->messagingGatewayResolver->messagingGateways();
 
-        resolve($messagingPlugin->messagingGateway())->send($message);
+        if ($messagingPlugins === []) {
+            throw new MessagingGatewayNotConfiguredException();
+        }
 
-        $this->markSent($message, $messagingPlugin->slug());
+        $failureReasons = [];
+        foreach ($messagingPlugins as $messagingPlugin) {
+            try {
+                resolve($messagingPlugin->messagingGateway())->send($message);
+            } catch (\Throwable $exception) {
+                $failureReasons[] = "{$messagingPlugin->displayName()}: {$exception->getMessage()}";
+
+                continue;
+            }
+
+            $this->markSent($message, $messagingPlugin->slug());
+
+            if ($failureReasons !== []) {
+                Log::warning('Message sent through the secondary messaging provider.', [
+                    'message_id' => $message->getKey(),
+                    'reason' => implode('; ', $failureReasons),
+                ]);
+            }
+
+            return;
+        }
+
+        throw new MessageNotSentException(implode('; ', $failureReasons));
     }
 
     /**
@@ -125,7 +149,6 @@ class MessageService {
             'status' => Message::STATUS_SENT,
             'messaging_plugin_slug' => $messagingPluginSlug,
             'error_message' => null,
-            'attempts' => DB::raw('attempts + 1'),
         ]);
         $message->refresh();
     }
@@ -134,7 +157,6 @@ class MessageService {
         $this->message->newQuery()->whereKey($message->getKey())->update([
             'status' => Message::STATUS_FAILED,
             'error_message' => Str::limit($exception->getMessage(), self::ERROR_MESSAGE_MAX_LENGTH),
-            'attempts' => DB::raw('attempts + 1'),
         ]);
         $message->refresh();
     }
@@ -144,14 +166,32 @@ class MessageService {
     }
 
     /**
-     * The provider accepted the message but reported later that it never arrived. The send
-     * itself was already counted as an attempt, so this does not count another one.
+     * The provider accepted the message but reported later that it never arrived.
      */
     public function markDeliveryFailed(Message $message, string $reason): void {
         $message->update([
             'status' => Message::STATUS_FAILED,
             'error_message' => Str::limit($reason, self::ERROR_MESSAGE_MAX_LENGTH),
         ]);
+    }
+
+    /**
+     * @param array<string, mixed>|object $data
+     * @param class-string                $messageConfigs
+     * @param Message|null                $message        row the caller already persisted; created here when absent
+     */
+    private function prepare(array|object $data, int $messageType, string $messageConfigs, ?Message $message): Message {
+        try {
+            $sender = $this->getSender($data, $messageType, $messageConfigs);
+            $receiver = $sender->getReceiver();
+            $sender->validateReferences();
+
+            return $this->resolveMessageRecord($sender, $message, Str::uuid()->toString(), $receiver);
+        } catch (MessageTypeNotFoundException|MessageSenderNotExtendedException $exception) {
+            Log::error('Message send failed.', ['message : ' => $exception->getMessage()]);
+
+            throw $exception;
+        }
     }
 
     /**
