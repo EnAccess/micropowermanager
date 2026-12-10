@@ -41,9 +41,6 @@
                   {{ $tc("words.role") }}
                 </md-table-head>
                 <md-table-head>
-                  {{ $tc("words.phone") }}
-                </md-table-head>
-                <md-table-head>
                   {{ $tc("words.actions") }}
                 </md-table-head>
               </md-table-row>
@@ -66,7 +63,6 @@
                     {{ role }}
                   </md-chip>
                 </md-table-cell>
-                <md-table-cell>{{ user.phone }}</md-table-cell>
                 <md-table-cell>
                   <md-button
                     v-if="canDeleteUser(user)"
@@ -103,7 +99,6 @@ export default {
       subscriber: "user-management",
       sending: false,
       showEditUser: false,
-      selectedCity: 0,
       userService: new UserService(),
       userId: 0,
       showNewUser: false,

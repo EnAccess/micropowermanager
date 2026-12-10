@@ -13,7 +13,6 @@
                 >
                   <label>{{ $tc("words.name") }}</label>
                   <md-input
-                    disabled
                     v-model="user.name"
                     v-validate="'required|min:2|max:20'"
                     :name="$tc('words.name')"
@@ -26,28 +25,11 @@
                 </md-field>
               </div>
               <div class="md-layout-item md-size-50 md-small-size-100">
-                <phone-input
-                  v-model="user.phone"
-                  data-vv-name="phone"
-                  v-validate="'required'"
-                  :error="fieldError('phone')"
-                  @input="clearServerError('phone')"
-                />
-              </div>
-              <div class="md-layout-item md-size-50 md-small-size-100">
                 <md-field>
-                  <label>{{ $tc("words.street") }}</label>
-                  <md-input v-model="user.street" name="street" id="street" />
-                  <md-icon>contacts</md-icon>
+                  <label>{{ $tc("words.email") }}</label>
+                  <md-input readonly v-model="user.email" id="email" />
+                  <md-icon>sms</md-icon>
                 </md-field>
-              </div>
-              <div class="md-layout-item md-size-50 md-small-size-100">
-                <city-autocomplete
-                  v-model="selectedCity"
-                  :name="$tc('words.city')"
-                  v-validate="'required'"
-                  :error="fieldError($tc('words.city'), 'city_id')"
-                />
               </div>
               <div
                 class="md-layout-item md-size-50 md-small-size-100"
@@ -93,19 +75,14 @@
 </template>
 
 <script>
-import { fieldErrors } from "@/mixins/fieldErrors.js"
+import { notify } from "@/mixins/notify.js"
 import { RoleService } from "@/services/RoleService.js"
-import CityAutocomplete from "@/shared/CityAutocomplete.vue"
-import PhoneInput from "@/shared/PhoneInput.vue"
 import Widget from "@/shared/Widget.vue"
 
-// Request fields this form shows an error for; see `showRequestError`.
-const FORM_FIELDS = ["phone", "city_id"]
-
 export default {
-  components: { CityAutocomplete, PhoneInput, Widget },
+  components: { Widget },
   name: "EditUser",
-  mixins: [fieldErrors],
+  mixins: [notify],
   props: {
     showEditUser: {
       type: Boolean,
@@ -120,7 +97,6 @@ export default {
     return {
       formScope: "Edit-Form",
       sending: false,
-      selectedCity: null,
       roleService: new RoleService(),
       selectedRoles: [],
     }
@@ -129,9 +105,6 @@ export default {
     user() {
       return this.userService.user
     },
-  },
-  mounted() {
-    this.selectedCity = this.user.cityId ?? null
   },
   methods: {
     async loadRoles() {
@@ -146,7 +119,6 @@ export default {
       }
     },
     async updateUser() {
-      this.serverErrors = {}
       const validation = await this.$validator.validateAll(this.formScope)
       if (!validation) return
 
@@ -161,7 +133,6 @@ export default {
         return
       }
 
-      this.user.cityId = this.selectedCity
       this.user.roles = this.selectedRoles
       this.sending = true
       try {
@@ -169,13 +140,12 @@ export default {
         this.alertNotify("success", this.$tc("words.profile", 2))
         this.$emit("userUpdated")
       } catch (error) {
-        this.showRequestError(error, FORM_FIELDS)
+        this.alertNotify("error", error.message)
       } finally {
         this.sending = false
       }
     },
     resetValidation() {
-      this.serverErrors = {}
       this.$validator.reset(this.formScope)
     },
     closeEditUser() {
@@ -184,13 +154,11 @@ export default {
   },
   watch: {
     showEditUser() {
-      this.selectedCity = this.user.cityId ?? null
       this.loadRoles()
       this.resetValidation()
     },
     "user.id"() {
       // Reload roles and reset validation when switching between users
-      this.selectedCity = this.user.cityId ?? null
       this.loadRoles()
       this.resetValidation()
     },
