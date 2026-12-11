@@ -1,6 +1,6 @@
 import CredentialRepository from "../repositories/CredentialRepository.js"
 
-import { ErrorHandler } from "@/Helpers/ErrorHandler.js"
+import { ErrorHandler, toRequestError } from "@/Helpers/ErrorHandler.js"
 import {
   convertObjectKeysToCamelCase,
   convertObjectKeysToSnakeCase,
@@ -14,33 +14,64 @@ export class CredentialService {
       apiKey: null,
       deviceId: null,
       webhookSecret: null,
+      routes: [],
     }
+    this.savedApiKey = null
+    this.devices = []
   }
 
   async getCredential() {
     try {
       const { data, status, error } = await this.repository.get()
       if (status !== 200) return new ErrorHandler(error, "http", status)
-      this.credential = convertObjectKeysToCamelCase(data.data)
+      this.credential = this.fromResponse(data.data)
+      this.savedApiKey = this.credential.apiKey
 
       return this.credential
     } catch (e) {
-      const errorMessage = e.response.data.message
-      return new ErrorHandler(errorMessage, "http")
+      return new ErrorHandler(e.response?.data?.message ?? e.message, "http")
     }
   }
 
   async updateCredential() {
     try {
       const params = convertObjectKeysToSnakeCase(this.credential)
-      const { data, status, error } = await this.repository.update(params)
-      if (status !== 200) return new ErrorHandler(error, "http", status)
-      this.credential = convertObjectKeysToCamelCase(data.data)
+      const { data } = await this.repository.update(params)
+      this.credential = this.fromResponse(data.data)
+      this.savedApiKey = this.credential.apiKey
 
       return this.credential
     } catch (e) {
-      const errorMessage = e.response.data.message
-      return new ErrorHandler(errorMessage, "http")
+      throw toRequestError(e)
     }
+  }
+
+  async loadDevices() {
+    try {
+      const { data } = await this.repository.devices()
+      this.devices = data.data.map(convertObjectKeysToCamelCase)
+
+      return this.devices
+    } catch (e) {
+      return new ErrorHandler(e.response?.data?.message ?? e.message, "http")
+    }
+  }
+
+  addRoute() {
+    this.credential.routes.push({
+      prefix: "",
+      deviceId: null,
+      simSlotIndex: null,
+    })
+  }
+
+  removeRoute(index) {
+    this.credential.routes.splice(index, 1)
+  }
+
+  fromResponse(credential) {
+    const converted = convertObjectKeysToCamelCase(credential)
+
+    return { ...converted, routes: converted.routes ?? [] }
   }
 }

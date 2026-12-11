@@ -9,4 +9,7 @@ export default {
   update(credentials) {
     return Client.put(`${resource}`, credentials)
   },
+  devices() {
+    return Client.get(`${resource}/devices`)
+  },
 }
