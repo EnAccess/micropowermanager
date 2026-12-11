@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "test": "jest",
+    "postinstall": "patch-package",
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build --skip-plugins @vue/cli-plugin-eslint",
     "lint": "vue-cli-service lint src scripts",
@@ -37,6 +38,7 @@
     "lodash": "^4.17.21",
     "mocha": "^8.3.2",
     "moment": "^2.29.0",
+    "patch-package": "^8.0.1",
     "prettier": "3.2.5",
     "resolve-url-loader": "^3.1.1",
     "sass": "^1.26.11",
