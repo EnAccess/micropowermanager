@@ -4,32 +4,26 @@
       :md-active.sync="wizardIsVisible"
       :md-click-outside-to-close="false"
     >
+      <div class="tail-header">
+        <h2 class="md-title">{{ $tc("phrases.finishSetup") }}</h2>
+        <div class="tail-header-buttons">
+          <md-button class="md-dense md-raised skip-step" @click="skipStep">
+            {{ $tc("phrases.skipStep") }}
+          </md-button>
+          <md-button class="md-dense md-raised md-accent" @click="closeWizard">
+            {{ $tc("phrases.finishLater") }}
+          </md-button>
+        </div>
+      </div>
       <md-dialog-content>
-        <md-steppers
-          class="tail-stepper"
-          md-linear
-          :md-active-step.sync="activeStep"
-        >
+        <md-steppers class="tail-stepper" :md-active-step.sync="activeStep">
           <md-step
-            class="stepper-step"
             v-for="(tailObj, index) in tail"
             :key="index"
             :id="tailObj.component"
             :md-label="stepLabel(tailObj.component)"
           >
-            <div class="exclamation">
-              <div class="md-layout-item md-size-100">
-                <component :is="tailObj.component" />
-              </div>
-              <div class="md-layout-item md-size-100 exclamation-div">
-                <md-button
-                  class="md-primary md-block"
-                  @click="nextStep(tailObj.component, tail[index + 1])"
-                >
-                  Do this later.
-                </md-button>
-              </div>
-            </div>
+            <component :is="tailObj.component" />
           </md-step>
         </md-steppers>
       </md-dialog-content>
@@ -88,22 +82,28 @@ export default {
     }
   },
   methods: {
+    skipStep() {
+      const stepIndex = this.tail.findIndex(
+        (step) => step.component === this.activeStep,
+      )
+      this.nextStep(this.tail[stepIndex + 1])
+    },
     stepLabel(component) {
       const plugin = this.mpmPluginService.list.find(
         (mpmPlugin) => mpmPlugin.slug === component,
       )
       return plugin ? plugin.label : component
     },
-    // Dismisses the dialog without marking any step adjusted — for a step whose
-    // component navigates the user away to finish configuring elsewhere, where
-    // marking it "done" here would be premature (nothing's been saved yet).
+    // Dismisses the dialog without marking any step adjusted, so the remaining
+    // steps show again at the next login. Also used by a step whose component
+    // navigates the user away to finish configuring elsewhere.
     closeWizard() {
       this.activeStep = null
       this.wizardIsVisible = false
       this.$store.commit("registrationTail/SET_IS_WIZARD_SHOWN", true)
     },
 
-    nextStep(step, nextStep) {
+    nextStep(nextStep) {
       if (nextStep) {
         this.activeStep = nextStep.component
       } else {
@@ -123,7 +123,7 @@ export default {
         if (step) {
           await this.registrationTailService.adjustStep(step.id)
         }
-        this.nextStep(component, this.tail[stepIndex + 1])
+        this.nextStep(this.tail[stepIndex + 1])
       } catch (e) {
         this.alertNotify("error", e.message)
       } finally {
@@ -135,38 +135,60 @@ export default {
 </script>
 
 <style scoped lang="scss">
+// Cap the dialog at the viewport and scroll only the step content, so the
+// header and the stepper stay visible on long steps such as `Plugins`.
+.md-dialog ::v-deep .md-dialog-container {
+  max-height: 90vh;
+}
+
+.md-dialog-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: 1.5rem;
+}
+
 .tail-stepper {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   width: 940px;
   max-width: 100%;
-}
-
-.stepper-step {
-  text-align: center !important;
-}
-
-.md-stepper-content .md-active {
-  text-align: center !important;
-}
-
-.exclamation {
-  margin: auto;
-  align-items: center;
-  display: inline-grid;
   text-align: center;
+
+  // Vue Material sets an inline height on the wrapper for its slide animation.
+  ::v-deep .md-steppers-wrapper {
+    height: auto !important;
+    overflow-y: auto;
+  }
 }
 
-.md-dialog {
-  z-index: 10;
-}
+.tail-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #eee;
 
-@media (max-width: 768px) {
-  .tail-stepper {
-    width: 100%;
+  .md-title {
+    flex: 1;
+    margin: 0;
   }
 
-  .md-dialog {
-    max-width: 100%;
-    margin: 0.5rem;
+  .tail-header-buttons {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  // Flat fills read calmer than raised shadows in a header bar.
+  .md-button:not([disabled]) {
+    margin: 0;
+    box-shadow: none;
+  }
+
+  .md-button.skip-step:not([disabled]) {
+    background-color: #eeeeee;
   }
 }
 </style>
