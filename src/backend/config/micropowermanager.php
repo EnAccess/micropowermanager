@@ -19,6 +19,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | MicroPowerManager demo data customers
+    |--------------------------------------------------------------------------
+    |
+    | Number of customers generated for the demo company. Devices, tickets,
+    | transactions, SMS and outstanding debts are generated as a ratio per
+    | customer, defined as constants in the respective seeder.
+    |
+    | Default: 250
+    |
+    */
+
+    'demo_data_customers' => (int) env('MPM_DEMO_DATA_CUSTOMERS', 250),
+
+    /*
+    |--------------------------------------------------------------------------
     | Operator dashboard
     |--------------------------------------------------------------------------
     |

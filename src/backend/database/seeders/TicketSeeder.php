@@ -12,16 +12,17 @@ use App\Models\Ticket\TicketOutsource;
 use App\Models\Ticket\TicketUser;
 use App\Models\User;
 use App\Services\DatabaseProxyManagerService;
+use App\Utils\DemoCompany;
 use Illuminate\Database\Seeder;
 
 class TicketSeeder extends Seeder {
+    private const TICKETS_PER_CUSTOMER = 0.4;
+
     public function __construct(
         private DatabaseProxyManagerService $databaseProxyManagerService,
     ) {
         $this->databaseProxyManagerService->buildDatabaseConnectionDemoCompany();
     }
-
-    private int $amount = 100;
 
     /**
      * Run the database seeds.
@@ -31,8 +32,7 @@ class TicketSeeder extends Seeder {
     public function run() {
         // Create Ticket categories
         TicketCategory::factory()
-            ->count(12)
-            ->sequence(
+            ->forEachSequence(
                 [
                     'label_name' => 'Payments/Top Up Issue',
                     'label_color' => 'yellow',
@@ -143,12 +143,13 @@ class TicketSeeder extends Seeder {
         }
 
         // Seed tickets
+        $amount = DemoCompany::perCustomer(self::TICKETS_PER_CUSTOMER);
         $this->command->outputComponents()->info(
-            "Running TicketSeeder to generate $this->amount tickets. This may take some time."
+            "Running TicketSeeder to generate $amount tickets. This may take some time."
         );
 
         $this->command->withProgressBar(
-            range(1, $this->amount),
+            $amount,
             fn () => $this->generateTicket()
         );
         $this->command->newLine(2);

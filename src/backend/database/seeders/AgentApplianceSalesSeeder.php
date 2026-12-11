@@ -14,6 +14,8 @@ use App\Services\AgentSoldApplianceService;
 use Illuminate\Database\Seeder;
 
 class AgentApplianceSalesSeeder extends Seeder {
+    private const APPLIANCES_PER_AGENT = 2;
+
     /**
      * Run the database seeds.
      *
@@ -45,9 +47,8 @@ class AgentApplianceSalesSeeder extends Seeder {
             return;
         }
 
-        // Assign 2 unique Appliances to each Agent
         $assignedAppliances = $agents->flatMap(function ($agent) use ($appliances, $customers) {
-            return collect($appliances->shuffle()->take(2))->map(function ($appliance) use ($agent, $customers) {
+            return collect($appliances->shuffle()->take(self::APPLIANCES_PER_AGENT))->map(function ($appliance) use ($agent, $customers) {
                 return AgentAssignedAppliances::factory()->create([
                     'agent_id' => $agent->id,
                     'appliance_id' => $appliance->id,

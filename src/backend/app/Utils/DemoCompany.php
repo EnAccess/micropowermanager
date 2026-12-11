@@ -2,6 +2,8 @@
 
 namespace App\Utils;
 
+use Illuminate\Support\Facades\Config;
+
 class DemoCompany {
     public const DEMO_COMPANY_ID = 1;
     public const DEMO_COMPANY_NAME = 'Demo Company';
@@ -15,4 +17,12 @@ class DemoCompany {
     public const DEMO_COMPANY_CLUSTER_ADMIN_EMAIL = 'demo_company_cluster_admin@example.com';
     public const DEMO_COMPANY_AGENT_EMAIL = 'demo_company_agent@example.com';
     public const DEMO_COMPANY_API_KEY = 'demo-api-key-1234567890';
+
+    public static function customers(): int {
+        return Config::integer('micropowermanager.demo_data_customers');
+    }
+
+    public static function perCustomer(float $ratio): int {
+        return (int) round(self::customers() * $ratio);
+    }
 }

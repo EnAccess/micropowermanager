@@ -28,15 +28,13 @@ class ConnectionTypeGroupSeeder extends Seeder {
 
         // Connection Group / Connection Type
         $connectionTypes = ConnectionType::factory()
-            ->count(5)
-            ->sequence(
+            ->createMany([
                 ['name' => 'Household'],
                 ['name' => 'Institutional'],
                 ['name' => 'Commercial'],
                 ['name' => 'Productive Use / Industrial'],
                 ['name' => 'Not Specified'],
-            )
-            ->create();
+            ]);
 
         foreach ($connectionTypes as $type) {
             // Skip subtypes for Household and Not Specified
