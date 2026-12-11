@@ -23,10 +23,15 @@ class MessageProcessor extends AbstractJob {
      */
     public int $tries = 1;
 
+    private int $messageId;
+
     /**
-     * Create a new job instance.
+     * Only the id travels with the job. A serialized model would be loaded again while the
+     * worker unserializes the job, which is before the tenant database connection exists.
      */
-    public function __construct(private Message $message) {
+    public function __construct(Message $message) {
+        $this->messageId = $message->getKey();
+
         $this->onConnection('redis');
         $this->onQueue('messages');
 
@@ -38,7 +43,7 @@ class MessageProcessor extends AbstractJob {
      */
     public function executeJob(): void {
         try {
-            app()->make(MessageService::class)->deliver($this->message);
+            app()->make(MessageService::class)->deliver($this->message());
         } catch (MessagingGatewayNotConfiguredException $exception) {
             Log::critical('Message send failed.', ['message : ' => $exception->getMessage()]);
             $this->handleFailure($exception);
@@ -46,6 +51,10 @@ class MessageProcessor extends AbstractJob {
     }
 
     protected function handleFailure(\Throwable $throwable): void {
-        app()->make(MessageService::class)->markFailed($this->message, $throwable);
+        app()->make(MessageService::class)->markFailed($this->message(), $throwable);
+    }
+
+    private function message(): Message {
+        return Message::query()->findOrFail($this->messageId);
     }
 }

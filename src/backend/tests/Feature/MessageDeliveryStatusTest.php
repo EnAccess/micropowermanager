@@ -17,6 +17,7 @@ use App\Plugins\ViberMessaging\Services\ViberCredentialService;
 use App\Plugins\ViberMessaging\ViberGateway;
 use App\Services\MessageService;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Database\ModelIdentifier;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 use Tests\TestCase;
@@ -45,6 +46,30 @@ class MessageDeliveryStatusTest extends TestCase {
             'status' => Message::STATUS_SENT,
             'messaging_plugin_slug' => TextbeeSmsGatewayServiceProvider::SLUG,
             'error_message' => null,
+        ], 'tenant');
+    }
+
+    /**
+     * The queue worker unserializes the job before the tenant connection is set up,
+     * so the job must not carry a model that would be loaded at that point.
+     */
+    public function testJobSurvivesTheQueueWithoutCarryingTheMessageModel(): void {
+        $this->configureTextbeeGateway();
+        $this->mock(TextbeeSmsGateway::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('send')->once();
+        });
+
+        $payload = serialize($this->dispatchedMessageProcessor());
+
+        $this->assertStringNotContainsString(ModelIdentifier::class, $payload);
+
+        $job = unserialize($payload);
+        $this->assertInstanceOf(MessageProcessor::class, $job);
+        $job->handle();
+
+        $this->assertDatabaseHas('messages', [
+            'receiver' => self::RECEIVER,
+            'status' => Message::STATUS_SENT,
         ], 'tenant');
     }
 
