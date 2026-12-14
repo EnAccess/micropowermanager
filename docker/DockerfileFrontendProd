@@ -7,9 +7,8 @@ ARG APP_DIR
 
 WORKDIR /app
 
-# install JavaScript dependencies and patches; patches/ is applied by patch-package in postinstall
+# install JavaScript dependencies
 COPY ${APP_DIR}/package*.json ./
-COPY ${APP_DIR}/patches ./patches
 RUN npm install
 
 # get MicroPowerManager source code and configuration
