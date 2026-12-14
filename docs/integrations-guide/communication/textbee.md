@@ -63,49 +63,10 @@ TextBee allows you to use your own Android device as an SMS gateway, providing u
 3. In **TextBee API Credentials**, paste the **API Key** from Step 3 and click **Save**.
    MPM then lists the phones registered on your TextBee account.
 4. Choose the **Default device**.
-   It sends every message whose number matches no route.
+   It sends all your messages.
    If a phone is missing, log in to the TextBee app on it and click **Load devices**.
 5. (Optional) Paste the **Webhook secret** from Step 3 to enable incoming SMS.
-6. (Optional) In **Routes**, add routes, see [Routing across mobile networks](#routing-across-mobile-networks).
-7. Click **Save** again to store the configuration.
-
-### Routing across mobile networks
-
-SMS sent from one mobile network to another are often delayed or lost.
-Routes send the numbers of each network through a SIM on that same network.
-
-A route has:
-
-- **Prefix**: the start of the phone numbers it covers, with `+` and the country code, for example `+25884`.
-  Each prefix can belong to one route only.
-  A network with several prefixes needs one route per prefix.
-- **Device**: the phone that sends the messages.
-- **SIM**: the SIM slot of that phone.
-  If the phone's TextBee app does not report its SIMs, the route shows **Phone default** and sends from the app's **Default SIM** setting.
-  Update the TextBee app to choose a SIM.
-
-When several prefixes match a number, the longest one wins.
-Numbers that match no prefix go out from the default device, using the SIM chosen in the TextBee app's **Default SIM** setting.
-
-There are two ways to cover more than one network:
-
-- **One dual-SIM phone** with a SIM of each network.
-  Add one route per network on the same device, each with its own SIM.
-  This works on TextBee's free plan, which allows one active device.
-- **Several phones**, one per network.
-  Register each phone in the TextBee app and add one route per phone.
-  This needs a paid TextBee plan, see [TextBee Pricing](https://textbee.dev/docs/pricing).
-
-::: details Example: one dual-SIM phone in Mozambique
-
-| Prefix   | Device  | SIM             |
-| -------- | ------- | --------------- |
-| `+25884` | Phone 1 | SIM 1 (Vodacom) |
-| `+25885` | Phone 1 | SIM 1 (Vodacom) |
-| `+25886` | Phone 1 | SIM 2 (Movitel) |
-| `+25887` | Phone 1 | SIM 2 (Movitel) |
-
-:::
+6. Click **Save** again to store the configuration.
 
 ### Incoming SMS (Optional)
 
@@ -149,6 +110,49 @@ It tracks the last poll timestamp so it only fetches messages received since the
 5. Compose a test message
 6. Send the SMS to verify the integration is working
 7. The message should be sent through your Android device
+
+## Advanced: Routing across mobile networks (Mozambique)
+
+Most operators can skip this section and leave **Routes** empty.
+Routes exist for Mozambique, where SMS between Vodacom and Movitel numbers are often delayed or lost.
+If you operate elsewhere, for example in Kenya, and your messages reach customers on every network, you do not need routes.
+
+To add routes, open **Advanced: Routes per mobile network** at the bottom of the TextBee page and click **Show routes**.
+
+Routes send the numbers of each network through a SIM on that same network.
+
+A route has:
+
+- **Prefix**: the start of the phone numbers it covers, with `+` and the country code, for example `+25884`.
+  Each prefix can belong to one route only.
+  A network with several prefixes needs one route per prefix.
+- **Device**: the phone that sends the messages.
+- **SIM**: the SIM slot of that phone.
+  If the phone's TextBee app does not report its SIMs, the route shows **Phone default** and sends from the app's **Default SIM** setting.
+  Update the TextBee app to choose a SIM.
+
+When several prefixes match a number, the longest one wins.
+Numbers that match no prefix go out from the default device, using the SIM chosen in the TextBee app's **Default SIM** setting.
+
+There are two ways to cover more than one network:
+
+- **One dual-SIM phone** with a SIM of each network.
+  Add one route per network on the same device, each with its own SIM.
+  This works on TextBee's free plan, which allows one active device.
+- **Several phones**, one per network.
+  Register each phone in the TextBee app and add one route per phone.
+  This needs a paid TextBee plan, see [TextBee Pricing](https://textbee.dev/docs/pricing).
+
+::: details Example: one dual-SIM phone in Mozambique
+
+| Prefix   | Device  | SIM             |
+| -------- | ------- | --------------- |
+| `+25884` | Phone 1 | SIM 1 (Vodacom) |
+| `+25885` | Phone 1 | SIM 1 (Vodacom) |
+| `+25886` | Phone 1 | SIM 2 (Movitel) |
+| `+25887` | Phone 1 | SIM 2 (Movitel) |
+
+:::
 
 ## Pricing
 
@@ -211,7 +215,7 @@ Or choose the device in the route again, so the route uses **Phone default**, an
 1. Check that the TextBee app is running on the phone and the phone has signal.
 2. Check the message status in the TextBee app and dashboard.
 3. Check that your TextBee plan has messages left this month.
-4. For numbers on another network, add a [route](#routing-across-mobile-networks) through a SIM on that network.
+4. In Mozambique, for numbers on another network, add a [route](#advanced-routing-across-mobile-networks-mozambique) through a SIM on that network.
    :::
 
 ## Production Considerations
