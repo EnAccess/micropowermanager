@@ -1,12 +1,11 @@
 <template>
-  <div>
+  <div class="credential">
     <form
       @submit.prevent="submitCredentialForm"
       data-vv-scope="Credential-Form"
-      class="Credential-Form"
     >
-      <md-card>
-        <md-card-content>
+      <div>
+        <div>
           <div class="md-layout md-gutter">
             <div
               class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-50"
@@ -75,14 +74,14 @@
               </div>
             </div>
           </div>
-        </md-card-content>
+        </div>
         <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <md-card-actions>
+        <div class="md-layout md-alignment-center-right">
           <md-button class="md-raised md-primary" type="submit">
             {{ $tc("words.save") }}
           </md-button>
-        </md-card-actions>
-      </md-card>
+        </div>
+      </div>
     </form>
   </div>
 </template>
@@ -129,11 +128,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.md-card {
-  height: 100% !important;
-}
-
-.Credential-Form {
-  height: 100% !important;
+.credential {
+  padding: 16px;
 }
 </style>

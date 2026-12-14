@@ -6,7 +6,9 @@
           <div
             class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-100"
           >
-            <credential style="height: 100% !important" />
+            <widget color="primary" title="TextBee SMS Gateway Overview">
+              <credential />
+            </widget>
           </div>
         </div>
       </div>
@@ -17,9 +19,11 @@
 <script>
 import Credential from "./Credential.vue"
 
+import Widget from "@/shared/Widget.vue"
+
 export default {
   name: "Overview",
-  components: { Credential },
+  components: { Credential, Widget },
   data() {
     return {}
   },

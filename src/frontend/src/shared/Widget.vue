@@ -63,8 +63,8 @@
         </md-button>
       </div>
     </md-toolbar>
-    <md-card>
-      <md-card-content :class="{ nopadding: title !== null }">
+    <md-card :class="{ 'below-title': title !== null }">
+      <md-card-content class="widget-content">
         <div v-if="showData">
           <slot></slot>
         </div>
@@ -317,8 +317,14 @@ export default {
   right: 1rem;
 }
 
-.nopadding {
-  padding: 30px 0 0 0 !important;
+// The title bar overlaps the top of the card.
+.below-title {
+  padding-top: 30px;
+}
+
+// Content runs edge to edge; content that needs an inset brings its own.
+.md-card-content.widget-content {
+  padding: 0;
 }
 
 .chic {

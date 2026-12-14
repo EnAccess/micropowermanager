@@ -1,14 +1,14 @@
 <template>
-  <div>
-    <md-card>
-      <md-card-header>
+  <div class="credential">
+    <div>
+      <div>
         <div class="md-title">SMS Transaction Parser</div>
         <div class="md-subhead">
           Turn mobile money payment SMS into energy transactions automatically —
           no manual entry required.
         </div>
-      </md-card-header>
-      <md-card-content>
+      </div>
+      <div>
         <div class="info-box">
           <h3>We'll set up ready-to-use parsing rules for:</h3>
           <ul>
@@ -31,9 +31,9 @@
           <md-icon>check_circle</md-icon>
           <span>{{ rulesCount }} parsing rule(s) installed successfully.</span>
         </div>
-      </md-card-content>
+      </div>
       <md-progress-bar md-mode="indeterminate" v-if="loading" />
-      <md-card-actions>
+      <div class="md-layout md-alignment-center-right">
         <md-button
           class="md-raised md-primary"
           :disabled="loading || installed"
@@ -41,8 +41,8 @@
         >
           Install Default Rules
         </md-button>
-      </md-card-actions>
-    </md-card>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -82,8 +82,8 @@ export default {
 </script>
 
 <style scoped lang="scss">
-.md-card {
-  height: 100% !important;
+.credential {
+  padding: 16px;
 }
 
 .md-subhead {

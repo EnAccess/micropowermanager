@@ -1,18 +1,17 @@
 <template>
-  <div>
+  <div class="credential">
     <form
       @submit.prevent="submitCredentialForm"
       data-vv-scope="Credential-Form"
-      class="Credential-Form"
     >
-      <md-card>
-        <md-card-header>
+      <div>
+        <div>
           <div class="md-subhead">
             Configure your Vodacom Mozambique M-Pesa OpenAPI credentials so
             MicroPowerManager can initiate payments.
           </div>
-        </md-card-header>
-        <md-card-content>
+        </div>
+        <div>
           <div class="md-layout md-gutter my-layout">
             <div class="md-layout-item">
               <div class="field-with-help">
@@ -152,14 +151,14 @@
               </div>
             </div>
           </div>
-        </md-card-content>
-        <md-card-actions>
+        </div>
+        <div class="md-layout md-alignment-center-right">
           <md-button class="md-raised md-primary" type="submit">
             {{ $tc("words.save") }}
           </md-button>
-        </md-card-actions>
+        </div>
         <md-progress-bar md-mode="indeterminate" v-if="loading" />
-      </md-card>
+      </div>
     </form>
   </div>
 </template>
@@ -206,6 +205,10 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.credential {
+  padding: 16px;
+}
+
 @media (max-width: 960px) {
   .my-layout {
     flex-direction: column-reverse;

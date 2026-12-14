@@ -6,12 +6,8 @@
       <md-input v-model="searchTerm" />
     </md-field>
 
-    <div class="md-layout md-gutter" v-if="visiblePlugins.length">
-      <div
-        v-for="plugin in visiblePlugins"
-        :key="plugin.slug"
-        class="box md-layout-item md-size-25 md-small-size-50 md-xsmall-size-100"
-      >
+    <div class="plugin-grid" v-if="visiblePlugins.length">
+      <div v-for="plugin in visiblePlugins" :key="plugin.slug" class="box">
         <div class="header-text">{{ plugin.label }}</div>
         <div
           class="usage-type-warning"
@@ -128,10 +124,15 @@ export default {
   margin-bottom: 1rem;
 }
 
+.plugin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+
 .box {
   border-radius: 5px;
   padding: 1.3vw;
-  margin-top: 1vh;
   box-shadow:
     0 1px 5px -2px rgb(53 53 53 / 30%),
     0 0px 4px 0 rgb(0 0 0 / 12%),

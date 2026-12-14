@@ -1,10 +1,12 @@
 <template>
-  <div>
+  <div class="plugins-step">
     <h2 class="stepper-title">{{ $tc("phrases.choosePlugins") }}</h2>
     <plugin-settings />
-    <md-button class="md-raised md-primary" @click="finish">
-      {{ $tc("words.continue") }}
-    </md-button>
+    <div class="step-actions">
+      <md-button class="md-raised md-primary" @click="finish">
+        {{ $tc("words.continue") }}
+      </md-button>
+    </div>
   </div>
 </template>
 
@@ -26,6 +28,15 @@ export default {
 </script>
 
 <style scoped lang="scss">
+.plugins-step {
+  padding: 16px;
+}
+
+.stepper-title,
+.step-actions {
+  text-align: center;
+}
+
 .stepper-title {
   font-size: large;
   font-weight: bolder;

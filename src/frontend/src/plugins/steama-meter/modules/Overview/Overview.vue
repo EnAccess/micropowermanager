@@ -53,7 +53,9 @@
           <div
             class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-100"
           >
-            <credential style="height: 100% !important" />
+            <widget color="primary" title="SteamaCo Meter Overview">
+              <credential />
+            </widget>
           </div>
         </div>
       </div>
@@ -70,10 +72,11 @@ import { SiteService } from "../../services/SiteService.js"
 import Credential from "./Credential.vue"
 
 import Box from "@/shared/Box.vue"
+import Widget from "@/shared/Widget.vue"
 
 export default {
   name: "Overview",
-  components: { Credential, Box },
+  components: { Credential, Box, Widget },
   data() {
     return {
       customerService: new CustomerService(),

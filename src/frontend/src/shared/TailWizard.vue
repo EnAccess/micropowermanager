@@ -23,7 +23,9 @@
             :id="tailObj.component"
             :md-label="stepLabel(tailObj.component)"
           >
-            <component :is="tailObj.component" />
+            <md-card>
+              <component :is="tailObj.component" />
+            </md-card>
           </md-step>
         </md-steppers>
       </md-dialog-content>
@@ -154,12 +156,24 @@ export default {
   min-height: 0;
   width: 940px;
   max-width: 100%;
-  text-align: center;
 
   // Vue Material sets an inline height on the wrapper for its slide animation.
   ::v-deep .md-steppers-wrapper {
     height: auto !important;
     overflow-y: auto;
+  }
+
+  // The wrapper scrolls, which clips anything outside it, so the step card
+  // keeps room for its shadow. The navigation card gets the same inset to
+  // stay as wide as the step card.
+  $shadow-room: 6px;
+
+  ::v-deep .md-steppers-navigation {
+    margin: 0 $shadow-room;
+  }
+
+  ::v-deep .md-stepper {
+    padding: 16px $shadow-room $shadow-room;
   }
 }
 
