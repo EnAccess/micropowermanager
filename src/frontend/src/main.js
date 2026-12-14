@@ -19,6 +19,7 @@ import {
 } from "@/Helpers/PermissionGuard.js"
 import AgentTransactionDetail from "@/modules/Agent/AgentTransactionDetail.vue"
 import Settings from "@/modules/Settings/Configuration/MainSettings.vue"
+import PluginsTailStep from "@/modules/Settings/Configuration/PluginsTailStep.vue"
 import AirtelTransactionDetail from "@/modules/Transactions/AirtelTransactionDetail.vue"
 import FlutterwaveTransactionDetail from "@/modules/Transactions/FlutterwaveTransactionDetail.vue"
 import MesombTransactionDetail from "@/modules/Transactions/MesombTransactionDetail.vue"
@@ -85,6 +86,7 @@ Vue.component("WaveMoneyTransactionDetail", WaveMoneyTransactionDetail)
 // plugin's slug (MpmPlugin value), so these must be registered under that exact
 // slug. A plugin without a registration step simply has no entry here.
 Vue.component("Settings", Settings)
+Vue.component("Plugins", PluginsTailStep)
 Vue.component("africas_talking", AfricasTalking)
 Vue.component("airtel_payment_provider", AirtelPaymentProvider)
 Vue.component("airtel_sms_gateway", AirtelSmsGatewayOverview)

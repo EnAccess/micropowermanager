@@ -6,7 +6,7 @@
           <main-settings :mainSettings="mainSettings" />
         </md-tab>
         <md-tab id="tab-plugin" md-icon="widgets" md-label="Plugins">
-          <plugin-settings :plugins="plugins" :mainSettings="mainSettings" />
+          <plugin-settings />
         </md-tab>
         <md-tab id="tab-sms" name="sms" md-icon="sms" md-label="Sms">
           <sms-settings />
@@ -28,8 +28,6 @@ import SmsSettings from "./SmsSettings.vue"
 import { notify } from "@/mixins/notify.js"
 import PluginSettings from "@/modules/Settings/Configuration/PluginSettings.vue"
 import { MainSettingsService } from "@/services/MainSettingsService.js"
-import { MpmPluginService } from "@/services/MpmPluginService.js"
-import { PluginService } from "@/services/PluginService.js"
 import Widget from "@/shared/Widget.vue"
 
 export default {
@@ -45,35 +43,15 @@ export default {
   data() {
     return {
       mainSettingsService: new MainSettingsService(),
-      mpmPluginsService: new MpmPluginService(),
-      pluginsService: new PluginService(),
       mainSettings: {},
-      center: null,
-      smsBodies: [],
-      plugins: [],
     }
   },
   mounted() {
     this.getSettingStates()
-    this.getPlugins()
   },
   methods: {
     async getSettingStates() {
       this.mainSettings = this.$store.getters["settings/getMainSettings"]
-    },
-    async getPlugins() {
-      const mpmPlugins = await this.mpmPluginsService.getMpmPlugins()
-      const plugins = await this.pluginsService.getPlugins()
-
-      this.plugins = mpmPlugins.map((plugin) => {
-        const foundPlugin = plugins.find(
-          (tenantPlugin) => tenantPlugin.mpm_plugin_slug === plugin.slug,
-        )
-        return {
-          ...plugin,
-          checked: Boolean(foundPlugin && foundPlugin.status === 1),
-        }
-      })
     },
   },
 }
