@@ -16,12 +16,25 @@ use libphonenumber\ValidationResult;
  * pass/fail rule, this one tells the user what is wrong with the number.
  */
 class InternationalPhoneNumber implements ValidationRule {
+    /**
+     * @param bool $prefix accept the start of a number, such as `+25884`, which only needs a known country code
+     */
+    public function __construct(
+        private bool $prefix = false,
+    ) {}
+
     public function validate(string $attribute, mixed $value, \Closure $fail): void {
         $util = PhoneNumberUtil::getInstance();
         $number = is_string($value) ? trim($value) : '';
 
         if (!str_starts_with($number, '+')) {
             $fail('validation.phone.missing_plus')->translate();
+
+            return;
+        }
+
+        if ($this->prefix) {
+            $this->validatePrefix($number, $fail);
 
             return;
         }
@@ -52,6 +65,22 @@ class InternationalPhoneNumber implements ValidationRule {
             'code' => (string) $phone->getCountryCode(),
             'example' => $this->exampleFor($phone),
         ]);
+    }
+
+    private function validatePrefix(string $prefix, \Closure $fail): void {
+        $digits = str_replace(' ', '', substr($prefix, 1));
+
+        if (!ctype_digit($digits)) {
+            $fail('validation.phone.not_a_number')->translate();
+
+            return;
+        }
+
+        $nationalPart = '';
+
+        if (PhoneNumberUtil::getInstance()->extractCountryCode($digits, $nationalPart) === 0) {
+            $fail('validation.phone.unknown_country_code')->translate();
+        }
     }
 
     private function exampleFor(PhoneNumber $phone): string {

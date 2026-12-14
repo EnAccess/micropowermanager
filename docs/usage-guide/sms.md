@@ -88,3 +88,4 @@ After enabling and configuring one or more SMS gateway plugins, you must select 
 - You have a reliable Android device available
 - Your message volume is moderate (under 5000/month)
 - You want full control over your SMS infrastructure
+- You need to send through more than one mobile network (several phones or a dual-SIM phone)
