@@ -22,8 +22,6 @@ import EBikeList from "@/modules/EBikes/EBikes.vue"
 import Reports from "@/modules/ExportedReports/Reports.vue"
 import ForgotPassword from "@/modules/ForgotPassword/ForgotPassword.vue"
 import Login from "@/modules/Login/Login.vue"
-import LoginFooter from "@/modules/Login/LoginFooter.vue"
-import LoginHeader from "@/modules/Login/LoginHeader.vue"
 import Maintenance from "@/modules/Maintenance/Maintenance.vue"
 import MessageList from "@/modules/Messages/List.vue"
 import MessageNew from "@/modules/Messages/NewMessage.vue"
@@ -69,47 +67,27 @@ export const exportedRoutes = [
   {
     path: "/welcome",
     name: "welcome",
-    components: {
-      default: Welcome,
-      header: LoginHeader,
-      footer: LoginFooter,
-    },
+    component: Welcome,
   },
   {
     path: "/login",
     name: "login",
-    components: {
-      default: Login,
-      header: LoginHeader,
-      footer: LoginFooter,
-    },
+    component: Login,
   },
   {
     path: "/register",
     name: "register",
-    components: {
-      default: Register,
-      header: LoginHeader,
-      footer: LoginFooter,
-    },
+    component: Register,
   },
   {
     path: "/forgot-password",
     name: "forgot-password",
-    components: {
-      default: ForgotPassword,
-      header: LoginHeader,
-      footer: LoginFooter,
-    },
+    component: ForgotPassword,
   },
   {
     path: "/reset-password",
     name: "reset-password",
-    components: {
-      default: UserPasswordResetConfirm,
-      header: LoginHeader,
-      footer: LoginFooter,
-    },
+    component: UserPasswordResetConfirm,
   },
   // Top bar routes
   {
