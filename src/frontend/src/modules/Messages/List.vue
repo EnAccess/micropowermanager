@@ -127,7 +127,6 @@
                         : 'created-date-left'
                     "
                   >
-                    <md-icon>schedule</md-icon>
                     {{ formatDate(sms.created_at) }} -
                     {{ getTimeAgo(sms.created_at) }}
                     <messaging-provider-icon

@@ -6,20 +6,12 @@
     >
       {{ descriptor.icon }}
     </md-icon>
-    <button
-      class="delivery__toggle"
-      type="button"
-      v-if="descriptor.showLabel && errorMessage"
-      @click.stop="expanded = !expanded"
-    >
-      {{ label }}
-    </button>
-    <span class="delivery__label" v-else-if="descriptor.showLabel">
+    <span class="delivery__label" v-if="descriptor.showLabel">
       {{ label }}
     </span>
-    <span class="delivery__reason" v-if="expanded">
-      {{ errorMessage }}
-    </span>
+    <md-tooltip md-direction="top">
+      <span class="delivery__tooltip">{{ tooltip }}</span>
+    </md-tooltip>
   </span>
 </template>
 
@@ -63,17 +55,17 @@ export default {
       default: null,
     },
   },
-  data() {
-    return {
-      expanded: false,
-    }
-  },
   computed: {
     descriptor() {
       return DESCRIPTORS[this.status] ?? null
     },
     label() {
       return this.descriptor ? this.$tc(this.descriptor.labelKey) : ""
+    },
+    tooltip() {
+      return this.errorMessage
+        ? `${this.label}: ${this.errorMessage}`
+        : this.label
     },
   },
 }
@@ -83,7 +75,6 @@ export default {
 .delivery {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 0 0.4em;
   margin-left: 0.3em;
   font-size: 1em;
@@ -111,30 +102,14 @@ export default {
   color: #b26a00 !important;
 }
 
-.delivery__label,
-.delivery__toggle {
+.delivery__label {
   color: #b26a00;
   line-height: 1.4;
 }
 
-.delivery__toggle {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  cursor: pointer;
-  text-decoration: underline dotted;
-  text-underline-offset: 2px;
-}
-
-.delivery__reason {
-  flex-basis: 100%;
-  // The SMS thread floats this line to the right of the bubble, where an
-  // unbounded gateway error would stretch the float across the column.
+.delivery__tooltip {
+  display: block;
   max-width: 320px;
-  margin-top: 2px;
-  text-align: left;
-  color: rgba(0, 0, 0, 0.6);
   white-space: pre-line;
 }
 </style>
