@@ -54,24 +54,10 @@
         />
       </div>
       <div class="md-layout-item md-size-30 md-small-size-100">
-        <md-field>
-          <label for="language">Language</label>
-          <md-select
-            name="language"
-            id="language"
-            v-model="mainSettingsService.mainSettings.language"
-            md-dense
-          >
-            <md-option disabled>Select Language</md-option>
-            <md-option
-              v-for="(language, index) in languagesList"
-              :key="index"
-              :value="language"
-            >
-              {{ language }}
-            </md-option>
-          </md-select>
-        </md-field>
+        <language-selector
+          v-model="mainSettingsService.mainSettings.language"
+          :label="$tc('words.language')"
+        />
       </div>
     </div>
     <div class="md-layout md-gutter">
@@ -195,10 +181,11 @@ import { SmsGatewayService } from "@/services/SmsGatewayService.js"
 import { UsageTypeListService } from "@/services/UsageTypeListService.js"
 import CountrySelect from "@/shared/CountrySelect.vue"
 import { EventBus } from "@/shared/eventbus.js"
+import LanguageSelector from "@/shared/LanguageSelector.vue"
 
 export default {
   name: "MainSettings",
-  components: { CountrySelect },
+  components: { CountrySelect, LanguageSelector },
   mixins: [notify],
   props: {
     mainSettings: {
@@ -224,7 +211,6 @@ export default {
       currencyListService: new CurrencyListService(),
       usageTypeListService: new UsageTypeListService(),
       smsGatewayService: new SmsGatewayService(),
-      languagesList: ["ar", "bu", "en", "fr", "pt"],
       currencyChosenByUser: false,
       progress: false,
     }
