@@ -105,7 +105,7 @@ class MessageService {
             return;
         }
 
-        throw new MessageNotSentException(implode('; ', $failureReasons));
+        throw new MessageNotSentException(implode("\n", $failureReasons));
     }
 
     /**

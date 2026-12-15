@@ -143,7 +143,7 @@ class MessageDeliveryStatusTest extends TestCase {
             'receiver' => self::RECEIVER,
             'status' => Message::STATUS_FAILED,
             'messaging_plugin_slug' => null,
-            'error_message' => 'TextBee SMS Gateway: Monthly SMS limit reached; Africa\'s Talking: Invalid API key',
+            'error_message' => "TextBee SMS Gateway: Monthly SMS limit reached\nAfrica's Talking: Invalid API key",
         ], 'tenant');
     }
 
