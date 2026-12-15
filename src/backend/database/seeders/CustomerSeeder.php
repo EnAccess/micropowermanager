@@ -7,6 +7,7 @@ use App\Models\City;
 use App\Models\GeographicalInformation;
 use App\Models\Person\Person;
 use App\Services\DatabaseProxyManagerService;
+use App\Utils\DemoCompany;
 use Illuminate\Database\Seeder;
 
 class CustomerSeeder extends Seeder {
@@ -22,13 +23,15 @@ class CustomerSeeder extends Seeder {
      * @return void
      */
     public function run() {
-        // Get available Villages
         $villages = City::all();
+        // Split the customers evenly across villages; the first villages take one extra each until the remainder is used up.
+        // For example, 252 customers over 5 villages gives 51, 51, 50, 50, 50.
+        $customersPerVillage = intdiv(DemoCompany::customers(), $villages->count());
+        $remainingCustomers = DemoCompany::customers() % $villages->count();
 
-        // For each Village generate customers
-        foreach ($villages as $village) {
+        foreach ($villages->values() as $index => $village) {
             Person::factory()
-                ->count(50)
+                ->count($customersPerVillage + ($index < $remainingCustomers ? 1 : 0))
                 ->isCustomer()
                 ->has(
                     Address::factory()
