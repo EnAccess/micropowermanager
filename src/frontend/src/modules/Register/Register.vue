@@ -1,10 +1,6 @@
 <template>
   <public-layout max-width="1000px">
-    <widget
-      :title="$tc('words.register')"
-      title-icon="person_add"
-      color="primary"
-    >
+    <widget :title="$tc('words.register')" :title-icon="null" color="primary">
       <md-steppers
         class="register-stepper"
         :md-active-step.sync="activeStep"
@@ -125,6 +121,7 @@
                   v-if="!loadingNextStep"
                   @click="nextStep('Company-Form', 'Create-Form')"
                 >
+                  <md-icon>arrow_forward</md-icon>
                   {{ $tc("words.continue") }}
                 </md-button>
                 <md-progress-bar md-mode="indeterminate" v-else />
@@ -275,7 +272,8 @@
                   v-if="!loadingNextStep"
                   @click="nextStep('Create-Form', 'Complete')"
                 >
-                  {{ $tc("words.continue") }}
+                  <md-icon>person_add</md-icon>
+                  {{ $tc("words.register") }}
                 </md-button>
                 <md-progress-bar md-mode="indeterminate" v-else />
               </div>

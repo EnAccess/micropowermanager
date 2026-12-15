@@ -7,7 +7,7 @@
       <widget
         class="md-layout-item"
         :title="$tc('phrases.signIn')"
-        title-icon="login"
+        :title-icon="null"
         color="primary"
       >
         <md-card>

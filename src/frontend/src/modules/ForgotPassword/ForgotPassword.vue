@@ -8,7 +8,7 @@
       <widget
         class="md-layout-item"
         :title="$tc('phrases.forgotPassword')"
-        title-icon="lock"
+        :title-icon="null"
         color="primary"
       >
         <md-card>
@@ -44,7 +44,8 @@
               class="md-primary md-raised"
               :disabled="sending"
             >
-              {{ $tc("words.send") }}
+              <md-icon>send</md-icon>
+              {{ $tc("phrases.sendResetLink") }}
             </md-button>
           </md-card-actions>
         </md-card>
