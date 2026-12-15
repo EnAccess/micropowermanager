@@ -30,20 +30,21 @@ class MessagingGatewayResolver {
     }
 
     /**
-     * Every installed messaging plugin, so a selected but inactive one stays visible in the settings.
+     * Every installed messaging plugin, so a selected but inactive one stays visible in the settings. Active plugins come first.
      *
      * @return list<array{slug: string, display_name: string, channel: string, is_active: bool}>
      */
     public function availableGateways(): array {
-        return array_values(array_map(
-            fn (IMessagingPluginProvider $provider): array => [
+        return collect($this->messagingPlugins())
+            ->map(fn (IMessagingPluginProvider $provider): array => [
                 'slug' => $provider->slug(),
                 'display_name' => $provider->displayName(),
                 'channel' => $provider->messagingChannel()->value,
                 'is_active' => $this->pluginsService->isPluginActive($provider->slug()),
-            ],
-            $this->messagingPlugins(),
-        ));
+            ])
+            ->sortByDesc('is_active')
+            ->values()
+            ->all();
     }
 
     /**

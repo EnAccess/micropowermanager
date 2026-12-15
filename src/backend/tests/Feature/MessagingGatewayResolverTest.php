@@ -41,6 +41,18 @@ class MessagingGatewayResolverTest extends TestCase {
         );
     }
 
+    public function testActiveMessagingPluginsAreOfferedFirst(): void {
+        $slugs = array_column($this->app->make(MessagingGatewayResolver::class)->availableGateways(), 'slug');
+        $lastSlug = end($slugs);
+
+        $this->activatePlugin($lastSlug);
+
+        $availableGateways = $this->app->make(MessagingGatewayResolver::class)->availableGateways();
+
+        $this->assertSame($lastSlug, $availableGateways[0]['slug']);
+        $this->assertSame(array_values(array_diff($slugs, [$lastSlug])), array_column(array_slice($availableGateways, 1), 'slug'));
+    }
+
     public function testTheMessagingProvidersEndpointListsTheInstalledMessagingPlugins(): void {
         $user = UserFactory::new()->create();
         $this->assignRole($user, 'admin');
