@@ -375,7 +375,6 @@
     "merchantName": "Nome do Comerciante",
     "merchantReference": "Referência do Comerciante",
     "mesombTransaction": "Transação MeSomb",
-    "messageNotify": "A mensagem deve conter mais de 3 letras",
     "messageText": "Texto da Mensagem",
     "messagesCannotBeSent": "Não é possível enviar mensagens.",
     "messagesGoThroughFallbackProvider": "As mensagens são enviadas através do provedor alternativo.",

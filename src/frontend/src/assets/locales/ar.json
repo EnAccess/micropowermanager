@@ -375,7 +375,6 @@
     "merchantName": "اسم التاجر",
     "merchantReference": "مرجع التاجر",
     "mesombTransaction": "معاملة MeSomb",
-    "messageNotify": "يجب أن تحتوي الرسالة على أكثر من 3 حروف",
     "messageText": "نص الرسالة",
     "messagesCannotBeSent": "لا يمكن إرسال الرسائل.",
     "messagesGoThroughFallbackProvider": "تُرسَل الرسائل عبر المزوّد الاحتياطي.",

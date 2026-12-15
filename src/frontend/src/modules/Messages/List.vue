@@ -280,23 +280,23 @@ export default {
       if (!validator) {
         return
       }
+      this.loading = true
       try {
-        this.loading = true
         await this.messageService.sendToNumber(
           "person",
           this.message,
           this.selectedNumber,
           this.senderId,
         )
-        this.loading = false
         this.alertNotify("success", this.$tc("phrases.smsListNotify", 2))
         this.message = ""
-        await this.smsDetail(this.selectedNumber)
+        this.$validator.reset()
       } catch (e) {
+        this.$validator.errors.add({ field: "message", msg: e.message })
+      } finally {
         this.loading = false
-        this.alertNotify("error", e.message)
       }
-      this.$validator.reset()
+      await this.smsDetail(this.selectedNumber)
     },
     searchSms(text) {
       const term = (text ?? "").trim()
@@ -312,6 +312,10 @@ export default {
 </script>
 
 <style scoped lang="scss">
+.md-error {
+  white-space: pre-line;
+}
+
 [data-letters]:before {
   content: attr(data-letters);
   display: inline-block;
