@@ -240,7 +240,7 @@ class MessageDeliveryStatusTest extends TestCase {
             ->postJson('/api/messages/storeandsend', ['message' => self::MESSAGE, 'phone' => self::RECEIVER])
             ->assertCreated()
             ->assertJsonPath('data.status', Message::STATUS_SENT)
-            ->assertJsonPath('data.messaging_provider', ['display_name' => 'TextBee SMS Gateway', 'channel' => 'sms']);
+            ->assertJsonPath('data.messaging_provider', ['slug' => TextbeeSmsGatewayServiceProvider::SLUG, 'display_name' => 'TextBee SMS Gateway', 'channel' => 'sms']);
     }
 
     public function testAManualSendTheProviderRefusesReturnsTheReason(): void {
@@ -278,7 +278,7 @@ class MessageDeliveryStatusTest extends TestCase {
     public function testAMessageNamesTheProviderThatCarriedItEvenAfterThePluginIsDeactivated(): void {
         $message = $this->storedMessage(ViberMessagingServiceProvider::SLUG);
 
-        $this->assertSame(['display_name' => 'Viber Messaging', 'channel' => 'viber'], $message->toArray()['messaging_provider']);
+        $this->assertSame(['slug' => ViberMessagingServiceProvider::SLUG, 'display_name' => 'Viber Messaging', 'channel' => 'viber'], $message->toArray()['messaging_provider']);
     }
 
     public function testAMessageWithoutAKnownProviderNamesNone(): void {

@@ -1,9 +1,10 @@
 <template>
   <span class="provider" v-if="provider">
-    <md-icon
-      v-if="channelImages[provider.channel]"
-      class="provider__icon"
-      :md-src="channelImages[provider.channel]"
+    <img
+      v-if="logos[provider.slug]"
+      class="provider__logo"
+      :src="logos[provider.slug]"
+      :alt="provider.display_name"
     />
     <md-icon
       v-else
@@ -15,8 +16,11 @@
 </template>
 
 <script>
-import viberIcon from "@/assets/icons/viber.svg"
-import whatsappIcon from "@/assets/icons/whatsapp.svg"
+import africasTalkingLogo from "@/assets/icons/africas-talking.png"
+import airtelLogo from "@/assets/icons/airtel.svg"
+import egoSmsLogo from "@/assets/icons/ego-sms.png"
+import textbeeLogo from "@/assets/icons/textbee.png"
+import viberLogo from "@/assets/icons/viber.svg"
 
 const INCOMING = 0
 const OUTGOING = 1
@@ -35,9 +39,12 @@ export default {
   },
   data() {
     return {
-      channelImages: {
-        viber: viberIcon,
-        whatsapp: whatsappIcon,
+      logos: {
+        africas_talking: africasTalkingLogo,
+        airtel_sms_gateway: airtelLogo,
+        ego_sms_gateway: egoSmsLogo,
+        textbee_sms_gateway: textbeeLogo,
+        viber_messaging: viberLogo,
       },
     }
   },
@@ -69,6 +76,11 @@ export default {
 
 .provider--flush {
   margin-left: 0;
+}
+
+.provider__logo {
+  height: 1.2em;
+  width: auto;
 }
 
 .provider .provider__icon.md-icon {

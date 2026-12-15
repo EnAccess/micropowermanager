@@ -162,6 +162,7 @@
                 <messaging-provider-icon
                   class="provider--flush"
                   :provider="{
+                    slug: provider.slug,
                     display_name: provider.displayName,
                     channel: provider.channel,
                   }"
@@ -207,6 +208,7 @@
                 <messaging-provider-icon
                   class="provider--flush"
                   :provider="{
+                    slug: provider.slug,
                     display_name: provider.displayName,
                     channel: provider.channel,
                   }"

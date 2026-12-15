@@ -28,32 +28,32 @@ use Illuminate\Support\Carbon;
  *   for senders with a known address.
  *
  * `messaging_plugin_slug` records the plugin that sent or received the message, and
- * `messaging_provider` exposes that plugin's name and channel to the UI.
+ * `messaging_provider` exposes that plugin's slug, name and channel to the UI.
  *
  * The `trigger()` method links the message to the record that caused it, e.g. the
  * Transaction a token confirmation was sent for, which keeps that confirmation from
  * being sent twice. The `providerMessage()` method links it to the plugin's record of
  * the latest accepted send, which holds the provider's message ID and status.
  *
- * @property      int                                               $id
- * @property      string                                            $receiver
- * @property      string|null                                       $trigger_type
- * @property      int|null                                          $trigger_id
- * @property      string                                            $body
- * @property      int                                               $status
- * @property      string|null                                       $uuid
- * @property      int|null                                          $sender_id
- * @property      Carbon|null                                       $created_at
- * @property      Carbon|null                                       $updated_at
- * @property      int                                               $direction
- * @property      string|null                                       $messaging_plugin_slug
- * @property      string|null                                       $provider_message_type
- * @property      int|null                                          $provider_message_id
- * @property      string|null                                       $error_message
- * @property-read Address|null                                      $address
- * @property-read Model|null                                        $trigger
- * @property-read BaseProviderMessage|null                          $providerMessage
- * @property-read array{display_name: string, channel: string}|null $messaging_provider
+ * @property      int                                                             $id
+ * @property      string                                                          $receiver
+ * @property      string|null                                                     $trigger_type
+ * @property      int|null                                                        $trigger_id
+ * @property      string                                                          $body
+ * @property      int                                                             $status
+ * @property      string|null                                                     $uuid
+ * @property      int|null                                                        $sender_id
+ * @property      Carbon|null                                                     $created_at
+ * @property      Carbon|null                                                     $updated_at
+ * @property      int                                                             $direction
+ * @property      string|null                                                     $messaging_plugin_slug
+ * @property      string|null                                                     $provider_message_type
+ * @property      int|null                                                        $provider_message_id
+ * @property      string|null                                                     $error_message
+ * @property-read Address|null                                                    $address
+ * @property-read Model|null                                                      $trigger
+ * @property-read BaseProviderMessage|null                                        $providerMessage
+ * @property-read array{slug: string, display_name: string, channel: string}|null $messaging_provider
  */
 class Message extends BaseModel {
     /** @use HasFactory<MessageFactory> */
@@ -89,7 +89,7 @@ class Message extends BaseModel {
     /**
      * Looked up among the installed plugins, active or not, so a message keeps its provider after the plugin is deactivated.
      *
-     * @return array{display_name: string, channel: string}|null
+     * @return array{slug: string, display_name: string, channel: string}|null
      */
     protected function getMessagingProviderAttribute(): ?array {
         $slug = $this->messaging_plugin_slug;
@@ -99,7 +99,7 @@ class Message extends BaseModel {
             return null;
         }
 
-        return ['display_name' => $provider->displayName(), 'channel' => $provider->messagingChannel()->value];
+        return ['slug' => $provider->slug(), 'display_name' => $provider->displayName(), 'channel' => $provider->messagingChannel()->value];
     }
 
     /**
