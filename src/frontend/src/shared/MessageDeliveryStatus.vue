@@ -10,7 +10,12 @@
       {{ label }}
     </span>
     <md-tooltip md-direction="top">
-      <span class="delivery__tooltip">{{ tooltip }}</span>
+      <span class="delivery__tooltip">
+        <strong>{{ label }}</strong>
+        <span class="delivery__reason" v-if="errorMessage">
+          {{ errorMessage }}
+        </span>
+      </span>
     </md-tooltip>
   </span>
 </template>
@@ -62,11 +67,6 @@ export default {
     label() {
       return this.descriptor ? this.$tc(this.descriptor.labelKey) : ""
     },
-    tooltip() {
-      return this.errorMessage
-        ? `${this.label}: ${this.errorMessage}`
-        : this.label
-    },
   },
 }
 </script>
@@ -79,6 +79,7 @@ export default {
   margin-left: 0.3em;
   font-size: 1em;
   vertical-align: middle;
+  cursor: help;
 }
 
 .delivery--flush {
@@ -105,11 +106,21 @@ export default {
 .delivery__label {
   color: #b26a00;
   line-height: 1.4;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
 }
 
 .delivery__tooltip {
   display: block;
-  max-width: 320px;
+  max-width: 360px;
+  white-space: normal;
+  text-align: left;
+}
+
+.delivery__reason {
+  display: block;
+  margin-top: 4px;
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 </style>
