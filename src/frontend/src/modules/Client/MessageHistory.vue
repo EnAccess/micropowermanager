@@ -42,6 +42,10 @@
                     <small>
                       {{ formatDate(sms.created_at) }} -
                       {{ getTimeAgo(sms.created_at) }}
+                      <messaging-provider-icon
+                        :provider="sms.messaging_provider"
+                        :direction="sms.direction"
+                      />
                       <message-delivery-status
                         class="sms-status"
                         v-if="sms.direction !== 0"
@@ -62,12 +66,16 @@
         </md-list>
         <div class="md-layout md-gutter md-size-100" style="margin: 2vh">
           <div class="md-layout-item md-size-100">
-            <md-field>
+            <md-field :class="{ 'md-invalid': errors.has('message') }">
               <md-textarea
+                name="message"
                 :placeholder="$tc('phrases.writeMessage')"
                 v-model="message"
+                v-validate="'required|min:3|max:160'"
               ></md-textarea>
+              <span class="md-error">{{ errors.first("message") }}</span>
             </md-field>
+            <md-progress-bar md-mode="indeterminate" v-if="sending" />
           </div>
           <div class="md-layout-item md-size-100">
             <div class="container">
@@ -75,6 +83,7 @@
               <md-button
                 type="submit"
                 class="md-primary md-raised md-alignment-center-right"
+                :disabled="sending"
                 @click="sendSms"
               >
                 {{ $tc("words.send") }}
@@ -95,12 +104,13 @@ import { notify } from "@/mixins/notify.js"
 import { MessageService } from "@/services/MessageService.js"
 import { EventBus } from "@/shared/eventbus.js"
 import MessageDeliveryStatus from "@/shared/MessageDeliveryStatus.vue"
+import MessagingProviderIcon from "@/shared/MessagingProviderIcon.vue"
 import Widget from "@/shared/Widget.vue"
 
 export default {
   name: "MessageHistory",
   mixins: [notify],
-  components: { MessageDeliveryStatus, Widget },
+  components: { MessageDeliveryStatus, MessagingProviderIcon, Widget },
   props: {
     personId: {
       type: String,
@@ -124,6 +134,7 @@ export default {
       messageService: new MessageService(),
       smses: [],
       message: "",
+      sending: false,
       subscriber: "customer-message-history",
     }
   },
@@ -152,40 +163,42 @@ export default {
       })
     },
     async sendSms() {
-      if (this.message.length <= 3) {
-        this.alertNotify("warn", this.$tc("phrases.messageNotify"))
-        return
-      }
+      if (!(await this.$validator.validateAll())) return
+
+      this.sending = true
       try {
-        const {
-          data: { data },
-        } = await this.messageService.sendToPerson(
+        await this.messageService.sendToPerson(
           this.message,
           this.personId,
           this.authUser.id,
         )
         this.alertNotify("success", this.$tc("words.successful"))
-        this.smses.push(data)
         this.message = ""
-        this.scrollDown()
+        this.$validator.reset()
       } catch (e) {
-        this.alertNotify("error", e.message)
-        console.log(e)
+        this.$validator.errors.add({ field: "message", msg: e.message })
+      } finally {
+        this.sending = false
       }
+      this.getSmsList()
     },
 
     scrollDown() {
-      let parent = this
-      setTimeout(function () {
-        let chat = parent.$refs.chat
+      this.$nextTick(() => {
+        const chat = this.$refs.chat?.$el
+        if (!chat) return
         chat.scrollTop = chat.scrollHeight
-      }, 1000)
+      })
     },
   },
 }
 </script>
 
 <style scoped lang="scss">
+.md-error {
+  white-space: pre-line;
+}
+
 .md-content {
   max-height: 400px;
   overflow: auto;

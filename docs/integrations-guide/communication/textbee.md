@@ -94,10 +94,10 @@ It is not scheduled, so run it by hand.
 Do not run it while the webhook is set up, because MPM would then process each message twice.
 It tracks the last poll timestamp so it only fetches messages received since the previous run.
 
-## Step 6: Select TextBee as Your SMS Gateway
+## Step 6: Select TextBee as Your Messaging Provider
 
 1. Navigate to **Settings** → **Configuration** → **Main Settings**
-2. Scroll to the **SMS Gateway** dropdown field
+2. Scroll to the **Default Messaging Provider** dropdown field (or **Fallback Messaging Provider**, to use TextBee only when the default provider cannot send a message)
 3. Select **TextBee SMS Gateway** from the list
 4. Click **Save** to apply your selection
 
@@ -197,10 +197,10 @@ Two routes use the same prefix.
 Remove one of them, or change it to a different prefix.
 :::
 
-::: details "No active messaging gateway is configured"
-MPM has no SMS gateway to send with.
+::: details "No active messaging provider is configured"
+MPM has no messaging provider to send with.
 
-Check that the plugin is enabled in **Settings** → **Plugins** and that TextBee is selected as the **SMS Gateway** in **Main Settings**.
+Check that the plugin is enabled in **Settings** → **Plugins** and that TextBee is selected as the default (or fallback) messaging provider in **Main Settings**.
 :::
 
 ::: details Messages to routed numbers fail with "TextBee refused the request (400)"

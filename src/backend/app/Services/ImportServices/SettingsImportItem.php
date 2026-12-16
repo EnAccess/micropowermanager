@@ -12,7 +12,8 @@ final readonly class SettingsImportItem {
         public ?float $vatEnergy,
         public ?float $vatAppliance,
         public ?string $usageType,
-        public ?string $smsGatewayPluginSlug,
+        public ?string $messagingPluginSlugPrimary,
+        public ?string $messagingPluginSlugSecondary,
         public ?bool $transactionSmsEnabled,
         public ?int $downPaymentMaxTokenDays,
     ) {}

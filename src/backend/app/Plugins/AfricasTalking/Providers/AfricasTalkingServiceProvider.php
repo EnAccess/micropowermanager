@@ -2,6 +2,7 @@
 
 namespace App\Plugins\AfricasTalking\Providers;
 
+use App\Enums\MessagingChannel;
 use App\Lib\IMessagingPluginProvider;
 use App\Plugins\AfricasTalking\AfricasTalkingGateway;
 use App\Plugins\AfricasTalking\Console\Commands\InstallPackage;
@@ -31,6 +32,10 @@ class AfricasTalkingServiceProvider extends ServiceProvider implements IMessagin
 
     public function messagingGateway(): string {
         return AfricasTalkingGateway::class;
+    }
+
+    public function messagingChannel(): MessagingChannel {
+        return MessagingChannel::Sms;
     }
 
     public function boot(Filesystem $filesystem): void {

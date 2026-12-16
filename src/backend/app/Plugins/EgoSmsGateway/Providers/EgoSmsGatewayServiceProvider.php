@@ -2,6 +2,7 @@
 
 namespace App\Plugins\EgoSmsGateway\Providers;
 
+use App\Enums\MessagingChannel;
 use App\Lib\IMessagingPluginProvider;
 use App\Plugins\EgoSmsGateway\Console\Commands\InstallPackage;
 use App\Plugins\EgoSmsGateway\EgoSmsGateway;
@@ -30,6 +31,10 @@ class EgoSmsGatewayServiceProvider extends ServiceProvider implements IMessaging
 
     public function messagingGateway(): string {
         return EgoSmsGateway::class;
+    }
+
+    public function messagingChannel(): MessagingChannel {
+        return MessagingChannel::Sms;
     }
 
     public function boot(): void {

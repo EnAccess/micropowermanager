@@ -127,9 +127,12 @@
                         : 'created-date-left'
                     "
                   >
-                    <md-icon>schedule</md-icon>
                     {{ formatDate(sms.created_at) }} -
                     {{ getTimeAgo(sms.created_at) }}
+                    <messaging-provider-icon
+                      :provider="sms.messaging_provider"
+                      :direction="sms.direction"
+                    />
                     <message-delivery-status
                       v-if="sms.direction === 1"
                       :status="sms.status"
@@ -181,6 +184,7 @@ import { notify } from "@/mixins/notify.js"
 import { MessageService } from "@/services/MessageService.js"
 import { EventBus } from "@/shared/eventbus.js"
 import MessageDeliveryStatus from "@/shared/MessageDeliveryStatus.vue"
+import MessagingProviderIcon from "@/shared/MessagingProviderIcon.vue"
 import Widget from "@/shared/Widget.vue"
 
 const debounce = require("debounce")
@@ -188,7 +192,7 @@ const debounce = require("debounce")
 export default {
   name: "List",
   mixins: [notify],
-  components: { MessageDeliveryStatus, Widget },
+  components: { MessageDeliveryStatus, MessagingProviderIcon, Widget },
   watch: {
     filterNumber: debounce(function () {
       this.searchSms(this.filterNumber)
@@ -276,23 +280,23 @@ export default {
       if (!validator) {
         return
       }
+      this.loading = true
       try {
-        this.loading = true
         await this.messageService.sendToNumber(
           "person",
           this.message,
           this.selectedNumber,
           this.senderId,
         )
-        this.loading = false
         this.alertNotify("success", this.$tc("phrases.smsListNotify", 2))
         this.message = ""
-        await this.smsDetail(this.selectedNumber)
+        this.$validator.reset()
       } catch (e) {
+        this.$validator.errors.add({ field: "message", msg: e.message })
+      } finally {
         this.loading = false
-        this.alertNotify("error", e.message)
       }
-      this.$validator.reset()
+      await this.smsDetail(this.selectedNumber)
     },
     searchSms(text) {
       const term = (text ?? "").trim()
@@ -308,6 +312,10 @@ export default {
 </script>
 
 <style scoped lang="scss">
+.md-error {
+  white-space: pre-line;
+}
+
 [data-letters]:before {
   content: attr(data-letters);
   display: inline-block;

@@ -2,6 +2,7 @@
 
 namespace App\Plugins\ViberMessaging\Providers;
 
+use App\Enums\MessagingChannel;
 use App\Lib\IMessagingPluginProvider;
 use App\Plugins\ViberMessaging\Console\Commands\InstallPackage;
 use App\Plugins\ViberMessaging\Models\ViberMessage;
@@ -31,6 +32,10 @@ class ViberMessagingServiceProvider extends ServiceProvider implements IMessagin
 
     public function messagingGateway(): string {
         return ViberGateway::class;
+    }
+
+    public function messagingChannel(): MessagingChannel {
+        return MessagingChannel::Viber;
     }
 
     public function boot(Filesystem $filesystem): void {

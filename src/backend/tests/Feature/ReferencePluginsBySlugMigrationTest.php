@@ -27,12 +27,14 @@ class ReferencePluginsBySlugMigrationTest extends TestCase {
 
     public function testItReplacesPluginIdsWithSlugs(): void {
         $mainSettings = MainSettings::query()->first() ?? MainSettingsFactory::new()->create();
-        $previousSmsGateway = $mainSettings->getRawOriginal('sms_gateway_plugin_slug');
+        $previousSmsGateway = $mainSettings->getRawOriginal('messaging_plugin_slug_primary');
         $migration = $this->migration('2026_11_24_000000_reference_plugins_by_slug');
         $renameSmsMigration = $this->migration('2026_12_01_000000_rename_sms_to_messages');
+        $fallbackMessagingProviderMigration = $this->migration('2026_12_10_000000_add_fallback_messaging_provider');
 
         // The migrations change the schema, which MySQL commits implicitly, so the rows
         // written here are not rolled back and are removed again in tearDown.
+        $fallbackMessagingProviderMigration->down();
         $renameSmsMigration->down();
         $migration->down();
         try {
@@ -72,7 +74,8 @@ class ReferencePluginsBySlugMigrationTest extends TestCase {
             );
         } finally {
             $renameSmsMigration->up();
-            $this->tenant()->table('main_settings')->where('id', $mainSettings->id)->update(['sms_gateway_plugin_slug' => $previousSmsGateway]);
+            $fallbackMessagingProviderMigration->up();
+            $this->tenant()->table('main_settings')->where('id', $mainSettings->id)->update(['messaging_plugin_slug_primary' => $previousSmsGateway]);
         }
     }
 

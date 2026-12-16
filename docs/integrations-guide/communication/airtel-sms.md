@@ -76,10 +76,10 @@ In that case, deploy MicroPowerManager on a server with a fixed outgoing IP addr
 
 The password is stored encrypted.
 
-## Step 3: Select Airtel SMS as your SMS gateway
+## Step 3: Select Airtel SMS as your messaging provider
 
 1. Navigate to **Settings** → **Configuration** → **Main Settings**
-2. Select **Airtel SMS Gateway (SMPP)** in the **SMS Gateway** dropdown field
+2. Select **Airtel SMS Gateway (SMPP)** in the **Default Messaging Provider** dropdown field (or **Fallback Messaging Provider**, to use Airtel SMS only when the default provider cannot send a message)
 3. Click **Save**
 
 ## Step 4: Test SMS functionality
@@ -103,14 +103,14 @@ The password is stored encrypted.
 
 A failed SMS shows the reason in the SMS list.
 
-| Message                                                   | What to do                                                                                         |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `Airtel SMS credentials are not configured.`              | Fill in all fields on the overview page (step 2).                                                  |
-| `Could not connect to the SMSC at …`                      | Check host and port, your firewall, and whether Airtel allows your server's IP address.            |
-| `The SMSC rejected the request: Invalid password …`       | Check the password.                                                                                |
-| `The SMSC rejected the request: Invalid system ID …`      | Check the system ID.                                                                               |
-| `The SMSC rejected the request: Bind failed …`            | The login was refused. Check system ID and password, and ask Airtel whether the account is active. |
-| `The SMSC rejected the request: Invalid source address …` | The sender name is not the one registered for your account.                                        |
-| `The SMSC rejected the request: Throttling error …`       | Too many messages in a short time. The message can be sent again later.                            |
-| `The SMSC did not answer in time.`                        | Airtel's server was reachable but slow or busy. The message can be sent again later.               |
-| `No active messaging gateway is configured. …`            | Enable the plugin and select Airtel SMS as the SMS gateway in Main Settings (step 3).              |
+| Message                                                   | What to do                                                                                                         |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Airtel SMS credentials are not configured.`              | Fill in all fields on the overview page (step 2).                                                                  |
+| `Could not connect to the SMSC at …`                      | Check host and port, your firewall, and whether Airtel allows your server's IP address.                            |
+| `The SMSC rejected the request: Invalid password …`       | Check the password.                                                                                                |
+| `The SMSC rejected the request: Invalid system ID …`      | Check the system ID.                                                                                               |
+| `The SMSC rejected the request: Bind failed …`            | The login was refused. Check system ID and password, and ask Airtel whether the account is active.                 |
+| `The SMSC rejected the request: Invalid source address …` | The sender name is not the one registered for your account.                                                        |
+| `The SMSC rejected the request: Throttling error …`       | Too many messages in a short time. The message can be sent again later.                                            |
+| `The SMSC did not answer in time.`                        | Airtel's server was reachable but slow or busy. The message can be sent again later.                               |
+| `No active messaging provider is configured. …`           | Enable the plugin and select Airtel SMS as the default (or fallback) messaging provider in Main Settings (step 3). |

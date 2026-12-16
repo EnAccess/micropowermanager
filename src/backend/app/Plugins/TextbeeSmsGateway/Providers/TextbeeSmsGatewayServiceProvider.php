@@ -2,6 +2,7 @@
 
 namespace App\Plugins\TextbeeSmsGateway\Providers;
 
+use App\Enums\MessagingChannel;
 use App\Lib\IMessagingPluginProvider;
 use App\Plugins\TextbeeSmsGateway\Console\Commands\FetchIncomingSms;
 use App\Plugins\TextbeeSmsGateway\Console\Commands\InstallPackage;
@@ -31,6 +32,10 @@ class TextbeeSmsGatewayServiceProvider extends ServiceProvider implements IMessa
 
     public function messagingGateway(): string {
         return TextbeeSmsGateway::class;
+    }
+
+    public function messagingChannel(): MessagingChannel {
+        return MessagingChannel::Sms;
     }
 
     public function boot(): void {
