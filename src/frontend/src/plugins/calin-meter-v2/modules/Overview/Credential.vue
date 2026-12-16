@@ -1,20 +1,19 @@
 <template>
-  <div>
+  <div class="credential">
     <form
       @submit.prevent="submitCredentialForm"
       data-vv-scope="Credential-Form"
-      class="Credential-Form"
     >
-      <md-card>
-        <md-card-header>
+      <div>
+        <div>
           <div class="md-subhead">
             Sell electricity tokens for Calin meters on your own Calin API V2
             (AMR) system. When a customer pays, a kWh token is created
             automatically. You'll need your system's address and the user ID and
             password Calin gave you.
           </div>
-        </md-card-header>
-        <md-card-content>
+        </div>
+        <div>
           <md-field
             :class="{
               'md-invalid': errors.has('Credential-Form.apiUrl'),
@@ -173,8 +172,8 @@
             </div>
             <div class="md-layout-item md-small-hide"></div>
           </div>
-        </md-card-content>
-        <md-card-actions>
+        </div>
+        <div class="md-layout md-alignment-center-right">
           <md-button
             class="md-raised md-accent"
             type="button"
@@ -190,8 +189,8 @@
           >
             {{ $tc("words.save") }}
           </md-button>
-        </md-card-actions>
-      </md-card>
+        </div>
+      </div>
     </form>
   </div>
 </template>
@@ -283,6 +282,10 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.credential {
+  padding: 16px;
+}
+
 .md-field.md-has-password ::v-deep .md-toggle-password {
   right: 32px;
 }

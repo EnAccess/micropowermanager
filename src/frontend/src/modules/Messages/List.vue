@@ -6,7 +6,7 @@
         v-if="checkScreen('numberList')"
       >
         <widget :subscriber="subscriber" :paginator="messageService.paginator">
-          <div class="sticky">
+          <div class="sticky list-search">
             <md-field>
               <md-input
                 v-model="filterNumber"
@@ -74,21 +74,19 @@
       >
         <widget>
           <div class="sticky sms-detail-head">
-            <div class="md-layout-item md-layout md-gutter">
-              <div class="md-layout-item md-size-95">
+            <div class="sms-detail-title">
+              <div>
                 <md-icon>perm_phone_msg</md-icon>
                 {{ selectedNumber }}
               </div>
-              <div class="md-layout-item md-size-5">
-                <md-icon v-if="!isMobile">sms</md-icon>
-                <md-button
-                  class="md-icon-button"
-                  v-if="isMobile"
-                  @click="showNumberList = true"
-                >
-                  <md-icon>reply</md-icon>
-                </md-button>
-              </div>
+              <md-icon v-if="!isMobile">sms</md-icon>
+              <md-button
+                class="md-icon-button"
+                v-if="isMobile"
+                @click="showNumberList = true"
+              >
+                <md-icon>reply</md-icon>
+              </md-button>
             </div>
             <hr />
           </div>
@@ -143,7 +141,7 @@
               </div>
             </div>
           </div>
-          <div class="md-layout md-gutter message-area">
+          <div class="md-layout message-area">
             <div class="md-layout-item md-size-100">
               <md-field :class="{ 'md-invalid': errors.has('message') }">
                 <label>{{ $tc("phrases.messageText") }}</label>
@@ -352,8 +350,20 @@ td.active {
   height: 20% !important;
 }
 
+.list-search,
 .sms-detail-head {
-  margin-top: 23px;
+  padding: 16px 16px 0;
+}
+
+.sms-detail-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  // Vue Material centres icons with `margin: auto`.
+  > .md-icon {
+    margin: 0;
+  }
 }
 
 .sms-scrollable {
@@ -362,6 +372,7 @@ td.active {
 }
 
 .sms-detail-scrollable {
+  padding: 0 16px;
   overflow: auto;
   height: 60vh;
   max-height: 60vh;
@@ -417,7 +428,7 @@ td.active {
 }
 
 .message-area {
-  margin-top: 2vh;
+  padding: 2vh 16px 16px;
 }
 
 .sms-total {

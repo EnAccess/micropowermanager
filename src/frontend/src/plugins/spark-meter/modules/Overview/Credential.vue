@@ -1,18 +1,17 @@
 <template>
-  <div>
+  <div class="credential">
     <form
       @submit.prevent="submitCredentialForm"
       data-vv-scope="Credential-Form"
-      class="Credential-Form"
     >
-      <md-card>
-        <md-card-header>
+      <div>
+        <div>
           <div class="md-subhead">
             Configure your SparkMeter credentials to manage meters through
             MicroPowerManager.
           </div>
-        </md-card-header>
-        <md-card-content>
+        </div>
+        <div>
           <div class="md-layout md-gutter my-layout">
             <div class="md-layout-item">
               <md-field
@@ -124,8 +123,8 @@
             </div>
             <div class="md-layout-item md-small-hide"></div>
           </div>
-        </md-card-content>
-        <md-card-actions>
+        </div>
+        <div class="md-layout md-alignment-center-right">
           <md-button
             class="md-raised md-accent"
             type="button"
@@ -141,8 +140,8 @@
           >
             {{ $tc("words.save") }}
           </md-button>
-        </md-card-actions>
-      </md-card>
+        </div>
+      </div>
     </form>
   </div>
 </template>
@@ -274,6 +273,10 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.credential {
+  padding: 16px;
+}
+
 @media (max-width: 960px) {
   .my-layout {
     flex-direction: column-reverse;
