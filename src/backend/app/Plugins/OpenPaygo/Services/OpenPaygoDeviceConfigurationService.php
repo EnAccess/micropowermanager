@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 class OpenPaygoDeviceConfigurationService {
+    public const int MAXIMUM_COUNTER = 65535;
+
     /**
      * @return array{secretKeyHex: string, startingCode: int, timeDivider: int|null, nextCounter: int}
      */
@@ -116,14 +118,14 @@ class OpenPaygoDeviceConfigurationService {
     }
 
     private function validateStartingCode(mixed $startingCode): void {
-        if (!is_int($startingCode) || $startingCode < 0 || $startingCode > 999999999) {
-            throw new OpenPaygoDeviceConfigurationException('OpenPAYGO starting code must be an integer from 0 to 999999999.');
+        if (!is_int($startingCode) || $startingCode < 1 || $startingCode > 999999999) {
+            throw new OpenPaygoDeviceConfigurationException('OpenPAYGO starting code must be an integer from 1 to 999999999.');
         }
     }
 
     private function validateCounter(mixed $counter): void {
-        if (!is_int($counter) || $counter < 0 || $counter > 100000) {
-            throw new OpenPaygoDeviceConfigurationException('OpenPAYGO counter must be an integer from 0 to 100000.');
+        if (!is_int($counter) || $counter < 0 || $counter > self::MAXIMUM_COUNTER) {
+            throw new OpenPaygoDeviceConfigurationException('OpenPAYGO counter must be an integer from 0 to 65535.');
         }
     }
 

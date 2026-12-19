@@ -19,9 +19,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class OpenPaygoIssuanceService {
-    private const int MAXIMUM_INPUT_COUNTER = 100000;
+    private const int MAXIMUM_INPUT_COUNTER = OpenPaygoDeviceConfigurationService::MAXIMUM_COUNTER;
 
-    private const int MAXIMUM_RETURNED_COUNTER = 100002;
+    private const int MAXIMUM_RETURNED_COUNTER = 65537;
 
     public function __construct(private OpenPaygoGeneratorClient $generatorClient) {}
 
@@ -53,18 +53,40 @@ class OpenPaygoIssuanceService {
             throw new OpenPaygoIssuanceException('OpenPAYGO issuance is unresolved and requires recovery.');
         }
 
+        $compatibilityError = $this->reservationCompatibilityError($reservation);
+        if ($compatibilityError !== null) {
+            $this->blockBeforeGeneratorRequest($reservation->id, $compatibilityError);
+            throw new OpenPaygoIssuanceException($compatibilityError);
+        }
+
+        try {
+            $this->generatorClient->assertConfigured();
+        } catch (OpenPaygoGeneratorException $exception) {
+            $this->blockBeforeGeneratorRequest($reservation->id, $exception->getMessage());
+            throw new OpenPaygoIssuanceException($exception->getMessage(), previous: $exception);
+        }
+
+        try {
+            $secretKeyHex = Crypt::decryptString($reservation->secret_key_ciphertext);
+        } catch (\Throwable $exception) {
+            $message = 'OpenPAYGO secret could not be decrypted.';
+            $this->blockBeforeGeneratorRequest($reservation->id, $message);
+            throw new OpenPaygoIssuanceException($message, previous: $exception);
+        }
+
+        $payload = [
+            'secretKeyHex' => $secretKeyHex,
+            'startingCode' => $reservation->starting_code,
+            'counter' => $reservation->counter,
+            'tokenType' => $reservation->generator_operation,
+            'restrictedDigitSet' => false,
+        ];
+        if ($reservation->generator_value !== null) {
+            $payload['value'] = $reservation->generator_value;
+        }
+
         $reservation = $this->markRequesting($reservation->id);
         try {
-            $payload = [
-                'secretKeyHex' => Crypt::decryptString($reservation->secret_key_ciphertext),
-                'startingCode' => $reservation->starting_code,
-                'counter' => $reservation->counter,
-                'tokenType' => $reservation->generator_operation,
-                'restrictedDigitSet' => false,
-            ];
-            if ($reservation->generator_value !== null) {
-                $payload['value'] = $reservation->generator_value;
-            }
             $generated = $this->generatorClient->generateToken($payload);
         } catch (\Throwable $exception) {
             $this->markUncertain($reservation->id);
@@ -267,8 +289,11 @@ class OpenPaygoIssuanceService {
             if ($configuration === null) {
                 throw new OpenPaygoDeviceConfigurationException('OpenPAYGO configuration is missing for this device.');
             }
+            if ($configuration->starting_code < 1 || $configuration->starting_code > 999999999) {
+                throw new OpenPaygoDeviceConfigurationException('OpenPAYGO starting code is incompatible with the Python generator; verify the device starting code before reconfiguring it.');
+            }
             if ($configuration->next_counter > self::MAXIMUM_INPUT_COUNTER) {
-                throw new OpenPaygoIssuanceException('OpenPAYGO counter is exhausted; issuance is blocked before generation.');
+                throw new OpenPaygoIssuanceException('OpenPAYGO counter exceeds the Python generator limit of 65535; verify the device state before taking further action.');
             }
             $reservation->generator_value = match ($reservation->operation) {
                 'unlock' => null,
@@ -299,6 +324,34 @@ class OpenPaygoIssuanceService {
         $reservation->save();
 
         return $reservation;
+    }
+
+    private function reservationCompatibilityError(OpenPaygoIssuanceReservation $reservation): ?string {
+        if ($reservation->counter === null || $reservation->counter < 0 || $reservation->counter > self::MAXIMUM_INPUT_COUNTER) {
+            return 'OpenPAYGO reservation counter exceeds the Python generator limit of 65535; verify the device state before taking further action.';
+        }
+        if ($reservation->starting_code === null || $reservation->starting_code < 1 || $reservation->starting_code > 999999999) {
+            return 'OpenPAYGO reservation starting code is incompatible with the Python generator; verify the device starting code before reconfiguring it.';
+        }
+
+        return null;
+    }
+
+    private function blockBeforeGeneratorRequest(int $reservationId, string $message): void {
+        DB::connection('tenant')->transaction(function () use ($reservationId, $message): void {
+            $reservation = OpenPaygoIssuanceReservation::query()->whereKey($reservationId)->lockForUpdate()->firstOrFail();
+            if ($reservation->state !== OpenPaygoIssuanceReservation::STATE_RESERVED) {
+                throw new OpenPaygoIssuanceException('OpenPAYGO reservation state changed before generator request.');
+            }
+
+            $reservation->state = OpenPaygoIssuanceReservation::STATE_BLOCKED;
+            $reservation->active_device_id = null;
+            $reservation->counter = null;
+            $reservation->starting_code = null;
+            $reservation->secret_key_ciphertext = null;
+            $reservation->last_error = $message;
+            $reservation->save();
+        });
     }
 
     private function creditValue(?float $creditDays, ?int $timeDivider): int {

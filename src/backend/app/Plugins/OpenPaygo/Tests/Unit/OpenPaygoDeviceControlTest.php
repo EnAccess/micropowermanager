@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugins\OpenPaygo\Tests\Unit;
 
-use App\Models\Transaction\CashTransaction;
 use App\Events\NewLogEvent;
 use App\Models\Token;
 use App\Models\Transaction\CashTransaction;
@@ -18,6 +17,7 @@ use Database\Factories\ApplianceTypeFactory;
 use Database\Factories\DeviceFactory;
 use Database\Factories\ManufacturerFactory;
 use Database\Factories\SolarHomeSystemFactory;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -63,11 +63,10 @@ class OpenPaygoDeviceControlTest extends TestCase {
         $cashTransactionService->shouldReceive('createTransaction')->once()->andReturn($transaction);
         $appliancePaymentService = \Mockery::mock(AppliancePaymentService::class);
         config()->set('services.openpaygo_generator.url', 'https://generator.example');
-        config()->set('services.openpaygo_generator.api_key', 'test-key');
         Http::fake([
-            'https://generator.example/generate' => Http::response([
-                'token' => 'RESET-123',
-                'nextCounter' => 9,
+            'https://generator.example/tokens/generate' => Http::response([
+                'token' => '123456789',
+                'updated_count' => 5,
             ]),
         ]);
         Event::fake([NewLogEvent::class]);
@@ -77,11 +76,14 @@ class OpenPaygoDeviceControlTest extends TestCase {
 
         $this->assertSame(Token::TYPE_RESET, $token->token_type);
         $this->assertSame($transaction->id, $token->transaction_id);
-        $this->assertSame(9, $configuration->fresh()->next_counter);
+        $this->assertSame(5, $configuration->fresh()->next_counter);
         Event::assertDispatched(
             NewLogEvent::class,
             fn (NewLogEvent $event): bool => !str_contains($event->logData['action'], $token->token),
         );
+        Http::assertSent(fn (Request $request): bool => $request->data()['token_type'] === 'SET_TIME'
+            && $request->data()['value'] === 0
+            && $request->data()['value_divider'] === 1);
         Http::assertSentCount(1);
     }
 }

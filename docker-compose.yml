@@ -10,13 +10,16 @@ services:
       - path: .env.override.micropowermanager-backend
         required: false
     environment:
+      OPENPAYGO_GENERATOR_URL: http://openpaygo-python:8000
       OPENPAYGO_GENERATOR_API_KEY: ${OPENPAYGO_GENERATOR_API_KEY:?Set OPENPAYGO_GENERATOR_API_KEY in the root .env}
-      OPENPAYGO_GENERATOR_URL: http://openpaygo-generator:3000
     depends_on:
       mysql:
         condition: service_healthy
       redis:
         condition: service_started
+      openpaygo-python:
+        condition: service_healthy
+    networks: [default, openpaygo-internal]
     links:
       - mysql:db
       - redis:redis
@@ -76,13 +79,16 @@ services:
       - path: .env.override.micropowermanager-backend
         required: false
     environment:
+      OPENPAYGO_GENERATOR_URL: http://openpaygo-python:8000
       OPENPAYGO_GENERATOR_API_KEY: ${OPENPAYGO_GENERATOR_API_KEY:?Set OPENPAYGO_GENERATOR_API_KEY in the root .env}
-      OPENPAYGO_GENERATOR_URL: http://openpaygo-generator:3000
     depends_on:
       mysql:
         condition: service_healthy
       redis:
         condition: service_started
+      openpaygo-python:
+        condition: service_healthy
+    networks: [default, openpaygo-internal]
     links:
       - mysql:db
       - redis:redis
@@ -102,13 +108,16 @@ services:
       - path: .env.override.micropowermanager-backend
         required: false
     environment:
+      OPENPAYGO_GENERATOR_URL: http://openpaygo-python:8000
       OPENPAYGO_GENERATOR_API_KEY: ${OPENPAYGO_GENERATOR_API_KEY:?Set OPENPAYGO_GENERATOR_API_KEY in the root .env}
-      OPENPAYGO_GENERATOR_URL: http://openpaygo-generator:3000
     depends_on:
       mysql:
         condition: service_healthy
       redis:
         condition: service_started
+      openpaygo-python:
+        condition: service_healthy
+    networks: [default, openpaygo-internal]
     links:
       - mysql:db
       - redis:redis
@@ -141,6 +150,25 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
+
+  openpaygo-python:
+    image: enaccess/openpaygo-webserver@sha256:0a3fcb49ae7c742a0b5cf716eef06814a47eb268cbac994dc7ce7a2ba56d9ecb
+    restart: unless-stopped
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+    networks: [openpaygo-internal]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
 
   redis:
     container_name: redis
@@ -193,3 +221,8 @@ volumes:
   queue_worker_php_vendor:
   # storage volume is shared between services
   storage_data:
+
+networks:
+  default: {}
+  openpaygo-internal:
+    internal: true

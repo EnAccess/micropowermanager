@@ -13,21 +13,19 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class OpenPaygoGeneratorClientTest extends TestCase {
-    private const string BASE_URL = 'http://openpaygo-generator:3000';
-    private const string API_KEY = 'test-openpaygo-generator-key-0123456789';
+    private const string BASE_URL = 'http://openpaygo-python:8000';
 
     protected function setUp(): void {
         parent::setUp();
 
         config()->set('services.openpaygo_generator.url', self::BASE_URL);
-        config()->set('services.openpaygo_generator.api_key', self::API_KEY);
         config()->set('services.openpaygo_generator.connect_timeout', 2);
         config()->set('services.openpaygo_generator.timeout', 8);
     }
 
-    public function testItSendsTheConfiguredJsonRequestAndPreservesTheTokenAndCounter(): void {
+    public function testItSendsThePythonJsonRequestAndMapsTheReturnedCount(): void {
         $payload = [
-            'secretKeyHex' => str_repeat('a', 32),
+            'secretKeyHex' => 'bc41ec9530f6dac86b1a29ab82edc5fb',
             'startingCode' => 516959010,
             'counter' => 1,
             'tokenType' => 'ADD_TIME',
@@ -35,25 +33,107 @@ class OpenPaygoGeneratorClientTest extends TestCase {
             'restrictedDigitSet' => false,
         ];
         Http::fake([
-            self::BASE_URL.'/generate' => Http::response([
-                'token' => '000588224011',
-                'nextCounter' => 2,
+            self::BASE_URL.'/tokens/generate' => Http::response([
+                'token' => '588224011',
+                'updated_count' => 2,
             ]),
         ]);
 
         $result = new OpenPaygoGeneratorClient()->generateToken($payload);
 
-        $this->assertSame(['token' => '000588224011', 'nextCounter' => 2], $result);
-        Http::assertSent(fn (Request $request): bool => $request->url() === self::BASE_URL.'/generate'
+        $this->assertSame(['token' => '588224011', 'nextCounter' => 2], $result);
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::BASE_URL.'/tokens/generate'
             && $request->method() === 'POST'
-            && $request->hasHeader('Authorization', 'Bearer '.self::API_KEY)
+            && !$request->hasHeader('Authorization')
+            && $request->hasHeader('Accept', 'application/json')
             && $request->hasHeader('Content-Type', 'application/json')
-            && $request->data() === $payload);
+            && $request->data() === [
+                'secret_key' => 'bc41ec9530f6dac86b1a29ab82edc5fb',
+                'starting_code' => 516959010,
+                'count' => 1,
+                'token_type' => 'ADD_TIME',
+                'value_divider' => 1,
+                'restricted_digit_set' => false,
+                'extended_token' => false,
+                'value' => 1,
+            ]);
+    }
+
+    public function testDisablePaygOmitsValueFromThePythonRequest(): void {
+        Http::fake([
+            self::BASE_URL.'/tokens/generate' => Http::response([
+                'token' => '588224011',
+                'updated_count' => 3,
+            ]),
+        ]);
+
+        new OpenPaygoGeneratorClient()->generateToken([
+            'secretKeyHex' => str_repeat('b', 32),
+            'startingCode' => 516959010,
+            'counter' => 1,
+            'tokenType' => 'DISABLE_PAYG',
+            'restrictedDigitSet' => false,
+        ]);
+
+        Http::assertSent(fn (Request $request): bool => $request->data() === [
+            'secret_key' => str_repeat('b', 32),
+            'starting_code' => 516959010,
+            'count' => 1,
+            'token_type' => 'DISABLE_PAYG',
+            'value_divider' => 1,
+            'restricted_digit_set' => false,
+            'extended_token' => false,
+        ]);
+    }
+
+    public function testItPreservesIntegerValuesAndCounterAdvancementByTwo(): void {
+        Http::fake([
+            self::BASE_URL.'/tokens/generate' => Http::response([
+                'token' => '588224011',
+                'updated_count' => 8,
+            ]),
+        ]);
+
+        $result = new OpenPaygoGeneratorClient()->generateToken([
+            'secretKeyHex' => 'bc41ec9530f6dac86b1a29ab82edc5fb',
+            'startingCode' => 516959010,
+            'counter' => 6,
+            'tokenType' => 'ADD_TIME',
+            'restrictedDigitSet' => false,
+            'value' => 60,
+        ]);
+
+        $this->assertSame(['token' => '588224011', 'nextCounter' => 8], $result);
+        Http::assertSent(fn (Request $request): bool => $request->data()['count'] === 6
+            && $request->data()['value'] === 60
+            && $request->data()['value_divider'] === 1);
+    }
+
+    public function testItPreservesZeroForSetTimeRequests(): void {
+        Http::fake([
+            self::BASE_URL.'/tokens/generate' => Http::response([
+                'token' => '588224011',
+                'updated_count' => 7,
+            ]),
+        ]);
+
+        new OpenPaygoGeneratorClient()->generateToken([
+            'secretKeyHex' => 'bc41ec9530f6dac86b1a29ab82edc5fb',
+            'startingCode' => 516959010,
+            'counter' => 6,
+            'tokenType' => 'SET_TIME',
+            'restrictedDigitSet' => false,
+            'value' => 0,
+        ]);
+
+        Http::assertSent(fn (Request $request): bool => $request->data()['token_type'] === 'SET_TIME'
+            && $request->data()['value'] === 0
+            && $request->data()['value_divider'] === 1);
     }
 
     public function testItMapsGeneratorValidationErrorsWithoutReturningTheResponseBody(): void {
         Http::fake([
-            self::BASE_URL.'/generate' => Http::response(['error' => 'secret-bearing validation detail'], 422),
+            self::BASE_URL.'/tokens/generate' => Http::response(['detail' => 'secret-bearing validation detail'], 422),
         ]);
 
         try {
@@ -63,13 +143,12 @@ class OpenPaygoGeneratorClientTest extends TestCase {
             $this->assertSame('OpenPAYGO generator returned HTTP 422.', $exception->getMessage());
             $this->assertSame(502, $exception->render(HttpRequest::create('/'))->getStatusCode());
             $this->assertStringNotContainsString('secret-bearing', $exception->getMessage());
-            $this->assertStringNotContainsString(self::API_KEY, $exception->getMessage());
         }
     }
 
     public function testItMapsServerErrorsWithoutReturningTheResponseBody(): void {
         Http::fake([
-            self::BASE_URL.'/generate' => Http::response(['error' => 'internal details'], 503),
+            self::BASE_URL.'/tokens/generate' => Http::response(['detail' => 'internal details'], 503),
         ]);
 
         try {
@@ -111,7 +190,7 @@ class OpenPaygoGeneratorClientTest extends TestCase {
 
     public function testItRejectsMalformedJsonResponses(): void {
         Http::fake([
-            self::BASE_URL.'/generate' => Http::response('{invalid-json', 200),
+            self::BASE_URL.'/tokens/generate' => Http::response('{invalid-json', 200),
         ]);
 
         $this->expectException(OpenPaygoGeneratorException::class);
@@ -121,11 +200,11 @@ class OpenPaygoGeneratorClientTest extends TestCase {
     }
 
     public function testItRejectsMissingOrIncorrectResponseFields(): void {
-        Http::fakeSequence(self::BASE_URL.'/generate')
-            ->push(['nextCounter' => 2], 200)
-            ->push(['token' => 123, 'nextCounter' => 2], 200)
-            ->push(['token' => '000123', 'nextCounter' => '2'], 200)
-            ->push(['token' => '000123'], 200);
+        Http::fakeSequence(self::BASE_URL.'/tokens/generate')
+            ->push(['updated_count' => 2], 200)
+            ->push(['token' => 123, 'updated_count' => 2], 200)
+            ->push(['token' => '000123456', 'updated_count' => '2'], 200)
+            ->push(['token' => '000123456'], 200);
 
         foreach (range(1, 4) as $_) {
             try {
@@ -135,5 +214,17 @@ class OpenPaygoGeneratorClientTest extends TestCase {
                 $this->assertSame('OpenPAYGO generator returned an invalid response.', $exception->getMessage());
             }
         }
+    }
+
+    public function testItRejectsTokensThatDoNotMatchTheUpstreamStandardTokenFormat(): void {
+        Http::fake([
+            self::BASE_URL.'/tokens/generate' => Http::response([
+                'token' => '12345678',
+                'updated_count' => 2,
+            ]),
+        ]);
+
+        $this->expectExceptionMessage('OpenPAYGO generator returned an invalid response.');
+        new OpenPaygoGeneratorClient()->generateToken([]);
     }
 }

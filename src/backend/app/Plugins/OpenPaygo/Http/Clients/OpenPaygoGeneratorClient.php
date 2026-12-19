@@ -9,12 +9,8 @@ use Illuminate\Support\Facades\Http;
 class OpenPaygoGeneratorClient {
     public function assertConfigured(): void {
         $baseUrl = config('services.openpaygo_generator.url');
-        $apiKey = config('services.openpaygo_generator.api_key');
         if (!is_string($baseUrl) || trim($baseUrl) === '') {
             throw new OpenPaygoGeneratorException('OpenPAYGO generator URL is not configured.');
-        }
-        if (!is_string($apiKey) || trim($apiKey) === '') {
-            throw new OpenPaygoGeneratorException('OpenPAYGO generator API key is not configured.');
         }
         if ((int) config('services.openpaygo_generator.connect_timeout') < 1
             || (int) config('services.openpaygo_generator.timeout') < 1) {
@@ -30,17 +26,27 @@ class OpenPaygoGeneratorClient {
     public function generateToken(array $payload): array {
         $this->assertConfigured();
         $baseUrl = trim((string) config('services.openpaygo_generator.url'));
-        $apiKey = (string) config('services.openpaygo_generator.api_key');
         $connectTimeout = (int) config('services.openpaygo_generator.connect_timeout');
         $timeout = (int) config('services.openpaygo_generator.timeout');
+        $pythonPayload = [
+            'secret_key' => $payload['secretKeyHex'] ?? null,
+            'starting_code' => $payload['startingCode'] ?? null,
+            'count' => $payload['counter'] ?? null,
+            'token_type' => $payload['tokenType'] ?? null,
+            'value_divider' => 1,
+            'restricted_digit_set' => $payload['restrictedDigitSet'] ?? false,
+            'extended_token' => false,
+        ];
+        if (array_key_exists('value', $payload)) {
+            $pythonPayload['value'] = $payload['value'];
+        }
 
         try {
             $response = Http::asJson()
                 ->acceptJson()
-                ->withToken($apiKey)
                 ->connectTimeout($connectTimeout)
                 ->timeout($timeout)
-                ->post(rtrim($baseUrl, '/').'/generate', $payload);
+                ->post(rtrim($baseUrl, '/').'/tokens/generate', $pythonPayload);
         } catch (ConnectionException) {
             throw new OpenPaygoGeneratorException('OpenPAYGO generator request failed.');
         }
@@ -58,14 +64,15 @@ class OpenPaygoGeneratorClient {
         if (!is_array($responseData)
             || !array_key_exists('token', $responseData)
             || !is_string($responseData['token'])
-            || !array_key_exists('nextCounter', $responseData)
-            || !is_int($responseData['nextCounter'])) {
+            || preg_match('/\A[0-9]{9}\z/', $responseData['token']) !== 1
+            || !array_key_exists('updated_count', $responseData)
+            || !is_int($responseData['updated_count'])) {
             throw new OpenPaygoGeneratorException('OpenPAYGO generator returned an invalid response.');
         }
 
         return [
             'token' => $responseData['token'],
-            'nextCounter' => $responseData['nextCounter'],
+            'nextCounter' => $responseData['updated_count'],
         ];
     }
 }

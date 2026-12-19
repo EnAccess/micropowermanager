@@ -63,13 +63,12 @@ Copy the generated value into the root `.env`:
 OPENPAYGO_GENERATOR_API_KEY=paste-your-generated-value-here
 ```
 
-This is your local generator service authentication key, not a device secret or a device credit token.
-Each contributor can generate a different key for their own local installation.
-Compose supplies the same value to the generator, backend, queue worker and scheduler.
-For an existing installation, reuse its service key from `.env.override.micropowermanager-backend` instead of replacing it.
+This key is used by the legacy local Node generator retained during the Python service transition.
+The Python webserver does not consume it, and MPM does not send it with Python requests.
+The value is not a device secret or a device credit token.
 Keep the populated `.env` private; it is ignored by Git.
 Commit `.env.example`, which contains no actual key.
-If the key is missing, Compose reports a setup error before starting services.
+The local Compose setup still requires the key while the Node service remains available.
 
 ### Start and stop the application
 
@@ -119,7 +118,7 @@ Three separate values are involved:
 
 | Value                      | Source                                                     | Purpose                                      |
 | -------------------------- | ---------------------------------------------------------- | -------------------------------------------- |
-| Generator service key      | Generate locally during the `.env` setup above             | Authenticate MPM's requests to the generator |
+| Legacy generator service key | Generate locally during the `.env` setup above           | Authenticate requests to the retained Node generator; not used by Python |
 | Device provisioning secret | Obtain from your device or its simulator provisioning data | Generate tokens valid for that device        |
 | Device credit token        | MPM generates it after processing a payment                | Enter the token on that device's keypad      |
 

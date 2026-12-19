@@ -26,7 +26,7 @@ class OpenPaygoDeviceConfigurationServiceTest extends TestCase {
         $service = new OpenPaygoDeviceConfigurationService();
         $secret = '0123456789abcdef0123456789abcdef';
 
-        $configuration = $service->saveForDevice($device, $secret, 0, 0, 4);
+        $configuration = $service->saveForDevice($device, $secret, 1, 0, 4);
 
         $stored = OpenPaygoDeviceConfiguration::query()->findOrFail($configuration->id);
         $this->assertNotSame($secret, $stored->getRawOriginal('secret_key_hex'));
@@ -87,12 +87,12 @@ class OpenPaygoDeviceConfigurationServiceTest extends TestCase {
         $service = new OpenPaygoDeviceConfigurationService();
         $secret = '0123456789abcdef0123456789abcdef';
 
-        $service->saveForDevice($this->createDevice(), $secret, 0, 0);
-        $service->saveForDevice($device, $secret, 999999999, 100000);
+        $service->saveForDevice($this->createDevice(), $secret, 1, 0);
+        $service->saveForDevice($device, $secret, 999999999, 65535);
         $this->assertSame(999999999, $service->getForDevice($device)['startingCode']);
-        $this->assertSame(100000, $service->getForDevice($device)['nextCounter']);
+        $this->assertSame(65535, $service->getForDevice($device)['nextCounter']);
 
-        foreach ([[-1, 0], [1000000000, 0], ['1', 0], [1, -1], [1, 100001], [1, '2']] as [$startingCode, $counter]) {
+        foreach ([[0, 0], [-1, 0], [1000000000, 0], ['1', 0], [1, -1], [1, 65536], [1, '2']] as [$startingCode, $counter]) {
             try {
                 $service->saveForDevice($device, $secret, $startingCode, $counter);
                 $this->fail('Expected range validation failure.');

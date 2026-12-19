@@ -14,6 +14,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+      openpaygo-python:
+        condition: service_healthy
+    environment:
+      OPENPAYGO_GENERATOR_URL: http://openpaygo-python:8000
+    networks: [default, openpaygo-internal]
     links:
       - mysql:db
       - redis:redis
@@ -56,6 +61,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+      openpaygo-python:
+        condition: service_healthy
+    environment:
+      OPENPAYGO_GENERATOR_URL: http://openpaygo-python:8000
+    networks: [default, openpaygo-internal]
     links:
       - mysql:db
       - redis:redis
@@ -77,6 +87,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+      openpaygo-python:
+        condition: service_healthy
+    environment:
+      OPENPAYGO_GENERATOR_URL: http://openpaygo-python:8000
+    networks: [default, openpaygo-internal]
     links:
       - mysql:db
       - redis:redis
@@ -95,6 +110,25 @@ services:
     # reachable only on the Compose network (no host port) at http://nxt-sts:8080.
     image: ghcr.io/nxtgrid/nxt-sts:v1.0.4
     restart: unless-stopped
+
+  openpaygo-python:
+    image: enaccess/openpaygo-webserver@sha256:0a3fcb49ae7c742a0b5cf716eef06814a47eb268cbac994dc7ce7a2ba56d9ecb
+    restart: unless-stopped
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+    networks: [openpaygo-internal]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
 
   redis:
     container_name: redis
@@ -128,3 +162,8 @@ volumes:
   redis_data:
   # storage volume is shared between services
   storage_data:
+
+networks:
+  default: {}
+  openpaygo-internal:
+    internal: true

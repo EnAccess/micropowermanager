@@ -20,7 +20,7 @@ class OpenPaygoDeviceConfigurationRequest extends FormRequest {
             'startingCode' => [
                 'required',
                 'integer',
-                'min:0',
+                'min:1',
                 'max:999999999',
             ],
             'nextCounter' => [
@@ -28,7 +28,7 @@ class OpenPaygoDeviceConfigurationRequest extends FormRequest {
                 'nullable',
                 'integer',
                 'min:0',
-                'max:100000',
+                'max:65535',
             ],
             'timeDivider' => [
                 'sometimes',

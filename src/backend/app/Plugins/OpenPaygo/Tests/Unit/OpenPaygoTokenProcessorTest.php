@@ -66,11 +66,10 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         $container->applianceInstallmentsFullFilled = true;
         $container->paidRates = [];
         config()->set('services.openpaygo_generator.url', 'https://generator.example');
-        config()->set('services.openpaygo_generator.api_key', 'test-key');
         Http::fake([
-            'https://generator.example/generate' => Http::response([
+            'https://generator.example/tokens/generate' => Http::response([
                 'token' => '123456789',
-                'nextCounter' => 6,
+                'updated_count' => 5,
             ]),
         ]);
         Event::fake([TransactionSuccessfulEvent::class]);
@@ -79,7 +78,8 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         new TokenProcessor(1, $container, true)->executeJob();
 
         Http::assertSentCount(1);
-        Http::assertSent(fn (Request $request): bool => $request->data()['tokenType'] === 'DISABLE_PAYG'
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://generator.example/tokens/generate'
+            && $request->data()['token_type'] === 'DISABLE_PAYG'
             && !array_key_exists('value', $request->data()));
         $this->assertSame(1, Token::query()->where('transaction_id', $transaction->id)->count());
         $this->assertSame(
@@ -125,11 +125,10 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         $container->applianceInstallmentsFullFilled = false;
         $container->paidRates = [];
         config()->set('services.openpaygo_generator.url', 'https://generator.example');
-        config()->set('services.openpaygo_generator.api_key', 'test-key');
         Http::fake([
-            'https://generator.example/generate' => Http::response([
-                'token' => 'time-credit-token',
-                'nextCounter' => 6,
+            'https://generator.example/tokens/generate' => Http::response([
+                'token' => '123456789',
+                'updated_count' => 6,
             ]),
         ]);
         Event::fake([TransactionSuccessfulEvent::class]);
@@ -138,8 +137,9 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         new TokenProcessor(1, $container, true)->executeJob();
 
         Http::assertSentCount(1);
-        Http::assertSent(fn (Request $request): bool => $request->data()['tokenType'] === 'ADD_TIME'
-            && $request->data()['value'] === 60);
+        Http::assertSent(fn (Request $request): bool => $request->data()['token_type'] === 'ADD_TIME'
+            && $request->data()['value'] === 60
+            && $request->data()['value_divider'] === 1);
         $token = Token::query()->where('transaction_id', $transaction->id)->firstOrFail();
         $this->assertSame(Token::TYPE_TIME, $token->token_type);
         $this->assertSame(Token::UNIT_DAYS, $token->token_unit);
@@ -222,8 +222,7 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         ]);
         new OpenPaygoDeviceConfigurationService()->saveForDevice($device, '0123456789abcdef0123456789abcdef', 123, 0, 1);
         config()->set('services.openpaygo_generator.url', 'https://generator.example');
-        config()->set('services.openpaygo_generator.api_key', 'test-key');
-        Http::fake(['https://generator.example/generate' => Http::response(['token' => '123456789', 'nextCounter' => 2])]);
+        Http::fake(['https://generator.example/tokens/generate' => Http::response(['token' => '123456789', 'updated_count' => 2])]);
 
         new ApplianceTransactionProcessor($this->companyId, $transaction->id)->executeJob();
         new ApplianceTransactionProcessor($this->companyId, $transaction->id)->executeJob();
