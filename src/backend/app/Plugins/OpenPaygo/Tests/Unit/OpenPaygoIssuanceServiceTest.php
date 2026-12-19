@@ -135,7 +135,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
                     && $payload['value'] === $expectedValue
             )->andReturn([
                 'token' => 'boundary-token-'.$days,
-                'nextCounter' => 7,
+                'nextCounter' => 8,
             ]);
 
             new OpenPaygoIssuanceService($generator)->issue($transaction, $device, 'credit', (float) $days);
@@ -152,12 +152,12 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
             fn (array $payload): bool => $payload['counter'] === 6
                 && $payload['tokenType'] === 'ADD_TIME'
                 && $payload['value'] === 60
-        )->andReturn(['token' => 'first-credit', 'nextCounter' => 7]);
+        )->andReturn(['token' => 'first-credit', 'nextCounter' => 8]);
         $generator->shouldReceive('generateToken')->once()->withArgs(
-            fn (array $payload): bool => $payload['counter'] === 7
+            fn (array $payload): bool => $payload['counter'] === 8
                 && $payload['tokenType'] === 'ADD_TIME'
                 && $payload['value'] === 120
-        )->andReturn(['token' => 'second-credit', 'nextCounter' => 8]);
+        )->andReturn(['token' => 'second-credit', 'nextCounter' => 10]);
         $service = new OpenPaygoIssuanceService($generator);
 
         $firstToken = $service->issue($firstTransaction, $device, 'credit', 15);
@@ -165,7 +165,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
 
         $this->assertSame('first-credit', $firstToken->token);
         $this->assertSame('second-credit', $secondToken->token);
-        $this->assertSame(8, new OpenPaygoDeviceConfigurationService()->getForDevice($device)['nextCounter']);
+        $this->assertSame(10, new OpenPaygoDeviceConfigurationService()->getForDevice($device)['nextCounter']);
         $this->assertSame(15, (int) $firstToken->token_amount);
         $this->assertSame(30, (int) $secondToken->token_amount);
     }
@@ -212,21 +212,70 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         }
     }
 
-    public function testGeneratorReturnedCounterMayReachDocumentedBoundary(): void {
+    public function testCounterAdvancementMatchesPythonParityAlgorithmAtBoundaries(): void {
+        $cases = [
+            ['credit', 'ADD_TIME', 65533, 65534],
+            ['credit', 'ADD_TIME', 65534, null],
+            ['credit', 'ADD_TIME', 65535, null],
+            ['reset', 'SET_TIME', 65533, 65535],
+            ['reset', 'SET_TIME', 65534, 65535],
+            ['reset', 'SET_TIME', 65535, null],
+            ['unlock', 'DISABLE_PAYG', 65533, 65535],
+            ['unlock', 'DISABLE_PAYG', 65534, 65535],
+            ['unlock', 'DISABLE_PAYG', 65535, null],
+        ];
+
+        foreach ($cases as [$operation, $tokenType, $counter, $expectedCounter]) {
+            $device = $this->createDevice();
+            $this->saveConfiguration($device, $counter, $operation === 'credit' ? 1 : null);
+            $transaction = $this->createTransaction($device);
+            $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
+            $service = new OpenPaygoIssuanceService($generator);
+
+            if ($expectedCounter === null) {
+                $generator->shouldNotReceive('generateToken');
+                try {
+                    $service->issue($transaction, $device, $operation, $operation === 'credit' ? 1 : null);
+                    $this->fail('Unsafe counter advancement must be rejected before generation.');
+                } catch (OpenPaygoIssuanceException $exception) {
+                    $this->assertStringContainsString('counter is exhausted for this token type', $exception->getMessage());
+                }
+
+                $reservation = OpenPaygoIssuanceReservation::query()->where('transaction_id', $transaction->id)->firstOrFail();
+                $this->assertSame(OpenPaygoIssuanceReservation::STATE_BLOCKED, $reservation->state);
+                $this->assertNotSame(OpenPaygoIssuanceReservation::STATE_REQUESTING, $reservation->state);
+                $this->assertNotSame(OpenPaygoIssuanceReservation::STATE_UNCERTAIN, $reservation->state);
+
+                continue;
+            }
+
+            $generator->shouldReceive('generateToken')->once()->withArgs(
+                fn (array $payload): bool => $payload['counter'] === $counter && $payload['tokenType'] === $tokenType,
+            )->andReturn(['token' => 'boundary-token-'.$operation.'-'.$counter, 'nextCounter' => $expectedCounter]);
+            $service->issue($transaction, $device, $operation, $operation === 'credit' ? 1 : null);
+            $this->assertSame($expectedCounter, $device->openPaygoConfiguration()->firstOrFail()->next_counter);
+        }
+    }
+
+    public function testUnexpectedGeneratorCounterIsUncertainAndNotPersisted(): void {
         $device = $this->createDevice();
-        $this->saveConfiguration($device, 65535);
+        $configuration = $this->saveConfiguration($device, 6);
         $transaction = $this->createTransaction($device);
         $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldReceive('generateToken')->once()->andReturn([
-            'token' => 'boundary-token',
-            'nextCounter' => 65537,
-        ]);
-        $service = new OpenPaygoIssuanceService($generator);
+        $generator->shouldReceive('generateToken')->once()->andReturn(['token' => 'mismatched-token', 'nextCounter' => 8]);
 
-        $token = $service->issue($transaction, $device, 'unlock');
+        try {
+            new OpenPaygoIssuanceService($generator)->issue($transaction, $device, 'unlock');
+            $this->fail('A returned counter that differs from the upstream algorithm must be rejected.');
+        } catch (OpenPaygoIssuanceException $exception) {
+            $this->assertStringContainsString('invalid next counter', $exception->getMessage());
+        }
 
-        $this->assertSame('boundary-token', $token->token);
-        $this->assertSame(65537, new OpenPaygoDeviceConfigurationService()->getForDevice($device)['nextCounter']);
+        $this->assertSame(6, $configuration->fresh()->next_counter);
+        $this->assertSame(
+            OpenPaygoIssuanceReservation::STATE_UNCERTAIN,
+            OpenPaygoIssuanceReservation::query()->where('transaction_id', $transaction->id)->value('state'),
+        );
     }
 
     public function testCounterBeyondGeneratorInputLimitBlocksBeforeExternalCall(): void {
@@ -342,7 +391,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
         $generator->shouldReceive('generateToken')->once()->andReturn([
             'token' => 'stored-result',
-            'nextCounter' => 19,
+            'nextCounter' => 15,
         ]);
         $service = new OpenPaygoIssuanceService($generator);
 
@@ -367,7 +416,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $token = $service->issue($transaction, $device, 'unlock');
 
         $this->assertSame('stored-result', $token->token);
-        $this->assertSame(19, new OpenPaygoDeviceConfigurationService()->getForDevice($device)['nextCounter']);
+        $this->assertSame(15, new OpenPaygoDeviceConfigurationService()->getForDevice($device)['nextCounter']);
         $this->assertNull(OpenPaygoIssuanceReservation::query()->where('transaction_id', $transaction->id)->value('last_error'));
     }
 
@@ -380,7 +429,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
             $configuration->next_counter = 20;
             $configuration->save();
 
-            return ['token' => 'stored-token', 'nextCounter' => 8];
+            return ['token' => 'stored-token', 'nextCounter' => 7];
         });
         $service = new OpenPaygoIssuanceService($generator);
         try {
@@ -520,7 +569,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
             $this->assertNull($reservation->counter);
         }
         config()->set('services.openpaygo_generator.url', 'http://openpaygo-python:8000');
-        $generator->shouldReceive('generateToken')->once()->andReturn(['token' => 'verified-unlock', 'nextCounter' => 8]);
+        $generator->shouldReceive('generateToken')->once()->andReturn(['token' => 'verified-unlock', 'nextCounter' => 7]);
         $this->assertSame(1, $service->recoverStaleReservations());
     }
 
@@ -608,7 +657,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $healthyTransaction->originalTransaction()->associate($cashTransaction);
         $healthyTransaction->save();
         $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldReceive('generateToken')->once()->andReturn(['token' => 'stored-result', 'nextCounter' => 8]);
+        $generator->shouldReceive('generateToken')->once()->andReturn(['token' => 'stored-result', 'nextCounter' => 7]);
         $service = new OpenPaygoIssuanceService($generator);
         try {
             $service->issue($blockedTransaction, $blockedDevice, 'unlock');
@@ -618,7 +667,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $generator->shouldReceive('generateToken')->once()->andReturnUsing(function () use ($healthyDevice): array {
             $healthyDevice->openPaygoConfiguration()->delete();
 
-            return ['token' => 'healthy-result', 'nextCounter' => 8];
+            return ['token' => 'healthy-result', 'nextCounter' => 7];
         });
         try {
             $service->issue($healthyTransaction, $healthyDevice, 'unlock');
@@ -647,6 +696,16 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
     }
 
     private function saveConfiguration(Device $device, int $counter = 6, ?int $timeDivider = null): OpenPaygoDeviceConfiguration {
+        if ($counter > OpenPaygoDeviceConfigurationService::MAXIMUM_INITIAL_COUNTER) {
+            return OpenPaygoDeviceConfiguration::query()->create([
+                'device_id' => $device->id,
+                'secret_key_hex' => Crypt::encryptString('0123456789abcdef0123456789abcdef'),
+                'starting_code' => 123,
+                'next_counter' => $counter,
+                'time_divider' => $timeDivider,
+            ]);
+        }
+
         return new OpenPaygoDeviceConfigurationService()->saveForDevice(
             $device,
             '0123456789abcdef0123456789abcdef',

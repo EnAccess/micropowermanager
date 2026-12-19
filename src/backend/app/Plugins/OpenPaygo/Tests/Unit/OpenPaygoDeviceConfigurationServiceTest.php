@@ -88,11 +88,28 @@ class OpenPaygoDeviceConfigurationServiceTest extends TestCase {
         $secret = '0123456789abcdef0123456789abcdef';
 
         $service->saveForDevice($this->createDevice(), $secret, 1, 0);
-        $service->saveForDevice($device, $secret, 999999999, 65535);
+        $service->saveForDevice($device, $secret, 999999999, 65533);
         $this->assertSame(999999999, $service->getForDevice($device)['startingCode']);
-        $this->assertSame(65535, $service->getForDevice($device)['nextCounter']);
+        $this->assertSame(65533, $service->getForDevice($device)['nextCounter']);
 
-        foreach ([[0, 0], [-1, 0], [1000000000, 0], ['1', 0], [1, -1], [1, 65536], [1, '2']] as [$startingCode, $counter]) {
+        try {
+            $service->saveForDevice($this->createDevice(), $secret, 1, 65534);
+            $this->fail('New configurations must reject initial counters above 65533.');
+        } catch (OpenPaygoDeviceConfigurationException $exception) {
+            $this->assertStringContainsString('initial OpenPAYGO counter', $exception->getMessage());
+        }
+
+        $legacyDevice = $this->createDevice();
+        OpenPaygoDeviceConfiguration::query()->create([
+            'device_id' => $legacyDevice->id,
+            'secret_key_hex' => Crypt::encryptString($secret),
+            'starting_code' => 1,
+            'next_counter' => 65534,
+        ]);
+        $service->saveForDevice($legacyDevice, $secret, 2);
+        $this->assertSame(65534, $service->getForDevice($legacyDevice)['nextCounter']);
+
+        foreach ([[0, 0], [-1, 0], [1000000000, 0], ['1', 0], [1, -1], [1, 65534], [1, 65536], [1, '2']] as [$startingCode, $counter]) {
             try {
                 $service->saveForDevice($device, $secret, $startingCode, $counter);
                 $this->fail('Expected range validation failure.');

@@ -52,7 +52,7 @@ class OpenPaygoDeviceRegistrationRequest extends FormRequest {
                 'required',
                 'integer',
                 'min:0',
-                'max:65535',
+                'max:65533',
             ],
             'timeDivider' => [
                 'required',

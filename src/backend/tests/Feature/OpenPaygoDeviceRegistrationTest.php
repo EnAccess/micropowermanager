@@ -129,7 +129,7 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
             'person_id' => $customer->id,
             'secretKeyHex' => 'not-hex',
             'startingCode' => 0,
-            'nextCounter' => 65536,
+            'nextCounter' => 65534,
             'timeDivider' => 0,
         ]);
 

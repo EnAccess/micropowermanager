@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 class OpenPaygoDeviceConfigurationService {
     public const int MAXIMUM_COUNTER = 65535;
 
+    public const int MAXIMUM_INITIAL_COUNTER = 65533;
+
     /**
      * @return array{secretKeyHex: string, startingCode: int, timeDivider: int|null, nextCounter: int}
      */
@@ -69,6 +71,9 @@ class OpenPaygoDeviceConfigurationService {
             }
             if (!$configuration->exists && $nextCounter === null) {
                 throw new OpenPaygoDeviceConfigurationException('An initial OpenPAYGO counter is required.');
+            }
+            if (!$configuration->exists && $nextCounter !== null && $nextCounter > self::MAXIMUM_INITIAL_COUNTER) {
+                throw new OpenPaygoDeviceConfigurationException('An initial OpenPAYGO counter must be an integer from 0 to 65533.');
             }
             if ($configuration->exists && $nextCounter !== null && $nextCounter !== (int) $configuration->next_counter) {
                 throw new OpenPaygoDeviceConfigurationException('The OpenPAYGO counter is managed by token issuance and cannot be changed through provisioning.');

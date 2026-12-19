@@ -94,7 +94,7 @@ class OpenPaygoIssuanceService {
             throw new OpenPaygoIssuanceException('OpenPAYGO generator outcome is uncertain; automatic retry is blocked.', $exception->getCode(), previous: $exception);
         }
 
-        if ($generated['nextCounter'] <= $reservation->counter || $generated['nextCounter'] > self::MAXIMUM_RETURNED_COUNTER) {
+        if ($generated['nextCounter'] !== $this->expectedNextCounter($reservation->counter, $reservation->generator_operation)) {
             $this->markUncertain($reservation->id);
 
             throw new OpenPaygoIssuanceException('OpenPAYGO generator returned an invalid next counter.');
@@ -183,7 +183,7 @@ class OpenPaygoIssuanceService {
             if ($reservation->state !== OpenPaygoIssuanceReservation::STATE_UNCERTAIN
                 || (int) $reservation->active_device_id !== (int) $reservation->device_id
                 || $reservation->counter === null
-                || $nextCounter <= $reservation->counter
+                || $nextCounter !== $this->expectedNextCounter($reservation->counter, $reservation->generator_operation)
                 || (int) $configuration->next_counter !== (int) $reservation->counter) {
                 throw new OpenPaygoIssuanceException('Only an active uncertain reservation with an unchanged counter can be reconciled.');
             }
@@ -333,8 +333,21 @@ class OpenPaygoIssuanceService {
         if ($reservation->starting_code === null || $reservation->starting_code < 1 || $reservation->starting_code > 999999999) {
             return 'OpenPAYGO reservation starting code is incompatible with the Python generator; verify the device starting code before reconfiguring it.';
         }
+        if ($this->expectedNextCounter($reservation->counter, $reservation->generator_operation) > self::MAXIMUM_INPUT_COUNTER) {
+            return 'OpenPAYGO counter is exhausted for this token type; no token was generated. Verify the device state before taking further action.';
+        }
 
         return null;
+    }
+
+    private function expectedNextCounter(int $counter, string $tokenType): int {
+        $isOdd = $counter % 2 === 1;
+
+        return match ($tokenType) {
+            'ADD_TIME' => $counter + ($isOdd ? 1 : 2),
+            'SET_TIME', 'DISABLE_PAYG' => $counter + ($isOdd ? 2 : 1),
+            default => throw new OpenPaygoIssuanceException('OpenPAYGO token type is invalid.'),
+        };
     }
 
     private function blockBeforeGeneratorRequest(int $reservationId, string $message): void {
