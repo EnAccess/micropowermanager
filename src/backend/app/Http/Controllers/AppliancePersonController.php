@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateAppliancePersonTotalCostRequest;
 use App\Http\Resources\ApiResource;
 use App\Models\Appliance;
 use App\Models\AppliancePerson;
+use App\Models\Device;
 use App\Models\GeographicalInformation;
 use App\Models\Person\Person;
 use App\Models\User;
@@ -58,14 +59,22 @@ class AppliancePersonController extends Controller {
 
             DB::connection('tenant')->beginTransaction();
 
+            $deviceToAssign = $request->filled('device_serial')
+                ? $this->deviceService->lockAvailableForPerson(
+                    $request->string('device_serial')->toString(),
+                    $person->id,
+                    $appliance->id,
+                )
+                : null;
+
             $appliancePerson = $this->createAppliancePerson($appliance, $person, $request, $user, $paymentType);
 
             if (!$appliancePerson->isEnergyService()) {
                 $this->createInstallmentRates($appliancePerson, $appliance, RateType::from($request->string('rate_type')->value()));
             }
 
-            if ($request->input('device_serial')) {
-                $this->assignDevice($appliancePerson, $request);
+            if ($deviceToAssign instanceof Device) {
+                $this->assignDevice($deviceToAssign, $appliancePerson, $request);
             }
 
             DB::connection('tenant')->commit();
