@@ -22,7 +22,7 @@ class OpenPaygoDeviceRegistrationController extends Controller {
 
     public function manufacturers(): JsonResponse {
         $manufacturers = Manufacturer::query()
-            ->where('api_name', 'OpenPaygoApi')
+            ->where('api_name', 'OpenPaygoTokenIssuer')
             ->where('type', 'shs')
             ->orderBy('name')
             ->get(['id', 'name']);

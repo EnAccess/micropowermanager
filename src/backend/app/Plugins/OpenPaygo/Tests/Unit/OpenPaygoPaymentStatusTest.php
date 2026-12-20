@@ -51,7 +51,7 @@ class OpenPaygoPaymentStatusTest extends TestCase {
     }
 
     public function testMissingConfigurationIsBlocked(): void {
-        $manufacturer = new Manufacturer(['api_name' => 'OpenPaygoApi']);
+        $manufacturer = new Manufacturer(['api_name' => 'OpenPaygoTokenIssuer']);
         $solarHomeSystem = new SolarHomeSystem();
         $solarHomeSystem->setRelation('manufacturer', $manufacturer);
         $device = new Device();

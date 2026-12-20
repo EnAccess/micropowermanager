@@ -50,7 +50,7 @@ class DeviceSaleEligibilityTest extends TestCase {
         ]);
         $this->openPaygoManufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
             'name' => 'OpenPAYGO',
-            'api_name' => 'OpenPaygoApi',
+            'api_name' => 'OpenPaygoTokenIssuer',
         ]);
     }
 

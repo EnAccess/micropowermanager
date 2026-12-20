@@ -25,7 +25,7 @@ class OpenPaygoDeviceConfigurationController extends Controller {
         /** @var Meter|SolarHomeSystem|EBike|null $deviceUnit */
         $deviceUnit = $device->device()->first();
         if (!$deviceUnit instanceof SolarHomeSystem && !$deviceUnit instanceof EBike
-            || $deviceUnit->manufacturer?->api_name !== 'OpenPaygoApi') {
+            || $deviceUnit->manufacturer?->api_name !== 'OpenPaygoTokenIssuer') {
             throw new OpenPaygoDeviceConfigurationException('Select an OpenPAYGO solar home system or e-bike before configuring provisioning.');
         }
 

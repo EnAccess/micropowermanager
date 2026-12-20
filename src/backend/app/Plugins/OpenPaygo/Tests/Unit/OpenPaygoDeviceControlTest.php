@@ -31,7 +31,7 @@ class OpenPaygoDeviceControlTest extends TestCase {
     public function testResetCreatesTokenThroughTransactionAwareIssuancePath(): void {
         $manufacturer = ManufacturerFactory::new()->create([
             'type' => 'shs',
-            'api_name' => 'OpenPaygoApi',
+            'api_name' => 'OpenPaygoTokenIssuer',
         ]);
         $appliance = ApplianceFactory::new()->create([
             'appliance_type_id' => ApplianceTypeFactory::new()->create()->id,

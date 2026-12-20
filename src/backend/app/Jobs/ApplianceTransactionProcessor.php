@@ -44,7 +44,7 @@ class ApplianceTransactionProcessor extends AbstractJob {
 
         try {
             $appliance = $container->appliancePerson->appliance;
-            if ($container->manufacturer?->api_name === 'OpenPaygoApi' && $appliance->applianceType->paygo_enabled) {
+            if ($container->manufacturer?->api_name === 'OpenPaygoTokenIssuer' && $appliance->applianceType->paygo_enabled) {
                 DB::connection('tenant')->transaction(function () use ($container, $appliance): void {
                     Transaction::query()->whereKey($this->transaction->id)->lockForUpdate()->firstOrFail();
 

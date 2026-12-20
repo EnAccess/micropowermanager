@@ -25,7 +25,7 @@ class OpenPaygoDeviceRegistrationRequest extends FormRequest {
                 'integer',
                 Rule::exists('tenant.manufacturers', 'id')
                     ->where('type', 'shs')
-                    ->where('api_name', 'OpenPaygoApi'),
+                    ->where('api_name', 'OpenPaygoTokenIssuer'),
             ],
             'appliance_id' => [
                 'required',

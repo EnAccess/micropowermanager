@@ -5,6 +5,10 @@ namespace App\Plugins\OpenPaygo\Services;
 use App\Models\Manufacturer;
 
 class ManufacturerService {
+    private const API_NAME = 'OpenPaygoTokenIssuer';
+
+    private const LEGACY_API_NAME = 'OpenPaygoApi';
+
     public function __construct(private Manufacturer $manufacturer) {}
 
     public function register(string $name, string $type): void {
@@ -21,12 +25,13 @@ class ManufacturerService {
             $this->manufacturer->newQuery()->create([
                 'name' => $name,
                 'type' => $type,
-                'api_name' => 'OpenPaygoApi',
+                'api_name' => self::API_NAME,
             ]);
-        } elseif ($manufacturer->api_name !== null && $manufacturer->api_name !== 'OpenPaygoApi') {
+        } elseif ($manufacturer->api_name !== null
+            && !in_array($manufacturer->api_name, [self::API_NAME, self::LEGACY_API_NAME], true)) {
             throw new \InvalidArgumentException('This manufacturer already uses a different API integration.');
-        } elseif ($manufacturer->api_name === null) {
-            $manufacturer->api_name = 'OpenPaygoApi';
+        } elseif ($manufacturer->api_name !== self::API_NAME) {
+            $manufacturer->api_name = self::API_NAME;
             $manufacturer->save();
         }
     }

@@ -17,6 +17,6 @@ class InstallPackage extends Command {
         $name = $this->argument('manufacturer-name');
         $type = $this->argument('type');
         $this->manufacturerService->register($name, $type);
-        $this->info('Manufacturer registered with OpenPaygoApi.');
+        $this->info('Manufacturer registered with OpenPaygoTokenIssuer.');
     }
 }

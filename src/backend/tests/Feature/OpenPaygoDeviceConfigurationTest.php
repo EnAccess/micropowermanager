@@ -30,7 +30,7 @@ class OpenPaygoDeviceConfigurationTest extends TestCase {
 
         $this->actingAs($this->user)->postJson($this->configurationUrl($device), $this->payload())
             ->assertUnprocessable()->assertJsonPath('message', 'Select an OpenPAYGO solar home system or e-bike before configuring provisioning.');
-        $manufacturer->api_name = 'OpenPaygoApi';
+        $manufacturer->api_name = 'OpenPaygoTokenIssuer';
         $manufacturer->save();
         $device->device_type = 'meter';
         $device->save();
@@ -45,7 +45,7 @@ class OpenPaygoDeviceConfigurationTest extends TestCase {
 
     public function testConfigurationUpdatePreservesManagedCounterAndNeverReturnsSecret(): void {
         $this->createTestData();
-        $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create(['api_name' => 'OpenPaygoApi']);
+        $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create(['api_name' => 'OpenPaygoTokenIssuer']);
         $solarHomeSystem = SolarHomeSystem::query()->create([
             'serial_number' => 'CONFIGTEST02',
             'appliance_id' => 1,

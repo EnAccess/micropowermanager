@@ -19,12 +19,44 @@ use Tests\TestCase;
 class OpenPaygoDeviceRegistrationTest extends TestCase {
     use CreateEnvironments;
 
+    public function testInstallerRegistersManufacturerWithTokenIssuerName(): void {
+        $this->createTestData();
+
+        $this->artisan('openpaygo:install', [
+            'manufacturer-name' => 'OpenPAYGO',
+            'type' => 'shs',
+        ])->assertExitCode(0);
+
+        $this->assertSame(
+            'OpenPaygoTokenIssuer',
+            Manufacturer::query()->where('name', 'OpenPAYGO')->where('type', 'shs')->value('api_name'),
+        );
+    }
+
+    public function testInstallerUpgradesManufacturerFromLegacyApiName(): void {
+        $this->createTestData();
+        ManufacturerFactory::new()->isShsManufacturer()->create([
+            'name' => 'OpenPAYGO',
+            'api_name' => 'OpenPaygoApi',
+        ]);
+
+        $this->artisan('openpaygo:install', [
+            'manufacturer-name' => 'OpenPAYGO',
+            'type' => 'shs',
+        ])->assertExitCode(0);
+
+        $this->assertSame(
+            'OpenPaygoTokenIssuer',
+            Manufacturer::query()->where('name', 'OpenPAYGO')->where('type', 'shs')->value('api_name'),
+        );
+    }
+
     public function testItRegistersAndConfiguresAnOpenPaygoDeviceForASelectedCustomer(): void {
         $this->createTestData();
         $customer = PersonFactory::new()->isCustomer()->create();
         $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
             'name' => 'OpenPAYGO',
-            'api_name' => 'OpenPaygoApi',
+            'api_name' => 'OpenPaygoTokenIssuer',
         ]);
         $applianceType = ApplianceType::query()->findOrFail(1);
         $appliance = ApplianceFactory::new()->create(['appliance_type_id' => $applianceType->id]);
@@ -65,7 +97,7 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
         $customer = PersonFactory::new()->isCustomer()->create();
         $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
             'name' => 'OpenPAYGO',
-            'api_name' => 'OpenPaygoApi',
+            'api_name' => 'OpenPaygoTokenIssuer',
         ]);
         $applianceType = ApplianceType::query()->findOrFail(1);
         $appliance = ApplianceFactory::new()->create(['appliance_type_id' => $applianceType->id]);
@@ -95,7 +127,7 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
         $duplicate->assertUnprocessable()
             ->assertJsonValidationErrors(['serial_number']);
         $this->assertSame(1, Device::query()->where('device_serial', $serialNumber)->count());
-        $this->assertSame(1, Manufacturer::query()->where('api_name', 'OpenPaygoApi')->count());
+        $this->assertSame(1, Manufacturer::query()->where('api_name', 'OpenPaygoTokenIssuer')->count());
     }
 
     public function testItRejectsMissingAndInvalidProvisioningValuesBeforeCreatingADevice(): void {
@@ -103,7 +135,7 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
         $customer = PersonFactory::new()->isCustomer()->create();
         $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
             'name' => 'OpenPAYGO',
-            'api_name' => 'OpenPaygoApi',
+            'api_name' => 'OpenPaygoTokenIssuer',
         ]);
         $applianceType = ApplianceType::query()->findOrFail(1);
         $appliance = ApplianceFactory::new()->create(['appliance_type_id' => $applianceType->id]);

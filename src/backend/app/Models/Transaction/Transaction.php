@@ -104,7 +104,7 @@ class Transaction extends BaseModel {
     protected function getTokenIssuanceAttribute(): ?array {
         $reservation = $this->openPaygoIssuance;
         $device = $this->device;
-        if ($reservation === null && $device?->device->manufacturer?->api_name !== 'OpenPaygoApi') {
+        if ($reservation === null && $device?->device->manufacturer?->api_name !== 'OpenPaygoTokenIssuer') {
             return null;
         }
 

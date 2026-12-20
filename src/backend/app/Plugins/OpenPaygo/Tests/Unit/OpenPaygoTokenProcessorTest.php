@@ -61,7 +61,7 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         $container = new TransactionDataContainer();
         $container->transaction = $transaction;
         $container->device = $device;
-        $container->manufacturer = new Manufacturer(['name' => 'OpenPAYGO', 'api_name' => 'OpenPaygoApi']);
+        $container->manufacturer = new Manufacturer(['name' => 'OpenPAYGO', 'api_name' => 'OpenPaygoTokenIssuer']);
         $container->appliancePerson = null;
         $container->applianceInstallmentsFullFilled = true;
         $container->paidRates = [];
@@ -117,7 +117,7 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         $container = new TransactionDataContainer();
         $container->transaction = $transaction;
         $container->device = $device;
-        $container->manufacturer = new Manufacturer(['name' => 'OpenPAYGO', 'api_name' => 'OpenPaygoApi']);
+        $container->manufacturer = new Manufacturer(['name' => 'OpenPAYGO', 'api_name' => 'OpenPaygoTokenIssuer']);
         $container->appliancePerson = null;
         $container->amount = 50;
         $container->installmentCost = 100;
@@ -174,7 +174,7 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         $container = new TransactionDataContainer();
         $container->transaction = $transaction;
         $container->device = $device;
-        $container->manufacturer = new Manufacturer(['name' => 'OpenPAYGO', 'api_name' => 'OpenPaygoApi']);
+        $container->manufacturer = new Manufacturer(['name' => 'OpenPAYGO', 'api_name' => 'OpenPaygoTokenIssuer']);
         $container->appliancePerson = null;
         $container->applianceInstallmentsFullFilled = true;
         $container->paidRates = [];
@@ -198,7 +198,7 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         Event::fake([AppliancePersonCreated::class, TransactionSuccessfulEvent::class]);
         Queue::fake();
         $person = PersonFactory::new()->create();
-        $manufacturer = Manufacturer::query()->create(['name' => 'OpenPAYGO', 'type' => 'shs', 'api_name' => 'OpenPaygoApi']);
+        $manufacturer = Manufacturer::query()->create(['name' => 'OpenPAYGO', 'type' => 'shs', 'api_name' => 'OpenPaygoTokenIssuer']);
         $applianceType = ApplianceType::query()->create(['name' => 'Test PAYGO', 'paygo_enabled' => true]);
         $appliance = Appliance::query()->create(['name' => 'Test SHS', 'price' => 0, 'appliance_type_id' => $applianceType->id]);
         $serial = uniqid('openpaygo-retry-', true);
