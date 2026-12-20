@@ -5,12 +5,10 @@ namespace App\Plugins\BulkRegistration\Test\Feature;
 use App\Models\User;
 use App\Plugins\BulkRegistration\Models\CsvData;
 use Illuminate\Foundation\Testing\Concerns\InteractsWithAuthentication;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class ImportCsv extends TestCase {
-    use RefreshDatabase;
     use InteractsWithAuthentication;
 
     /** @test */

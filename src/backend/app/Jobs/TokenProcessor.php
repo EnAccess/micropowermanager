@@ -3,14 +3,18 @@
 namespace App\Jobs;
 
 use App\DTO\TransactionDataContainer;
+use App\Enums\VendingCapability;
 use App\Events\PaymentSuccessEvent;
 use App\Events\TransactionFailedEvent;
 use App\Events\TransactionSuccessfulEvent;
+use App\Exceptions\VendingPluginUnavailableException;
+use App\Lib\IPersistsTokenForTransaction;
+use App\Lib\ITokenIssuer;
 use App\Models\AppliancePerson;
 use App\Models\ApplianceRate;
 use App\Models\Token;
 use App\Plugins\OpenPaygo\Exceptions\OpenPaygoIssuanceException;
-use App\Plugins\OpenPaygo\OpenPaygoApi;
+use App\Services\DeviceControlService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -39,9 +43,10 @@ class TokenProcessor extends AbstractJob {
 
     public function executeJob(): void {
         try {
-            $api = resolve($this->transactionContainer->manufacturer->api_name);
-        } catch (\Exception $e) {
-            $this->handleApiException($e);
+            $api = resolve(DeviceControlService::class)->resolveVendingApi($this->transactionContainer->device);
+        } catch (VendingPluginUnavailableException $exception) {
+            Log::critical($exception->getMessage());
+            event(new TransactionFailedEvent($this->transactionContainer->transaction, $exception->getMessage()));
 
             return;
         }
@@ -51,23 +56,15 @@ class TokenProcessor extends AbstractJob {
         if (!$token instanceof Token) {
             $this->generateToken($api);
         }
-        if ($token instanceof Token && !($api instanceof OpenPaygoApi)) {
+        if ($token instanceof Token && !($api instanceof IPersistsTokenForTransaction)) {
             $this->handlePaymentEvents($token);
         }
     }
 
-    private function handleApiException(\Throwable $e): void {
-        Log::critical(
-            'No Api is registered for '.$this->transactionContainer->manufacturer->name,
-            ['message' => $e->getMessage()]
-        );
-        event(new TransactionFailedEvent($this->transactionContainer->transaction, $e->getMessage()));
-    }
-
-    private function handleExistingToken(mixed $api): ?Token {
+    private function handleExistingToken(ITokenIssuer $api): ?Token {
         $token = $this->transactionContainer->transaction->token()->first();
 
-        if ($token !== null && $this->reCreate && !($api instanceof OpenPaygoApi)) {
+        if ($token !== null && $this->reCreate && !($api instanceof IPersistsTokenForTransaction)) {
             $token->delete();
             $token = null;
         }
@@ -75,24 +72,29 @@ class TokenProcessor extends AbstractJob {
         return $token;
     }
 
-    private function generateToken(mixed $api): void {
+    private function generateToken(ITokenIssuer $api): void {
         try {
             $isEnergyService = $this->transactionContainer->appliancePerson instanceof AppliancePerson
                 && $this->transactionContainer->appliancePerson->isEnergyService();
 
-            if ($api instanceof OpenPaygoApi) {
-                $api->issuePayment($this->transactionContainer);
+            $capability = !$isEnergyService && $this->transactionContainer->applianceInstallmentsFullFilled
+                ? VendingCapability::UnlockPaygo
+                : VendingCapability::AddCredit;
+
+            if ($api instanceof IPersistsTokenForTransaction) {
+                $token = $api->issuePersisted($this->transactionContainer, $capability);
+                $this->handlePaymentEvents($token);
 
                 return;
             }
 
-            if (!$isEnergyService && $this->transactionContainer->applianceInstallmentsFullFilled) {
-                $tokenData = $api->unlockDevice($this->transactionContainer);
+            if ($capability === VendingCapability::UnlockPaygo) {
+                $tokenData = $api->unlockPaygo($this->transactionContainer);
             } else {
-                $tokenData = $api->chargeDevice($this->transactionContainer);
+                $tokenData = $api->addCredit($this->transactionContainer);
             }
         } catch (\Exception $e) {
-            $this->handleTokenGenerationFailure($e, $api instanceof OpenPaygoApi);
+            $this->handleTokenGenerationFailure($e, $api instanceof IPersistsTokenForTransaction);
 
             return;
         }
@@ -100,10 +102,10 @@ class TokenProcessor extends AbstractJob {
         $this->saveToken($tokenData);
     }
 
-    private function handleTokenGenerationFailure(\Throwable $e, bool $isOpenPaygo = false): void {
-        if ($isOpenPaygo || $e instanceof OpenPaygoIssuanceException) {
+    private function handleTokenGenerationFailure(\Throwable $e, bool $usesPersistedTokenIssuance = false): void {
+        if ($usesPersistedTokenIssuance || $e instanceof OpenPaygoIssuanceException) {
             Log::critical(
-                'OpenPAYGO token issuance is incomplete; the payment is preserved for recovery.',
+                'Token issuance is incomplete; the payment is preserved for recovery.',
                 [
                     'transaction_id' => $this->transactionContainer->transaction->getKey(),
                     'device_id' => $this->transactionContainer->device?->getKey(),

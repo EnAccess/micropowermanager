@@ -7,11 +7,9 @@ use App\Models\User;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Hash;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class UserResourceTest extends TestCase {
-    use RefreshMultipleDatabases;
     use WithFaker;
 
     public function testListRegisteredUsers(): void {

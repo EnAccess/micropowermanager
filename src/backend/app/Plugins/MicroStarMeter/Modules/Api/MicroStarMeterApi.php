@@ -3,16 +3,16 @@
 namespace App\Plugins\MicroStarMeter\Modules\Api;
 
 use App\DTO\TransactionDataContainer;
-use App\Enums\ManufacturerCapability;
+use App\Enums\VendingCapability;
 use App\Exceptions\Manufacturer\ApiCallDoesNotSupportedException;
-use App\Lib\IManufacturerAPI;
+use App\Lib\ITokenIssuer;
 use App\Models\Device;
 use App\Models\Token;
 use App\Plugins\MicroStarMeter\Models\MicroStarTransaction;
 use App\Plugins\MicroStarMeter\Services\MicroStarCredentialService;
 use Illuminate\Support\Facades\Log;
 
-class MicroStarMeterApi implements IManufacturerAPI {
+class MicroStarMeterApi implements ITokenIssuer {
     public const API_CALL_CHARGE_METER = '/getStsVendingToken?';
 
     public function __construct(
@@ -22,15 +22,15 @@ class MicroStarMeterApi implements IManufacturerAPI {
     ) {}
 
     /**
-     * @return list<ManufacturerCapability>
+     * @return list<VendingCapability>
      */
     public function capabilities(): array {
         return [
-            ManufacturerCapability::CreditToken,
+            VendingCapability::AddCredit,
         ];
     }
 
-    public function chargeDevice(TransactionDataContainer $transactionContainer): array {
+    public function addCredit(TransactionDataContainer $transactionContainer): array {
         $meter = $transactionContainer->device->device;
         $tariff = $transactionContainer->tariff;
         $transactionContainer->chargeAmount += $transactionContainer->amount / $tariff->total_price;
@@ -70,16 +70,25 @@ class MicroStarMeterApi implements IManufacturerAPI {
      *
      * @throws ApiCallDoesNotSupportedException
      */
-    public function unlockDevice(TransactionDataContainer $transactionContainer): array {
+    public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
         throw new ApiCallDoesNotSupportedException('This api call does not supported');
     }
 
     /**
-     * @return array<string,mixed>|null
+     * @return array<string, mixed>
      *
      * @throws ApiCallDoesNotSupportedException
      */
-    public function clearDevice(Device $device): ?array {
+    public function resetCredit(Device $device): array {
+        throw new ApiCallDoesNotSupportedException('This api call does not supported');
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws ApiCallDoesNotSupportedException
+     */
+    public function clearCredit(Device $device): array {
         throw new ApiCallDoesNotSupportedException('This api call does not supported');
     }
 }

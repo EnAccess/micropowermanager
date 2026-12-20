@@ -13,12 +13,10 @@ use App\Models\Transaction\Transaction;
 use App\Models\User;
 use App\Plugins\SwiftaPaymentProvider\Models\SwiftaTransaction;
 use Illuminate\Foundation\Testing\Concerns\InteractsWithAuthentication;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class TransactionTests extends TestCase {
-    use RefreshDatabase;
     use InteractsWithAuthentication;
 
     public function testWithNonExistingTransaction(): void {

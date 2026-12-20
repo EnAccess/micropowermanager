@@ -198,11 +198,11 @@
                         validUsageType(p.usage_type, companyForm.usage_type) ||
                         p.checked,
                     )"
-                    :key="plugin.id"
+                    :key="plugin.slug"
                     class="box md-layout-item md-size-25 md-small-size-50"
                   >
                     <div class="header-text">
-                      {{ plugin.name }}
+                      {{ plugin.label }}
                     </div>
                     <div
                       class="usage-type-warning"

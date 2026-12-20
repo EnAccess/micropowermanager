@@ -8,8 +8,18 @@ use Illuminate\Support\Facades\File;
 class PluginGenerator extends Command {
     protected $signature = 'micropowermanager:new-plugin
         {plugin-name : Name of the new plugin. Use kebab-case (words separated by hyphens), e.g. `my-new-plugin`}
-        {--description= : Optional description for the plugin}';
+        {--description= : Optional description for the plugin}
+        {--docs-category= : Optional folder in `docs/integrations-guide` the plugin documentation is created in. Guessed from the plugin name if omitted}';
     protected $description = 'Creates a new MicroPowerManager plugin';
+
+    private const string DEFAULT_DOCS_CATEGORY = 'manufacturer';
+
+    private const array DOCS_CATEGORY_PATTERNS = [
+        'manufacturer' => '/meter|shs|solar|bike|oem|manufacturer|bms|inverter|paygo/',
+        'payment-provider' => '/payment|money|pesa/',
+        'communication' => '/sms|message|messaging/',
+        'reporting' => '/import|export|data|analytics|report/',
+    ];
 
     /**
      * Helper function to replace placeholders in files similar to `sed`.
@@ -22,6 +32,42 @@ class PluginGenerator extends Command {
             $content = str_replace($search, $replace, $content);
         }
         File::put($path, $content);
+    }
+
+    /**
+     * Inserts `$line` among the lines matching `$pattern`, keeping them sorted by the pattern's first capture group.
+     * Plugin registries are kept sorted so that plugins developed in parallel add lines at different places and don't conflict.
+     */
+    private function insertSortedLine(string $content, string $pattern, string $line): string {
+        if (str_contains($content, $line)) {
+            return $content;
+        }
+
+        preg_match($pattern, $line, $lineMatch);
+        preg_match_all($pattern, $content, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        if ($lineMatch === [] || $matches === []) {
+            throw new \RuntimeException("Could not find where to insert `{$line}`.");
+        }
+
+        foreach ($matches as $match) {
+            if (strcasecmp($match[1][0], $lineMatch[1]) > 0) {
+                return substr_replace($content, $line."\n", $match[0][1], 0);
+            }
+        }
+
+        $lastMatch = end($matches)[0];
+
+        return substr_replace($content, "\n".$line, $lastMatch[1] + strlen($lastMatch[0]), 0);
+    }
+
+    private function guessDocsCategory(string $pluginName): string {
+        foreach (self::DOCS_CATEGORY_PATTERNS as $docsCategory => $pattern) {
+            if (preg_match($pattern, $pluginName) === 1) {
+                return $docsCategory;
+            }
+        }
+
+        return self::DEFAULT_DOCS_CATEGORY;
     }
 
     public function handle(): int {
@@ -52,48 +98,45 @@ class PluginGenerator extends Command {
             }
         }
 
-        $description = $this->option('description') ?: "This plugin adds {$nameSpace} functionality to MicroPowerManager.";
-
-        $this->outputComponents()->info('Creating plugin with following information:');
-
-        $this->outputComponents()->twoColumnDetail('Plugin name:', $pluginName);
-        $this->outputComponents()->twoColumnDetail('Plugin namespace:', $nameSpace);
-        $this->outputComponents()->twoColumnDetail('Description:', $description);
-
-        $this->outputComponents()->info('Running plugin generation script...');
-
         // Determine root directories
         // Assume this script is called from `src/backend`
         $projectRootBackend = base_path();
         $projectRootFrontend = implode(DIRECTORY_SEPARATOR, [dirname($projectRootBackend), 'frontend']);
         $projectRoot = dirname($projectRootBackend, 2);
 
-        // Step 1: Get the next available plugin ID and register our plugin as a MpmPlugin model
-        $mpmPluginModelPath = "{$projectRootBackend}/app/Models/MpmPlugin.php";
-        $content = File::get($mpmPluginModelPath);
-        preg_match_all('/public const .*?= (\d+);/', $content, $matches);
-        $currentMaxId = collect($matches[1])->map(fn ($id): int => (int) $id)->max();
-        $newPluginId = $currentMaxId + 1;
+        $description = $this->option('description') ?: "This plugin adds {$nameSpace} functionality to MicroPowerManager.";
+        $docsCategory = $this->option('docs-category') ?: $this->guessDocsCategory($pluginName);
+        $docsCategoryPath = implode(DIRECTORY_SEPARATOR, [$projectRoot, 'docs', 'integrations-guide', $docsCategory]);
 
-        $this->outputComponents()->info("Next available plugin ID: {$newPluginId}");
+        if (!File::isDirectory($docsCategoryPath)) {
+            $this->outputComponents()->error("Docs category not found at: {$docsCategoryPath}");
 
-        // Add plugin constant
-        $constantName = strtoupper(ltrim(preg_replace('/([A-Z])/', '_$1', $nameSpace), '_'));
-        $lines = explode("\n", $content);
-        $lastConst = null;
-        foreach ($lines as $i => $line) {
-            if (preg_match('/public const .*?= \d+;/', $line)) {
-                $lastConst = $i;
-            }
-        }
-        if ($lastConst !== null) {
-            array_splice($lines, $lastConst + 1, 0, "    public const {$constantName} = {$newPluginId};");
-            File::put($mpmPluginModelPath, implode("\n", $lines));
+            return Command::FAILURE;
         }
 
-        $this->outputComponents()->success("Plugin constant {$constantName} added to {$mpmPluginModelPath}.");
+        $this->outputComponents()->info('Creating plugin with following information:');
 
-        // Step 2: Clone the plugin template into the correct directories and populate placeholders
+        $this->outputComponents()->twoColumnDetail('Plugin name:', $pluginName);
+        $this->outputComponents()->twoColumnDetail('Plugin namespace:', $nameSpace);
+        $this->outputComponents()->twoColumnDetail('Description:', $description);
+        $this->outputComponents()->twoColumnDetail('Docs category:', $docsCategory);
+
+        $this->outputComponents()->info('Running plugin generation script...');
+
+        $pluginSlug = str_replace('-', '_', $pluginName);
+
+        // Quoted placeholders sit in PHP string literals, so they are replaced first and escaped.
+        $replacements = [
+            "'{{Plugin Name}}'" => var_export($pluginNameHumanReadable, true),
+            "'{{description}}'" => var_export($description, true),
+            '{{description}}' => $description,
+            '{{Plugin-Name}}' => $nameSpace,
+            '{{Plugin Name}}' => $pluginNameHumanReadable,
+            '{{plugin-name}}' => $pluginName,
+            '{{plugin_slug}}' => $pluginSlug,
+        ];
+
+        // Step 1: Clone the plugin template into the correct directories and populate placeholders
 
         //
         // backend
@@ -122,17 +165,9 @@ class PluginGenerator extends Command {
         $mainProviderNew = "{$pluginPathBackend}/Providers/{$nameSpace}ServiceProvider.php";
         File::move($mainProviderOld, $mainProviderNew);
 
-        $this->replaceInFile($mainProviderNew, [
-            '{{Plugin-Name}}' => $nameSpace,
-            '{{plugin-name}}' => $pluginName,
-        ]);
-
         // populate placeholders
         foreach (File::allFiles($pluginPathBackend) as $file) {
-            $this->replaceInFile($path = $file->getPathname(), [
-                '{{Plugin-Name}}' => $nameSpace,
-                '{{plugin-name}}' => $pluginName,
-            ]);
+            $this->replaceInFile($file->getPathname(), $replacements);
         }
 
         // done
@@ -153,7 +188,7 @@ class PluginGenerator extends Command {
         );
 
         if (!File::exists($sourceTemplateFrontend)) {
-            $this->outputComponents()->error("Template not found at: {$sourceTemplateBackend}");
+            $this->outputComponents()->error("Template not found at: {$sourceTemplateFrontend}");
 
             return Command::FAILURE;
         }
@@ -162,148 +197,75 @@ class PluginGenerator extends Command {
 
         // populate placeholders
         foreach (File::allFiles($pluginPathFrontend) as $file) {
-            $this->replaceInFile($path = $file->getPathname(), [
-                '{{Plugin-Name}}' => $nameSpace,
-                '{{plugin-name}}' => $pluginName,
-            ]);
+            $this->replaceInFile($file->getPathname(), $replacements);
         }
 
         // done
         $this->outputComponents()->success("Frontend plugin template created at {$pluginPathFrontend}.");
 
         //
-        // migration
+        // documentation
         //
 
         // copy template
-        $timestamp = now()->format('Y_m_d_His');
-        $sourceTemplateMigration = implode(
-            DIRECTORY_SEPARATOR,
-            [$projectRoot, 'src', 'plugin-template', 'migrations']
-        );
-        $pluginMigrationFileName = "add_{$pluginName}_to_mpm_plugin_table";
-        $pluginMigrationFile = "{$projectRootBackend}/database/migrations/{$timestamp}_{$pluginMigrationFileName}.php";
+        $pluginDocsFile = "{$docsCategoryPath}/{$pluginName}.md";
 
         File::copy(
-            "{$sourceTemplateMigration}/add_{{plugin_name}}_to_mpm_plugin_table.php",
-            $pluginMigrationFile
+            "{$projectRoot}/src/plugin-template/docs/{{plugin-name}}.md",
+            $pluginDocsFile
         );
 
         // populate placeholders
-        $this->replaceInFile($pluginMigrationFile, [
-            '{{constantName}}' => $constantName,
-            '{{description}}' => $description,
-            '{{Plugin-Name}}' => $nameSpace,
-            '{{plugin-name}}' => $pluginName,
-        ]);
+        $this->replaceInFile($pluginDocsFile, $replacements);
 
         // done
-        $this->outputComponents()->success("Plugin Migration file created at {$pluginMigrationFile}.");
+        $this->outputComponents()->success("Plugin documentation created at {$pluginDocsFile}.");
 
-        // Step 3: Register new plugin in various places in MicroPowerManager
+        // Step 2: Register new plugin in various places in MicroPowerManager
 
-        // Step 3.1: Register plugin provider with Laravel
+        // Step 2.1: Register plugin provider with Laravel
         $this->outputComponents()->info('Registering ServiceProvider in bootstrap/providers.php...');
         $providersFile = "{$projectRootBackend}/bootstrap/providers.php";
-        $providersContent = File::get($providersFile);
+        $providersContent = $this->insertSortedLine(
+            File::get($providersFile),
+            '/^use App\\\\Plugins\\\\(\\w+)\\\\.*;$/m',
+            "use App\\Plugins\\{$nameSpace}\\Providers\\{$nameSpace}ServiceProvider;",
+        );
 
-        $useStatement = "use App\Plugins\\{$nameSpace}\\Providers\\{$nameSpace}ServiceProvider;";
-        if (!str_contains($providersContent, $useStatement)) {
-            $providersContent = preg_replace(
-                '/(use App\\\Plugins\\\\\S*ServiceProvider;)(?!.*use App\\\Plugins\\\)/s',
-                "$1\n{$useStatement}",
-                $providersContent
-            );
-        }
-
-        // Add to providers array before closing bracket
-        $providersContent = preg_replace(
-            '/];\s*$/m',
-            "    {$nameSpace}ServiceProvider::class,\n];\n",
-            $providersContent
+        $providersContent = preg_replace_callback(
+            '/^\$pluginProviders = \[$.*?^\];$/ms',
+            fn (array $pluginProviders): string => $this->insertSortedLine(
+                $pluginProviders[0],
+                '/^    (\w+)::class,$/m',
+                "    {$nameSpace}ServiceProvider::class,",
+            ),
+            $providersContent,
         );
 
         File::put($providersFile, $providersContent);
 
         $this->outputComponents()->success("Plugin provider {$nameSpace}ServiceProvider added to {$providersFile}.");
 
-        // Step 3.2: Add plugin UI component to ExportedRoutes.js (this generates the sidebar entry)
-        $exportedRoutesFile = "{$projectRootFrontend}/src/ExportedRoutes.js";
-        $exportedRoutesFileContent = File::get($exportedRoutesFile);
-
-        $importStatement = "import {$nameSpace}Overview from \"@/plugins/{$pluginName}/modules/Overview/Overview.vue\"";
-        if (!str_contains($exportedRoutesFileContent, $importStatement)) {
-            $exportedRoutesFileContent = preg_replace(
-                '/(import.*from "@\\/plugins\\/\\S*)(?!import.*)/s',
-                "$1\n{$importStatement}",
-                $exportedRoutesFileContent
-            );
-        }
-
-        $exportedRoutesSnippet = <<<JS
-{
-    path: "/{$pluginName}",
-    component: ChildRouteWrapper,
-    meta: {
-      sidebar: {
-        enabled_by_mpm_plugin_id: {$newPluginId},
-        name: "{$pluginNameHumanReadable}",
-        icon: "cloud_upload",
-      },
-    },
-    children: [
-      {
-        path: "overview",
-        component: {$nameSpace}Overview,
-        meta: {
-          layout: "default",
-          sidebar: {
-            enabled: true,
-            name: "Overview",
-          },
-        },
-      },
-    ],
-  },
-JS;
-
-        $exportedRoutesFileContent = preg_replace(
-            '/^(\s*)(\/\/ NEW PLUGIN PLACEHOLDER \(DO NOT REMOVE THIS LINE\))/m',
-            '$1'.$exportedRoutesSnippet."\n".'$1$2',
-            $exportedRoutesFileContent,
-            1,
-        );
-
-        File::put($exportedRoutesFile, $exportedRoutesFileContent);
-
-        $this->outputComponents()->success("Plugin frontend routes added to {$exportedRoutesFile}.");
-
-        // Step 3.3: Export a global component to be displayed in
+        // Step 2.2: Register the global component shown in the registration tail
         $mainJsFile = "{$projectRootFrontend}/src/main.js";
-        $mainJsFileFileContent = File::get($mainJsFile);
-
-        $mainJsImportStatement = "import {$nameSpace}Overview from \"@/plugins/{$pluginName}/modules/Overview/Overview.vue\"";
-        if (!str_contains($mainJsFileFileContent, $mainJsImportStatement)) {
-            $mainJsFileFileContent = preg_replace(
-                '/(import.*from "@\\/plugins\\/\\S*)(?!import.*)/s',
-                "$1\n{$mainJsImportStatement}",
-                $mainJsFileFileContent
-            );
-        }
-
-        $mainJsSnippet = "Vue.component(\"{$nameSpace}\", {$nameSpace}Overview)";
-        $mainJsFileFileContent = preg_replace(
-            '/^(\s*)(\/\/ NEW PLUGIN PLACEHOLDER \(DO NOT REMOVE THIS LINE\))/m',
-            '$1'.$mainJsSnippet."\n".'$1$2',
-            $mainJsFileFileContent,
-            1,
+        $mainJsFileContent = $this->insertSortedLine(
+            File::get($mainJsFile),
+            '/^import \\w+ from "@\\/plugins\\/([^"]+)"$/m',
+            "import {$nameSpace}Overview from \"@/plugins/{$pluginName}/modules/Overview/Overview.vue\"",
+        );
+        // Only plugin registrations use lowercase snake_case slugs, other global components are PascalCase.
+        // `default` (the layout) is the one lowercase exception.
+        $mainJsFileContent = $this->insertSortedLine(
+            $mainJsFileContent,
+            '/^Vue\\.component\\("(?!default")([a-z0-9_]+)", \\w+\\)$/m',
+            "Vue.component(\"{$pluginSlug}\", {$nameSpace}Overview)",
         );
 
-        File::put($mainJsFile, $mainJsFileFileContent);
+        File::put($mainJsFile, $mainJsFileContent);
 
         $this->outputComponents()->success("Global Overview component added to {$mainJsFile}.");
 
-        // Step 4: As a final step, run composer dump-autoload
+        // Step 3: As a final step, run composer dump-autoload
         $this->outputComponents()->info('Running composer dump-autoload...');
         exec('composer dump-autoload', $output, $resultCode);
 
@@ -324,6 +286,7 @@ JS;
         $this->outputComponents()->bulletList([
             "Review the generated backend files in {$pluginPathBackend}",
             "Review the generated frontend files in {$pluginPathFrontend}",
+            "Document your plugin in {$pluginDocsFile}",
             'Run migration: `php artisan migrate`',
             'Start developing your new plugin. See the Plugin Development guide for more! https://micropowermanager.io/development/plugins.html',
         ]);

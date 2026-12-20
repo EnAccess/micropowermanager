@@ -2,6 +2,7 @@
 
 namespace App\Plugins\SteamaMeter\Providers;
 
+use App\Lib\IManufacturerPluginProvider;
 use App\Plugins\SteamaMeter\Console\Commands\InstallPackage;
 use App\Plugins\SteamaMeter\Console\Commands\ReadHourlyMeterReadings;
 use App\Plugins\SteamaMeter\Console\Commands\SteamaMeterDataSynchronizer;
@@ -22,7 +23,29 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\ServiceProvider;
 
-class SteamaMeterServiceProvider extends ServiceProvider {
+class SteamaMeterServiceProvider extends ServiceProvider implements IManufacturerPluginProvider {
+    public const string SLUG = 'steama_meter';
+
+    public function slug(): string {
+        return self::SLUG;
+    }
+
+    public function displayName(): string {
+        return 'Steama Meter';
+    }
+
+    public function description(): string {
+        return 'This plugin integrates Steamaco meters to Micropowermanager. It uses the same  credentials as ui.steama.co for authentication. After it got authenticated, the plugin synchronizes Site, Customer ..';
+    }
+
+    public function usageType(): string {
+        return 'mini-grid';
+    }
+
+    public function tokenIssuer(): string {
+        return SteamaMeterApi::class;
+    }
+
     public function boot(Filesystem $filesystem): void {
         $this->app->register(RouteServiceProvider::class);
         $this->commands([
@@ -58,7 +81,5 @@ class SteamaMeterServiceProvider extends ServiceProvider {
     public function register(): void {
         $this->app->register(EventServiceProvider::class);
         $this->app->register(ObserverServiceProvider::class);
-        $this->app->bind(SteamaMeterApi::class);
-        $this->app->alias(SteamaMeterApi::class, 'SteamaMeterApi');
     }
 }

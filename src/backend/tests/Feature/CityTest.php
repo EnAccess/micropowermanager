@@ -13,11 +13,9 @@ use Database\Factories\MiniGridFactory;
 use Database\Factories\Person\PersonFactory;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class CityTest extends TestCase {
-    use RefreshMultipleDatabases;
     use WithFaker;
 
     private $user;

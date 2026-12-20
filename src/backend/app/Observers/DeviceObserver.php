@@ -4,14 +4,23 @@ namespace App\Observers;
 
 use App\Jobs\VerifyDeviceMappingJob;
 use App\Models\Device;
+use App\Services\DeviceControlService;
 
 class DeviceObserver {
+    public function saving(Device $device): void {
+        if ($device->vending_plugin_slug !== null) {
+            return;
+        }
+
+        $device->vending_plugin_slug = resolve(DeviceControlService::class)->manufacturerVendingPluginSlug($device);
+    }
+
     public function created(Device $device): void {
         $this->verifyManufacturerMapping($device);
     }
 
     public function updated(Device $device): void {
-        if (!$device->wasChanged('device_serial')) {
+        if (!$device->wasChanged(['device_serial', 'vending_plugin_slug'])) {
             return;
         }
 

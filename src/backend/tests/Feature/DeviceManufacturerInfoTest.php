@@ -9,6 +9,7 @@ use App\Enums\ManufacturerMappingStatus;
 use App\Exceptions\Manufacturer\ApiCallDoesNotSupportedException;
 use App\Jobs\VerifyDeviceMappingJob;
 use App\Lib\IManufacturerDeviceControl;
+use App\Lib\ITokenIssuer;
 use App\Models\Device;
 use App\Models\SolarHomeSystem;
 use Database\Factories\ApplianceFactory;
@@ -24,11 +25,11 @@ class DeviceManufacturerInfoTest extends TestCase {
 
     public function testItReportsDeviceAsMapped(): void {
         $this->createTestData();
-        $device = $this->seedDevice('MappedApi');
         $this->bindManufacturerApi('MappedApi', [
             'mapped' => true,
             'device' => ['code' => '312', 'name' => 'SK-312 Pro EasyBuy'],
         ]);
+        $device = $this->seedDevice('MappedApi');
 
         $response = $this->actingAs($this->user)->getJson("/api/devices/{$device->id}/device-info");
 
@@ -40,8 +41,8 @@ class DeviceManufacturerInfoTest extends TestCase {
 
     public function testItReportsDeviceAsNotMapped(): void {
         $this->createTestData();
-        $device = $this->seedDevice('NotMappedApi');
         $this->bindManufacturerApi('NotMappedApi', ['mapped' => false, 'device' => null]);
+        $device = $this->seedDevice('NotMappedApi');
 
         $response = $this->actingAs($this->user)->getJson("/api/devices/{$device->id}/device-info");
 
@@ -80,8 +81,8 @@ class DeviceManufacturerInfoTest extends TestCase {
 
     public function testItPersistsStatusWhenChecked(): void {
         $this->createTestData();
-        $device = $this->seedDevice('MappedApi');
         $this->bindManufacturerApi('MappedApi', ['mapped' => true, 'device' => ['code' => '312']]);
+        $device = $this->seedDevice('MappedApi');
 
         $this->actingAs($this->user)->getJson("/api/devices/{$device->id}/device-info")->assertStatus(200);
 
@@ -104,8 +105,8 @@ class DeviceManufacturerInfoTest extends TestCase {
 
     public function testTheVerifyJobPersistsStatus(): void {
         $this->createTestData();
-        $device = $this->seedDevice('JobApi', '333');
         $this->bindManufacturerApi('JobApi', ['mapped' => false, 'device' => null]);
+        $device = $this->seedDevice('JobApi', '333');
 
         new VerifyDeviceMappingJob($this->companyId, $device->id)->executeJob();
 
@@ -138,7 +139,8 @@ class DeviceManufacturerInfoTest extends TestCase {
      * @param array{mapped: bool, device: array<string, mixed>|null} $info
      */
     private function bindManufacturerApi(string $apiName, array $info): void {
-        $this->app->bind($apiName, fn () => new class($info) implements IManufacturerDeviceControl {
+        $this->createManufacturerPlugin($apiName);
+        $this->app->bind($apiName, fn () => new class($info) implements ITokenIssuer, IManufacturerDeviceControl {
             /** @param array{mapped: bool, device: array<string, mixed>|null} $info */
             public function __construct(private array $info) {}
 
@@ -146,7 +148,23 @@ class DeviceManufacturerInfoTest extends TestCase {
                 return $this->info;
             }
 
-            public function resetDevice(TransactionDataContainer $transactionContainer): array {
+            public function capabilities(): array {
+                return [];
+            }
+
+            public function addCredit(TransactionDataContainer $transactionContainer): array {
+                throw new ApiCallDoesNotSupportedException('This api call does not supported');
+            }
+
+            public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
+                throw new ApiCallDoesNotSupportedException('This api call does not supported');
+            }
+
+            public function resetCredit(Device $device): array {
+                throw new ApiCallDoesNotSupportedException('This api call does not supported');
+            }
+
+            public function clearCredit(Device $device): array {
                 throw new ApiCallDoesNotSupportedException('This api call does not supported');
             }
         });

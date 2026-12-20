@@ -14,6 +14,12 @@
           <span>{{ checkedAtDisplay }}</span>
         </div>
       </md-list-item>
+      <md-list-item v-if="canControl">
+        <div class="md-list-item-text">
+          <span>{{ $tc("phrases.vendingPlugin") }}</span>
+          <span>{{ currentVendingPluginName }}</span>
+        </div>
+      </md-list-item>
       <md-list-item v-if="capabilities.tokenGenerationBlockedReason">
         <div class="md-list-item-text">
           <span>{{ $tc("phrases.generateToken") }}</span>
@@ -36,7 +42,7 @@
       </md-button>
 
       <md-button
-        v-if="canControl && availableTokenTypes.length"
+        v-if="canControl"
         class="md-raised verify-button"
         :disabled="generating"
         @click="openTokenDialog"
@@ -47,7 +53,56 @@
           {{ $tc("phrases.generateTokenHelp") }}
         </md-tooltip>
       </md-button>
+
+      <md-button
+        v-if="canControl && vendingPluginOptions.length > 1"
+        class="md-raised verify-button"
+        @click="openVendingPluginDialog"
+      >
+        <md-icon>swap_horiz</md-icon>
+        {{ $tc("phrases.changeVendingPlugin") }}
+        <md-tooltip md-direction="top">
+          {{ $tc("phrases.changeVendingPluginHelp") }}
+        </md-tooltip>
+      </md-button>
     </div>
+
+    <md-dialog :md-active.sync="showVendingPluginDialog">
+      <md-dialog-title>
+        {{ $tc("phrases.changeVendingPlugin") }}
+      </md-dialog-title>
+      <md-dialog-content>
+        <md-progress-bar md-mode="indeterminate" v-if="savingVendingPlugin" />
+        <p class="dialog-hint">{{ $tc("phrases.changeVendingPluginHelp") }}</p>
+        <md-field>
+          <label>{{ $tc("phrases.vendingPlugin") }}</label>
+          <md-select v-model="selectedVendingPlugin">
+            <md-option
+              v-for="plugin in vendingPluginOptions"
+              :key="plugin.slug"
+              :value="plugin.slug"
+            >
+              {{ plugin.displayName }}
+            </md-option>
+          </md-select>
+        </md-field>
+      </md-dialog-content>
+      <md-dialog-actions>
+        <md-button
+          class="md-primary"
+          :disabled="
+            savingVendingPlugin ||
+            selectedVendingPlugin === currentVendingPlugin
+          "
+          @click="saveVendingPlugin"
+        >
+          {{ $tc("words.save") }}
+        </md-button>
+        <md-button class="md-primary" @click="showVendingPluginDialog = false">
+          {{ $tc("words.close") }}
+        </md-button>
+      </md-dialog-actions>
+    </md-dialog>
 
     <md-dialog :md-active.sync="showDialog">
       <md-dialog-title>{{ $tc("phrases.deviceMapping") }}</md-dialog-title>
@@ -173,26 +228,39 @@
               })
             }}
           </p>
-          <p class="dialog-hint" v-if="tokenType !== 'credit'">
-            {{ $tc(`phrases.${tokenType}TokenIssued`) }}
+          <p class="dialog-hint" v-if="tokenType !== 'add_credit'">
+            {{ $tc(`phrases.tokenTypes.${tokenType}.issued`) }}
           </p>
         </div>
 
         <div v-else-if="!generating">
-          <md-field v-if="availableTokenTypes.length > 1">
+          <md-field>
             <label>{{ $tc("phrases.tokenPurpose") }}</label>
             <md-select v-model="tokenType">
               <md-option
-                v-for="type in availableTokenTypes"
+                v-for="type in capabilities.tokenTypes"
                 :key="type"
                 :value="type"
               >
-                {{ tokenPurposeLabel(type) }}
+                {{ $tc(`phrases.tokenTypes.${type}.label`) }}
+              </md-option>
+              <md-option
+                v-if="capabilities.tokenGenerationBlockedReason"
+                value="add_credit"
+                disabled
+              >
+                {{ $tc("phrases.tokenTypes.add_credit.label") }}
               </md-option>
             </md-select>
           </md-field>
+          <p
+            class="dialog-hint"
+            v-if="capabilities.tokenGenerationBlockedReason"
+          >
+            {{ capabilities.tokenGenerationBlockedReason }}
+          </p>
 
-          <template v-if="tokenType === 'credit'">
+          <template v-if="tokenType === 'add_credit'">
             <p class="dialog-hint">{{ $tc("phrases.generateTokenHint") }}</p>
             <md-field>
               <label>{{ $tc("words.amount") }}</label>
@@ -214,9 +282,9 @@
             </md-field>
           </template>
 
-          <p class="control-warning" v-else>
+          <p class="control-warning" v-else-if="tokenType">
             <md-icon>warning</md-icon>
-            <span>{{ $tc(`phrases.${tokenType}DeviceConfirm`) }}</span>
+            <span>{{ $tc(`phrases.tokenTypes.${tokenType}.confirm`) }}</span>
           </p>
         </div>
       </md-dialog-content>
@@ -224,7 +292,9 @@
         <md-button
           v-if="!generatedToken"
           class="md-primary"
-          :disabled="generating || (tokenType === 'credit' && !amount)"
+          :disabled="
+            generating || !tokenType || (tokenType === 'add_credit' && !amount)
+          "
           @click="generate"
         >
           {{ $tc("words.generate", 1) }}
@@ -281,18 +351,21 @@ export default {
       showTokenDialog: false,
       result: null,
       capabilities: {
-        tokenGeneration: false,
-        unlockToken: false,
-        resetToken: false,
+        tokenTypes: [],
         creditUnit: null,
         tokenGenerationBlockedReason: null,
       },
       generatedToken: null,
-      tokenType: "credit",
+      tokenType: null,
       amount: null,
       unit: "currency",
       currentStatus: this.status,
       currentCheckedAt: this.checkedAt,
+      currentVendingPlugin: null,
+      vendingPluginOptions: [],
+      selectedVendingPlugin: null,
+      showVendingPluginDialog: false,
+      savingVendingPlugin: false,
     }
   },
   computed: {
@@ -308,22 +381,21 @@ export default {
         : null
     },
     creditWasRounded() {
-      if (this.tokenType !== "credit") return false
+      if (this.tokenType !== "add_credit") return false
       if (!this.generatedToken || this.unit === "currency") return false
       return Number(this.generatedToken.tokenAmount) !== Number(this.amount)
     },
-    availableTokenTypes() {
-      return [
-        ["credit", this.capabilities.tokenGeneration],
-        ["unlock", this.capabilities.unlockToken],
-        ["reset", this.capabilities.resetToken],
-      ]
-        .filter(([, supported]) => supported)
-        .map(([type]) => type)
+    currentVendingPluginName() {
+      const current = this.vendingPluginOptions.find(
+        (plugin) => plugin.slug === this.currentVendingPlugin,
+      )
+      return current ? current.displayName : this.$tc("phrases.noVendingPlugin")
     },
   },
   created() {
-    if (this.canControl) this.loadCapabilities()
+    if (!this.canControl) return
+    this.loadCapabilities()
+    this.loadVendingPlugins()
   },
   methods: {
     isExpandable(value) {
@@ -336,6 +408,37 @@ export default {
         )
       } catch (e) {
         this.alertNotify("error", e.message)
+      }
+    },
+    async loadVendingPlugins() {
+      try {
+        const { vendingPluginSlug, options } =
+          await this.deviceService.getVendingPlugins(this.deviceId)
+        this.currentVendingPlugin = vendingPluginSlug
+        this.vendingPluginOptions = options
+      } catch (e) {
+        this.alertNotify("error", e.message)
+      }
+    },
+    openVendingPluginDialog() {
+      this.selectedVendingPlugin = this.currentVendingPlugin
+      this.showVendingPluginDialog = true
+    },
+    async saveVendingPlugin() {
+      this.savingVendingPlugin = true
+      try {
+        const device = await this.deviceService.updateVendingPlugin(
+          this.deviceId,
+          this.selectedVendingPlugin,
+        )
+        this.currentVendingPlugin = device.vendingPluginSlug
+        this.showVendingPluginDialog = false
+        this.alertNotify("success", this.$tc("phrases.vendingPluginChanged"))
+        await this.loadCapabilities()
+      } catch (e) {
+        this.alertNotify("error", e.message)
+      } finally {
+        this.savingVendingPlugin = false
       }
     },
     async verify() {
@@ -356,25 +459,17 @@ export default {
       }
     },
     openTokenDialog() {
-      this.tokenType = this.availableTokenTypes[0]
+      this.tokenType = null
       this.generatedToken = null
       this.amount = null
       this.unit = "currency"
       this.showTokenDialog = true
     },
-    tokenPurposeLabel(tokenType) {
-      const labels = {
-        credit: "phrases.creditToken",
-        unlock: "phrases.unlockDevice",
-        reset: "phrases.resetDevice",
-      }
-      return this.$tc(labels[tokenType])
-    },
     async generate() {
       this.generating = true
       try {
         this.generatedToken =
-          this.tokenType === "credit"
+          this.tokenType === "add_credit"
             ? await this.deviceService.generateToken(
                 this.deviceId,
                 Number(this.amount),
@@ -384,7 +479,7 @@ export default {
                 this.deviceId,
                 this.tokenType,
               )
-        this.$emit("tokenGenerated", this.generatedToken)
+        this.$emit("token-generated", this.generatedToken)
       } catch (e) {
         this.alertNotify("error", e.message)
       } finally {

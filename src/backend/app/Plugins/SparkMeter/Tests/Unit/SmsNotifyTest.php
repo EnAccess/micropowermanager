@@ -27,14 +27,11 @@ use App\Services\SmsService;
 use App\Sms\Senders\SmsConfigs;
 use App\Sms\SmsTypes;
 use Carbon\CarbonInterval;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class SmsNotifyTest extends TestCase {
-    use RefreshDatabase;
-
     /** @test */
     public function isLowBalanceNotifySend(): void {
         Queue::fake();

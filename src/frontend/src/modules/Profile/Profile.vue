@@ -78,7 +78,7 @@
                 <city-autocomplete
                   v-model="selectedCity"
                   :name="$tc('words.city')"
-                  required
+                  v-validate="'required'"
                   :error="errors.first('address.' + $tc('words.city'))"
                 />
               </div>

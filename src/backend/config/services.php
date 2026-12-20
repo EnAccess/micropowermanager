@@ -39,4 +39,7 @@ return [
         'connect_timeout' => env('OPENPAYGO_GENERATOR_CONNECT_TIMEOUT', 2),
         'timeout' => env('OPENPAYGO_GENERATOR_TIMEOUT', 8),
     ],
+    'sts' => [
+        'url' => env('STS_API_URL'),
+    ],
 ];

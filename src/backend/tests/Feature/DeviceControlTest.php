@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\DTO\TransactionDataContainer;
-use App\Enums\ManufacturerCapability;
+use App\Enums\VendingCapability;
 use App\Exceptions\Manufacturer\ApiCallDoesNotSupportedException;
-use App\Lib\IManufacturerAPI;
 use App\Lib\IManufacturerDeviceControl;
+use App\Lib\ITokenIssuer;
 use App\Models\AppliancePerson;
 use App\Models\Device;
 use App\Models\Log;
@@ -17,6 +17,8 @@ use App\Models\SolarHomeSystem;
 use App\Models\Token;
 use App\Models\Transaction\CashTransaction;
 use App\Models\Transaction\Transaction;
+use App\Plugins\DemoMeterManufacturer\Providers\DemoMeterManufacturerServiceProvider;
+use App\Plugins\DemoShsManufacturer\Providers\DemoShsManufacturerServiceProvider;
 use Database\Factories\ApplianceFactory;
 use Database\Factories\AppliancePersonFactory;
 use Database\Factories\ApplianceTypeFactory;
@@ -42,12 +44,12 @@ class DeviceControlTest extends TestCase {
         $response = $this->actingAs($this->user)->getJson("/api/devices/{$device->id}/capabilities");
 
         $response->assertStatus(200);
-        $response->assertJsonPath('data.token_generation', true);
+        $response->assertJsonPath('data.token_types', ['add_credit']);
         $response->assertJsonPath('data.credit_unit', 'days');
         $response->assertJsonPath('data.token_generation_blocked_reason', null);
     }
 
-    public function testItReportsNoUnlockOrResetForAManufacturerThatOnlyVendsCredit(): void {
+    public function testItOffersOnlyCreditForAManufacturerThatOnlyVendsCredit(): void {
         $this->createTestData();
         $device = $this->seedShs('CreditOnlyApi');
         $this->seedEnergyServicePlan($device, pricePerDay: 100);
@@ -56,12 +58,10 @@ class DeviceControlTest extends TestCase {
         $response = $this->actingAs($this->user)->getJson("/api/devices/{$device->id}/capabilities");
 
         $response->assertStatus(200);
-        $response->assertJsonPath('data.token_generation', true);
-        $response->assertJsonPath('data.unlock_token', false);
-        $response->assertJsonPath('data.reset_token', false);
+        $response->assertJsonPath('data.token_types', ['add_credit']);
     }
 
-    public function testItReportsUnlockAndResetForAManufacturerThatDeclaresThem(): void {
+    public function testItReportsUnlockPaygoAndResetCreditForAManufacturerThatDeclaresThem(): void {
         $this->createTestData();
         $device = $this->seedShs('TokenControlApi');
         $this->bindTokenControlManufacturerApi('TokenControlApi');
@@ -69,15 +69,14 @@ class DeviceControlTest extends TestCase {
         $response = $this->actingAs($this->user)->getJson("/api/devices/{$device->id}/capabilities");
 
         $response->assertStatus(200);
-        $response->assertJsonPath('data.unlock_token', true);
-        $response->assertJsonPath('data.reset_token', true);
+        $response->assertJsonPath('data.token_types', ['unlock_paygo', 'reset_credit']);
     }
 
     /**
      * The realistic SHS case: one manufacturer that vends credit and can also unlock
-     * and reset, so all three have to be offered for the same device at once.
+     * PAYGO and reset credit, so all three have to be offered for the same device at once.
      */
-    public function testItOffersCreditAlongsideUnlockAndResetOnTheSameDevice(): void {
+    public function testItOffersAddCreditAlongsideUnlockPaygoAndResetCreditOnTheSameDevice(): void {
         $this->createTestData();
         $device = $this->seedShs('AllThreeApi');
         $this->seedEnergyServicePlan($device, pricePerDay: 100);
@@ -86,12 +85,10 @@ class DeviceControlTest extends TestCase {
         $response = $this->actingAs($this->user)->getJson("/api/devices/{$device->id}/capabilities");
 
         $response->assertStatus(200);
-        $response->assertJsonPath('data.token_generation', true);
-        $response->assertJsonPath('data.unlock_token', true);
-        $response->assertJsonPath('data.reset_token', true);
+        $response->assertJsonPath('data.token_types', ['add_credit', 'unlock_paygo', 'reset_credit']);
 
         $this->actingAs($this->user)->postJson("/api/devices/{$device->id}/token", [
-            'type' => 'credit',
+            'type' => 'add_credit',
             'amount' => 500,
             'unit' => 'currency',
         ])->assertStatus(201)->assertJsonPath('data.token', 'FAKE-TOKEN');
@@ -104,7 +101,7 @@ class DeviceControlTest extends TestCase {
         $response = $this->actingAs($this->user)->getJson("/api/devices/{$device->id}/capabilities");
 
         $response->assertStatus(200);
-        $response->assertJsonPath('data.token_generation', false);
+        $response->assertJsonPath('data.token_types', []);
     }
 
     public function testItReportsWhyADeviceWithoutACustomerCannotBeIssuedAToken(): void {
@@ -115,7 +112,7 @@ class DeviceControlTest extends TestCase {
         $response = $this->actingAs($this->user)->getJson("/api/devices/{$device->id}/capabilities");
 
         $response->assertStatus(200);
-        $response->assertJsonPath('data.token_generation', false);
+        $response->assertJsonPath('data.token_types', []);
         $response->assertJsonPath(
             'data.token_generation_blocked_reason',
             "Device {$device->device_serial} is not assigned to a customer, so credit cannot be issued for it."
@@ -345,19 +342,19 @@ class DeviceControlTest extends TestCase {
         $response->assertStatus(422);
     }
 
-    public function testItGeneratesAResetTokenAtNoCharge(): void {
+    public function testItGeneratesAResetCreditTokenAtNoCharge(): void {
         $this->createTestData();
         $device = $this->seedShs('ResetApi');
         $this->seedEnergyServicePlan($device, pricePerDay: 100);
         $this->bindTokenControlManufacturerApi('ResetApi');
 
         $response = $this->actingAs($this->user)->postJson("/api/devices/{$device->id}/token", [
-            'type' => 'reset',
+            'type' => 'reset_credit',
         ]);
 
         $response->assertStatus(201);
-        $response->assertJsonPath('data.token', 'RESET-TOKEN');
-        $response->assertJsonPath('data.token_type', Token::TYPE_RESET);
+        $response->assertJsonPath('data.token', 'RESET-CREDIT-TOKEN');
+        $response->assertJsonPath('data.token_type', Token::TYPE_RESET_CREDIT);
         $response->assertJsonPath('data.token_unit', null);
         $response->assertJsonPath('data.token_amount', null);
 
@@ -375,58 +372,106 @@ class DeviceControlTest extends TestCase {
      * The case the feature exists for: the unit has already been taken back, so its
      * payment plan and its owner are gone, and the credit path would reject it.
      */
-    public function testItResetsADeviceWithNoCustomerAndNoAppliancePlan(): void {
+    public function testItResetsTheCreditOfADeviceWithNoCustomerAndNoAppliancePlan(): void {
         $this->createTestData();
         $device = $this->seedShs('RepossessedApi', withCustomer: false);
         $this->bindTokenControlManufacturerApi('RepossessedApi');
 
         $response = $this->actingAs($this->user)->postJson("/api/devices/{$device->id}/token", [
-            'type' => 'reset',
+            'type' => 'reset_credit',
         ]);
 
         $response->assertStatus(201);
-        $response->assertJsonPath('data.token_type', Token::TYPE_RESET);
+        $response->assertJsonPath('data.token_type', Token::TYPE_RESET_CREDIT);
         $this->assertSame(1, Token::query()->where('device_id', $device->id)->count());
     }
 
-    public function testItGeneratesAnUnlockToken(): void {
+    public function testItGeneratesAnUnlockPaygoToken(): void {
         $this->createTestData();
         $device = $this->seedShs('UnlockApi');
         $this->bindTokenControlManufacturerApi('UnlockApi');
 
         $response = $this->actingAs($this->user)->postJson("/api/devices/{$device->id}/token", [
-            'type' => 'unlock',
+            'type' => 'unlock_paygo',
         ]);
 
         $response->assertStatus(201);
-        $response->assertJsonPath('data.token', 'UNLOCK-TOKEN');
-        $response->assertJsonPath('data.token_type', Token::TYPE_UNLOCK);
+        $response->assertJsonPath('data.token', 'UNLOCK-PAYGO-TOKEN');
+        $response->assertJsonPath('data.token_type', Token::TYPE_UNLOCK_PAYGO);
     }
 
-    public function testItGeneratesAnUnlockTokenForAnUnsoldDeviceWithTheDemoManufacturer(): void {
+    public function testItOffersOnlyResetCreditForADeviceWithoutACustomer(): void {
         $this->createTestData();
+        $device = $this->seedShs('UnassignedApi', withCustomer: false);
+        $this->bindTokenControlManufacturerApi('UnassignedApi');
+
+        $response = $this->actingAs($this->user)->getJson("/api/devices/{$device->id}/capabilities");
+
+        $response->assertJsonPath('data.token_types', ['reset_credit']);
+        $response->assertJsonPath(
+            'data.token_generation_blocked_reason',
+            "Device {$device->device_serial} is not assigned to a customer, so credit cannot be issued for it."
+        );
+    }
+
+    public function testItRejectsAnUnlockPaygoForADeviceWithoutACustomer(): void {
+        $this->createTestData();
+        $device = $this->seedShs('UnassignedUnlockApi', withCustomer: false);
+        $this->bindTokenControlManufacturerApi('UnassignedUnlockApi');
+
+        $response = $this->actingAs($this->user)->postJson("/api/devices/{$device->id}/token", [
+            'type' => 'unlock_paygo',
+        ]);
+
+        $response->assertStatus(422);
+        $this->assertSame(0, Token::query()->where('device_id', $device->id)->count());
+        $this->assertSame(0, Transaction::query()->where('message', $device->device_serial)->count());
+    }
+
+    public function testItGeneratesAnUnlockPaygoTokenForAnUnsoldDeviceWithTheDemoManufacturer(): void {
+        $this->createTestData();
+        $this->activatePlugin(DemoShsManufacturerServiceProvider::SLUG);
         $device = $this->seedShs('DemoShsManufacturerApi');
 
         $response = $this->actingAs($this->user)->postJson("/api/devices/{$device->id}/token", [
-            'type' => 'unlock',
+            'type' => 'unlock_paygo',
         ]);
 
         $response->assertStatus(201);
-        $response->assertJsonPath('data.token_type', Token::TYPE_UNLOCK);
+        $response->assertJsonPath('data.token_type', Token::TYPE_UNLOCK_PAYGO);
         $this->assertSame(
             1,
             Log::query()->where('affected_id', $device->id)->where('affected_type', Device::RELATION_NAME)->count()
         );
     }
 
-    public function testItRejectsAResetForAManufacturerThatOnlyVendsCredit(): void {
+    public function testItClearsTheCreditOfAMeterWithTheDemoManufacturer(): void {
+        $this->createTestData();
+        $this->activatePlugin(DemoMeterManufacturerServiceProvider::SLUG);
+        $device = $this->seedMeter('DemoMeterManufacturerApi');
+
+        $this->actingAs($this->user)
+            ->getJson("/api/devices/{$device->id}/capabilities")
+            ->assertJsonPath('data.token_types', ['add_credit', 'clear_credit']);
+
+        $response = $this->actingAs($this->user)->postJson("/api/devices/{$device->id}/token", [
+            'type' => 'clear_credit',
+        ]);
+
+        $response->assertStatus(201);
+        $response->assertJsonPath('data.token_type', Token::TYPE_CLEAR_CREDIT);
+        $response->assertJsonPath('data.token_amount', null);
+        $this->assertSame(1, Token::query()->where('device_id', $device->id)->count());
+    }
+
+    public function testItRejectsAResetCreditForAManufacturerThatOnlyVendsCredit(): void {
         $this->createTestData();
         $device = $this->seedShs('NoResetApi');
         $this->seedEnergyServicePlan($device, pricePerDay: 100);
         $this->bindManufacturerApi('NoResetApi');
 
         $response = $this->actingAs($this->user)->postJson("/api/devices/{$device->id}/token", [
-            'type' => 'reset',
+            'type' => 'reset_credit',
         ]);
 
         $response->assertStatus(422);
@@ -434,19 +479,51 @@ class DeviceControlTest extends TestCase {
         $this->assertSame(0, Transaction::query()->where('message', $device->device_serial)->count());
     }
 
-    public function testItRecordsNoTransactionWhenTheManufacturerResetFails(): void {
+    public function testItRecordsNoTransactionWhenTheManufacturerResetCreditFails(): void {
         $this->createTestData();
         $device = $this->seedShs('FailingResetApi');
         $this->bindFailingTokenControlManufacturerApi('FailingResetApi');
 
         $response = $this->actingAs($this->user)->postJson("/api/devices/{$device->id}/token", [
-            'type' => 'reset',
+            'type' => 'reset_credit',
         ]);
 
         $response->assertStatus(422);
         $this->assertSame(0, Token::query()->where('device_id', $device->id)->count());
         $this->assertSame(0, Transaction::query()->where('message', $device->device_serial)->count());
         $this->assertSame(0, CashTransaction::query()->count());
+    }
+
+    public function testItClearsTheCreditOfAMeterWhoseVendingProviderDeclaresIt(): void {
+        $this->createTestData();
+        $device = $this->seedMeter('ClearCreditApi');
+        $this->bindClearCreditMeterApi('ClearCreditApi');
+
+        $this->actingAs($this->user)
+            ->getJson("/api/devices/{$device->id}/capabilities")
+            ->assertJsonPath('data.token_types', ['add_credit', 'clear_credit']);
+
+        $response = $this->actingAs($this->user)->postJson("/api/devices/{$device->id}/token", [
+            'type' => 'clear_credit',
+        ]);
+
+        $response->assertStatus(201);
+        $response->assertJsonPath('data.token', 'CLEAR-CREDIT-TOKEN');
+        $transaction = Transaction::query()->findOrFail($response->json('data.transaction_id'));
+        $this->assertSame(0.0, (float) $transaction->amount);
+    }
+
+    public function testItRejectsAResetCreditForAMeterThatOnlyClearsCredit(): void {
+        $this->createTestData();
+        $device = $this->seedMeter('MeterResetApi');
+        $this->bindClearCreditMeterApi('MeterResetApi');
+
+        $response = $this->actingAs($this->user)->postJson("/api/devices/{$device->id}/token", [
+            'type' => 'reset_credit',
+        ]);
+
+        $response->assertStatus(422);
+        $this->assertSame(0, Token::query()->where('device_id', $device->id)->count());
     }
 
     public function testItValidatesTheTokenRequest(): void {
@@ -473,17 +550,17 @@ class DeviceControlTest extends TestCase {
             ->assertJsonValidationErrorFor('amount');
     }
 
-    public function testItAsksForNoAmountOnAResetOrUnlockRequest(): void {
+    public function testItAsksForNoAmountOnAResetCreditOrUnlockPaygoRequest(): void {
         $this->createTestData();
         $device = $this->seedShs('NoAmountApi');
         $this->bindTokenControlManufacturerApi('NoAmountApi');
 
         $this->actingAs($this->user)
-            ->postJson("/api/devices/{$device->id}/token", ['type' => 'reset'])
+            ->postJson("/api/devices/{$device->id}/token", ['type' => 'reset_credit'])
             ->assertStatus(201);
 
         $this->actingAs($this->user)
-            ->postJson("/api/devices/{$device->id}/token", ['type' => 'unlock'])
+            ->postJson("/api/devices/{$device->id}/token", ['type' => 'unlock_paygo'])
             ->assertStatus(201);
     }
 
@@ -506,6 +583,9 @@ class DeviceControlTest extends TestCase {
     }
 
     private function seedShs(?string $apiName, bool $withCustomer = true): Device {
+        if ($apiName !== null) {
+            $this->createManufacturerPlugin($apiName);
+        }
         $manufacturer = ManufacturerFactory::new()->create(['type' => 'shs', 'api_name' => $apiName]);
         $appliance = ApplianceFactory::new()->create([
             'appliance_type_id' => ApplianceTypeFactory::new()->create()->id,
@@ -523,6 +603,9 @@ class DeviceControlTest extends TestCase {
     }
 
     private function seedMeter(?string $apiName, float $tariffPrice = 100): Device {
+        if ($apiName !== null) {
+            $this->createManufacturerPlugin($apiName);
+        }
         $manufacturer = ManufacturerFactory::new()->create(['type' => 'meter', 'api_name' => $apiName]);
         $meter = MeterFactory::new()->create([
             'manufacturer_id' => $manufacturer->id,
@@ -551,19 +634,19 @@ class DeviceControlTest extends TestCase {
     }
 
     /**
-     * Binds a stand-in manufacturer API to the alias the device's manufacturer
-     * resolves by, so the endpoints can be driven without a vendor account. It vends
+     * Binds a stand-in manufacturer API under the token issuer name of the
+     * manufacturer's plugin, so the endpoints can be driven without a vendor account. It vends
      * credit only, standing in for the manufacturers that cannot unlock or reset.
      */
     private function bindManufacturerApi(string $apiName, float $issuedAmount = 5.0): object {
-        $api = new class($issuedAmount) implements IManufacturerAPI {
+        $api = new class($issuedAmount) implements ITokenIssuer {
             public function __construct(private float $issuedAmount) {}
 
             public function capabilities(): array {
-                return [ManufacturerCapability::CreditToken];
+                return [VendingCapability::AddCredit];
             }
 
-            public function chargeDevice(TransactionDataContainer $transactionContainer): array {
+            public function addCredit(TransactionDataContainer $transactionContainer): array {
                 return [
                     'token' => 'FAKE-TOKEN',
                     'token_type' => Token::TYPE_TIME,
@@ -572,12 +655,16 @@ class DeviceControlTest extends TestCase {
                 ];
             }
 
-            public function unlockDevice(TransactionDataContainer $transactionContainer): array {
-                return [];
+            public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
+                throw new ApiCallDoesNotSupportedException('Unlock PAYGO is not supported.');
             }
 
-            public function clearDevice(Device $device): ?array {
-                return null;
+            public function resetCredit(Device $device): array {
+                throw new ApiCallDoesNotSupportedException('Reset credit is not supported.');
+            }
+
+            public function clearCredit(Device $device): array {
+                throw new ApiCallDoesNotSupportedException('Clear credit is not supported.');
             }
         };
 
@@ -592,16 +679,16 @@ class DeviceControlTest extends TestCase {
      * top a unit up.
      */
     private function bindTokenControlManufacturerApi(string $apiName): object {
-        $api = new class implements IManufacturerAPI, IManufacturerDeviceControl {
+        $api = new class implements ITokenIssuer, IManufacturerDeviceControl {
             public function capabilities(): array {
                 return [
-                    ManufacturerCapability::CreditToken,
-                    ManufacturerCapability::UnlockToken,
-                    ManufacturerCapability::ResetToken,
+                    VendingCapability::AddCredit,
+                    VendingCapability::UnlockPaygo,
+                    VendingCapability::ResetCredit,
                 ];
             }
 
-            public function chargeDevice(TransactionDataContainer $transactionContainer): array {
+            public function addCredit(TransactionDataContainer $transactionContainer): array {
                 return [
                     'token' => 'FAKE-TOKEN',
                     'token_type' => Token::TYPE_TIME,
@@ -610,22 +697,26 @@ class DeviceControlTest extends TestCase {
                 ];
             }
 
-            public function unlockDevice(TransactionDataContainer $transactionContainer): array {
+            public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
                 return [
-                    'token' => 'UNLOCK-TOKEN',
-                    'token_type' => Token::TYPE_UNLOCK,
+                    'token' => 'UNLOCK-PAYGO-TOKEN',
+                    'token_type' => Token::TYPE_UNLOCK_PAYGO,
                     'token_unit' => null,
                     'token_amount' => null,
                 ];
             }
 
-            public function clearDevice(Device $device): array {
+            public function resetCredit(Device $device): array {
                 return [
-                    'token' => 'RESET-TOKEN',
-                    'token_type' => Token::TYPE_RESET,
+                    'token' => 'RESET-CREDIT-TOKEN',
+                    'token_type' => Token::TYPE_RESET_CREDIT,
                     'token_unit' => null,
                     'token_amount' => null,
                 ];
+            }
+
+            public function clearCredit(Device $device): array {
+                throw new ApiCallDoesNotSupportedException('Clear credit is not supported.');
             }
 
             public function getDeviceInfo(Device $device): array {
@@ -639,25 +730,62 @@ class DeviceControlTest extends TestCase {
     }
 
     /**
+     * Binds a stand-in meter API that vends credit and clears it, standing in for the
+     * STS vending provider.
+     */
+    private function bindClearCreditMeterApi(string $apiName): void {
+        $this->app->bind($apiName, fn () => new class implements ITokenIssuer {
+            public function capabilities(): array {
+                return [VendingCapability::AddCredit, VendingCapability::ClearCredit];
+            }
+
+            public function addCredit(TransactionDataContainer $transactionContainer): array {
+                return [];
+            }
+
+            public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
+                throw new ApiCallDoesNotSupportedException('Unlock PAYGO is not supported.');
+            }
+
+            public function resetCredit(Device $device): array {
+                throw new ApiCallDoesNotSupportedException('Reset credit is not supported.');
+            }
+
+            public function clearCredit(Device $device): array {
+                return [
+                    'token' => 'CLEAR-CREDIT-TOKEN',
+                    'token_type' => Token::TYPE_CLEAR_CREDIT,
+                    'token_unit' => null,
+                    'token_amount' => null,
+                ];
+            }
+        });
+    }
+
+    /**
      * Binds a manufacturer API that declares the reset token but rejects the call the
      * way a vendor outage does, after the ad-hoc transaction has already been written.
      */
     private function bindFailingTokenControlManufacturerApi(string $apiName): void {
-        $this->app->bind($apiName, fn () => new class implements IManufacturerAPI {
+        $this->app->bind($apiName, fn () => new class implements ITokenIssuer {
             public function capabilities(): array {
-                return [ManufacturerCapability::ResetToken];
+                return [VendingCapability::ResetCredit];
             }
 
-            public function chargeDevice(TransactionDataContainer $transactionContainer): array {
-                return [];
+            public function addCredit(TransactionDataContainer $transactionContainer): array {
+                throw new ApiCallDoesNotSupportedException('Add credit is not supported.');
             }
 
-            public function unlockDevice(TransactionDataContainer $transactionContainer): array {
-                return [];
+            public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
+                throw new ApiCallDoesNotSupportedException('Unlock PAYGO is not supported.');
             }
 
-            public function clearDevice(Device $device): ?array {
+            public function resetCredit(Device $device): array {
                 throw new ApiCallDoesNotSupportedException('The manufacturer refused the reset.');
+            }
+
+            public function clearCredit(Device $device): array {
+                throw new ApiCallDoesNotSupportedException('Clear credit is not supported.');
             }
         });
     }
@@ -667,21 +795,25 @@ class DeviceControlTest extends TestCase {
      * after the ad-hoc transaction has already been written.
      */
     private function bindFailingManufacturerApi(string $apiName): void {
-        $this->app->bind($apiName, fn () => new class implements IManufacturerAPI {
+        $this->app->bind($apiName, fn () => new class implements ITokenIssuer {
             public function capabilities(): array {
-                return [ManufacturerCapability::CreditToken];
+                return [VendingCapability::AddCredit];
             }
 
-            public function chargeDevice(TransactionDataContainer $transactionContainer): array {
+            public function addCredit(TransactionDataContainer $transactionContainer): array {
                 throw new ApiCallDoesNotSupportedException('The manufacturer refused the charge.');
             }
 
-            public function unlockDevice(TransactionDataContainer $transactionContainer): array {
-                return [];
+            public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
+                throw new ApiCallDoesNotSupportedException('Unlock PAYGO is not supported.');
             }
 
-            public function clearDevice(Device $device): ?array {
-                return null;
+            public function resetCredit(Device $device): array {
+                throw new ApiCallDoesNotSupportedException('Reset credit is not supported.');
+            }
+
+            public function clearCredit(Device $device): array {
+                throw new ApiCallDoesNotSupportedException('Clear credit is not supported.');
             }
         });
     }

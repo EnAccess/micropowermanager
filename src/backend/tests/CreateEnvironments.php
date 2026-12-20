@@ -6,6 +6,7 @@ use App\Events\PaymentSuccessEvent;
 use App\Models\Address\Address;
 use App\Models\Device;
 use App\Models\GeographicalInformation;
+use App\Models\Plugins;
 use Database\Factories\AgentAssignedAppliancesFactory;
 use Database\Factories\AgentBalanceHistoryFactory;
 use Database\Factories\AgentCommissionFactory;
@@ -40,8 +41,9 @@ use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\WithFaker;
 
 trait CreateEnvironments {
-    use RefreshMultipleDatabases;
     use WithFaker;
+    private const string FAKE_VENDING_PLUGIN = 'test_vending_plugin';
+    private const string FAKE_MANUFACTURER_PLUGIN = 'test_manufacturer_plugin';
 
     private $user;
     private $city;
@@ -266,6 +268,36 @@ trait CreateEnvironments {
         if (count($this->manufacturers) > 0) {
             $this->manufacturer = $this->manufacturers[0];
         }
+    }
+
+    /**
+     * Laravel keeps one provider per class, so a test can register only one fake
+     * vending plugin. Tests that need more use real plugins for the others.
+     */
+    protected function createVendingPlugin(string $tokenIssuer, bool $active = true): string {
+        return $this->registerFakePlugin(new FakeVendingPluginProvider($this->app, self::FAKE_VENDING_PLUGIN, $tokenIssuer), $active);
+    }
+
+    /**
+     * Registers a fake manufacturer plugin whose token issuer is the container
+     * binding named after the manufacturer's api_name.
+     */
+    protected function createManufacturerPlugin(string $apiName, bool $active = true): string {
+        return $this->registerFakePlugin(new FakeManufacturerPluginProvider($this->app, self::FAKE_MANUFACTURER_PLUGIN, $apiName), $active);
+    }
+
+    private function registerFakePlugin(FakeVendingPluginProvider $provider, bool $active): string {
+        $this->app->register($provider);
+
+        if ($active) {
+            $this->activatePlugin($provider->slug());
+        }
+
+        return $provider->slug();
+    }
+
+    protected function activatePlugin(string $mpmPlugin): void {
+        Plugins::query()->updateOrCreate(['mpm_plugin_slug' => $mpmPlugin], ['status' => Plugins::ACTIVE]);
     }
 
     protected function createMeterTariff($meterTariffCount = 1, $withTimeOfUsage = false): void {

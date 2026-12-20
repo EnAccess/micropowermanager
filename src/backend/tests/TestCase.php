@@ -6,11 +6,11 @@ use App\Models\Agent;
 use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
-use Illuminate\Support\Facades\DB;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
 abstract class TestCase extends BaseTestCase {
     use CreateTenantCompany;
+    use RefreshMpmDatabases;
 
     /**
      * generates an jwt for the given user
@@ -57,15 +57,7 @@ abstract class TestCase extends BaseTestCase {
         }
     }
 
-    protected function setUp(): void {
-        parent::setUp();
-
-        $this->setUpCreateTenantCompany();
-        DB::connection('tenant')->beginTransaction();
-    }
-
     protected function tearDown(): void {
-        DB::connection('tenant')->rollBack();
         parent::tearDown();
 
         // Each test boots a fresh application whose object graph (application <->

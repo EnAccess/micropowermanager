@@ -16,11 +16,10 @@ export class MpmPluginService {
         let list = response.data.data
         this.list = list.map((plugin) => {
           return {
-            id: plugin.id,
-            name: plugin.name,
+            slug: plugin.slug,
+            label: plugin.display_name,
             description: plugin.description,
             checked: false,
-            root_class: plugin.root_class,
             usage_type: plugin.usage_type,
           }
         })

@@ -7,11 +7,9 @@ use Database\Factories\Person\PersonFactory;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\CreateEnvironments;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class AddressTest extends TestCase {
-    use RefreshMultipleDatabases;
     use WithFaker;
     use CreateEnvironments;
 

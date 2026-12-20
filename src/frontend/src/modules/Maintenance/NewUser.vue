@@ -124,7 +124,7 @@
                     v-model="maintenanceService.personData.city_id"
                     :name="$tc('words.city')"
                     :label="$tc('phrases.livingIn')"
-                    required
+                    v-validate="'required'"
                     :error="errors.first($tc('words.city'))"
                   />
                 </div>

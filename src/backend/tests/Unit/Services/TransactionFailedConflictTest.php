@@ -8,7 +8,6 @@ use App\Events\TransactionFailedEvent;
 use App\Models\Transaction\CashTransaction;
 use App\Models\Transaction\Transaction;
 use App\Plugins\PesapalPaymentProvider\Models\PesapalTransaction;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 /**
@@ -18,8 +17,6 @@ use Tests\TestCase;
  * were missing.
  */
 class TransactionFailedConflictTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private function pesapalTransaction(): PesapalTransaction {
         /** @var PesapalTransaction $pesapalTransaction */
         $pesapalTransaction = PesapalTransaction::query()->create([

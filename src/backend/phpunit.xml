@@ -12,6 +12,7 @@
   <testsuites>
     <testsuite name="Unit">
       <directory suffix="Test.php">tests/Unit</directory>
+      <directory suffix="Test.php">app/Plugins/CalinMeter/Tests/Unit/</directory>
       <directory suffix="Test.php">app/Plugins/PaystackPaymentProvider/Tests/Unit/</directory>
       <directory suffix="Test.php">app/Plugins/PesapalPaymentProvider/Tests/Unit/</directory>
       <directory suffix="Test.php">app/Plugins/FlutterwavePaymentProvider/Tests/Unit/</directory>
@@ -38,6 +39,7 @@
   <php>
     <ini name="memory_limit" value="1024M"/>
     <env name="APP_ENV" value="testing" force="true"/>
+    <env name="BCRYPT_ROUNDS" value="4"/>
   </php>
   <source>
     <include>

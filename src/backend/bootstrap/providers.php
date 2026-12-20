@@ -1,8 +1,11 @@
 <?php
 
 use App\Plugins\AfricasTalking\Providers\AfricasTalkingServiceProvider;
+use App\Plugins\AirtelPaymentProvider\Providers\AirtelPaymentProviderServiceProvider;
+use App\Plugins\AirtelSmsGateway\Providers\AirtelSmsGatewayServiceProvider;
 use App\Plugins\AngazaSHS\Providers\AngazaSHSServiceProvider;
 use App\Plugins\BulkRegistration\Providers\BulkRegistrationServiceProvider;
+use App\Plugins\BuyiMeter\Providers\BuyiMeterServiceProvider;
 use App\Plugins\CalinMeter\Providers\CalinMeterServiceProvider;
 use App\Plugins\CalinSmartMeter\Providers\CalinSmartMeterServiceProvider;
 use App\Plugins\ChintMeter\Providers\ChintMeterServiceProvider;
@@ -10,6 +13,7 @@ use App\Plugins\DalyBms\Providers\DalyBmsServiceProvider;
 use App\Plugins\DemoMeterManufacturer\Providers\DemoMeterManufacturerServiceProvider;
 use App\Plugins\DemoShsManufacturer\Providers\DemoShsManufacturerServiceProvider;
 use App\Plugins\EcreeeETender\Providers\EcreeeETenderServiceProvider;
+use App\Plugins\EgoSmsGateway\Providers\EgoSmsGatewayServiceProvider;
 use App\Plugins\FlutterwavePaymentProvider\Providers\FlutterwavePaymentProviderServiceProvider;
 use App\Plugins\GomeLongMeter\Providers\GomeLongMeterServiceProvider;
 use App\Plugins\KelinMeter\Providers\KelinMeterServiceProvider;
@@ -26,6 +30,7 @@ use App\Plugins\SparkMeter\Providers\SparkMeterServiceProvider;
 use App\Plugins\SparkShs\Providers\SparkShsServiceProvider;
 use App\Plugins\SteamaMeter\Providers\SteamaMeterServiceProvider;
 use App\Plugins\StronMeter\Providers\StronMeterServiceProvider;
+use App\Plugins\StsMeterVend\Providers\StsMeterVendServiceProvider;
 use App\Plugins\SunKingSHS\Providers\SunKingSHSServiceProvider;
 use App\Plugins\SwiftaPaymentProvider\Providers\SwiftaServiceProvider;
 use App\Plugins\TextbeeSmsGateway\Providers\TextbeeSmsGatewayServiceProvider;
@@ -39,23 +44,22 @@ use App\Providers\HorizonServiceProvider;
 use App\Providers\QueueServiceProvider;
 use App\Providers\ServicesProvider;
 
-return [
-    ApiKeyServiceProvider::class,
-    AppServiceProvider::class,
-    HorizonServiceProvider::class,
-    QueueServiceProvider::class,
-    ServicesProvider::class,
+$pluginProviders = [
     AfricasTalkingServiceProvider::class,
-    TextbeeSmsGatewayServiceProvider::class,
-    SmsTransactionParserServiceProvider::class,
+    AirtelPaymentProviderServiceProvider::class,
+    AirtelSmsGatewayServiceProvider::class,
     AngazaSHSServiceProvider::class,
     BulkRegistrationServiceProvider::class,
+    BuyiMeterServiceProvider::class,
     CalinMeterServiceProvider::class,
     CalinSmartMeterServiceProvider::class,
     ChintMeterServiceProvider::class,
     DalyBmsServiceProvider::class,
     DemoMeterManufacturerServiceProvider::class,
     DemoShsManufacturerServiceProvider::class,
+    EcreeeETenderServiceProvider::class,
+    EgoSmsGatewayServiceProvider::class,
+    FlutterwavePaymentProviderServiceProvider::class,
     GomeLongMeterServiceProvider::class,
     KelinMeterServiceProvider::class,
     MesombServiceProvider::class,
@@ -66,16 +70,26 @@ return [
     PesapalPaymentProviderServiceProvider::class,
     ProspectServiceProvider::class,
     SafaricomKePaymentProviderServiceProvider::class,
+    SmsTransactionParserServiceProvider::class,
     SparkMeterServiceProvider::class,
+    SparkShsServiceProvider::class,
     SteamaMeterServiceProvider::class,
     StronMeterServiceProvider::class,
+    StsMeterVendServiceProvider::class,
     SunKingSHSServiceProvider::class,
     SwiftaServiceProvider::class,
+    TextbeeSmsGatewayServiceProvider::class,
     ViberMessagingServiceProvider::class,
     VodacomMzPaymentProviderServiceProvider::class,
-    WaveMoneyPaymentProviderServiceProvider::class,
     WavecomPaymentProviderServiceProvider::class,
-    EcreeeETenderServiceProvider::class,
-    SparkShsServiceProvider::class,
-    FlutterwavePaymentProviderServiceProvider::class,
+    WaveMoneyPaymentProviderServiceProvider::class,
+];
+
+return [
+    ApiKeyServiceProvider::class,
+    AppServiceProvider::class,
+    HorizonServiceProvider::class,
+    QueueServiceProvider::class,
+    ServicesProvider::class,
+    ...$pluginProviders,
 ];

@@ -7,53 +7,61 @@ namespace App\Services;
 use App\DTO\TransactionDataContainer;
 use App\Enums\DeviceTokenUnit;
 use App\Enums\DeviceType;
-use App\Enums\ManufacturerCapability;
 use App\Enums\ManufacturerMappingStatus;
+use App\Enums\VendingCapability;
 use App\Events\NewLogEvent;
 use App\Exceptions\Device\CreditPriceNotFoundException;
 use App\Exceptions\Device\DeviceIsNotAssignedToCustomer;
 use App\Exceptions\Manufacturer\ApiCallDoesNotSupportedException;
 use App\Exceptions\MpmException;
+use App\Exceptions\VendingPluginUnavailableException;
 use App\Lib\DeviceCapabilities;
 use App\Lib\DeviceMappingResult;
-use App\Lib\IManufacturerAPI;
 use App\Lib\IManufacturerDeviceControl;
+use App\Lib\IManufacturerPluginProvider;
+use App\Lib\ITokenIssuer;
+use App\Lib\IVendingPluginProvider;
 use App\Models\AppliancePerson;
 use App\Models\Device;
 use App\Models\Meter\Meter;
 use App\Models\Token;
 use App\Models\Transaction\Transaction;
-use App\Plugins\OpenPaygo\OpenPaygoApi;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Everything MPM asks a manufacturer to do to a single device outside the payment
- * flow: read its status, issue a token on demand, switch its relay. It is the one
- * place that turns a device into a manufacturer API, so callers never touch
- * api_name or the container themselves.
+ * Everything MPM asks of a single device's APIs outside the payment flow: read its
+ * status from its manufacturer, issue a token on demand through the plugin that
+ * vends it. It is the one place that turns a device into an API, so callers never
+ * touch plugin providers themselves.
  */
 class DeviceControlService {
     public function __construct(
         private CashTransactionService $cashTransactionService,
         private AppliancePaymentService $appliancePaymentService,
+        private PluginsService $pluginsService,
+        private ManufacturerService $manufacturerService,
     ) {}
 
     public function capabilities(Device $device): DeviceCapabilities {
         $blocker = null;
+        $declared = [];
 
         try {
+            $declared = $this->resolveVendingApi($device)->capabilities();
             $this->assertTokenGenerationPossible($device);
         } catch (MpmException $e) {
             $blocker = $e;
         }
 
-        $api = $this->resolveApi($device);
-        $declared = $api instanceof IManufacturerAPI ? $api->capabilities() : [];
+        $tokenTypes = array_values(array_filter($declared, fn (VendingCapability $type): bool => match ($type) {
+            VendingCapability::AddCredit => !$blocker instanceof MpmException,
+            VendingCapability::UnlockPaygo => $device->person !== null,
+            VendingCapability::ResetCredit, VendingCapability::ClearCredit => true,
+        }));
 
         return new DeviceCapabilities(
-            tokenGeneration: !$blocker instanceof MpmException,
-            unlockToken: in_array(ManufacturerCapability::UnlockToken, $declared, true),
-            resetToken: in_array(ManufacturerCapability::ResetToken, $declared, true),
+            tokenTypes: $tokenTypes,
             creditUnit: DeviceType::from($device->device_type)->creditUnit(),
             tokenGenerationBlockedReason: $blocker?->getMessage(),
         );
@@ -76,56 +84,65 @@ class DeviceControlService {
             $device,
             $amountInCurrency,
             $creatorId,
-            fn (TransactionDataContainer $container) => $api->chargeDevice($container),
+            fn (TransactionDataContainer $container) => $api->addCredit($container),
             fn (Token $token) => "Ad-hoc token generated for device {$device->device_serial}: {$token}",
         );
     }
 
     /**
      * Hands the unit to its customer for good, so it keeps working without further
-     * payment. {@see self::generateResetToken()} for the terms both share.
+     * payment. {@see self::generateResetCreditToken()} for the terms they share.
      */
-    public function generateUnlockToken(Device $device, int $creatorId): Token {
-        $api = $this->assertCapability($device, ManufacturerCapability::UnlockToken);
+    public function generateUnlockPaygoToken(Device $device, int $creatorId): Token {
+        $api = $this->assertCapability($device, VendingCapability::UnlockPaygo);
+
+        if ($device->person === null) {
+            throw new DeviceIsNotAssignedToCustomer("Device {$device->device_serial} is not assigned to a customer, so there is no one to unlock it for.");
+        }
 
         return $this->issueToken(
             $device,
             0.0,
             $creatorId,
-            fn (TransactionDataContainer $container) => $api->unlockDevice($container),
-            fn (Token $token) => $api instanceof OpenPaygoApi
-                ? "Unlock token generated for device {$device->device_serial}"
-                : "Unlock token generated for device {$device->device_serial}: {$token->token}",
-            $api instanceof OpenPaygoApi ? $api : null,
-            'unlock',
+            fn (TransactionDataContainer $container) => $api->unlockPaygo($container),
+            fn (Token $token) => "Unlock PAYGO token generated for device {$device->device_serial}: {$token->token}",
         );
     }
 
     /**
-     * Takes the unit's remaining credit down to zero, so a repossessed unit stops
-     * running on days already paid for and can be resold under a new plan.
+     * Takes a PAYGO unit's remaining credit down to zero, so a repossessed unit can be
+     * handed to another customer.
      *
      * Unlike issuing credit, this asks nothing of the device's state — a unit being
      * repossessed has usually already lost its payment plan, and may have lost its
-     * customer too. Only the manufacturer has to support the action. Nothing is
+     * customer too. Only the vending provider has to support the action. Nothing is
      * changed on the MPM side: releasing the unit stays a separate, deliberate step.
      */
-    public function generateResetToken(Device $device, int $creatorId): Token {
-        $api = $this->assertCapability($device, ManufacturerCapability::ResetToken);
+    public function generateResetCreditToken(Device $device, int $creatorId): Token {
+        $api = $this->assertCapability($device, VendingCapability::ResetCredit);
 
         return $this->issueToken(
             $device,
             0.0,
             $creatorId,
-            // clearDevice reads the unit off the device rather than the transaction, so
-            // the container it is handed goes unused here.
-            fn (TransactionDataContainer $container) => $api->clearDevice($device)
-                ?? throw new ApiCallDoesNotSupportedException("The manufacturer returned no reset token for device {$device->device_serial}."),
-            fn (Token $token) => $api instanceof OpenPaygoApi
-                ? "Reset token generated for device {$device->device_serial}"
-                : "Reset token generated for device {$device->device_serial}: {$token->token}",
-            $api instanceof OpenPaygoApi ? $api : null,
-            'reset',
+            fn (): array => $api->resetCredit($device),
+            fn (Token $token) => "Reset credit token generated for device {$device->device_serial}: {$token->token}",
+        );
+    }
+
+    /**
+     * Sets a meter's remaining credit to zero. {@see self::generateResetCreditToken()}
+     * for the terms they share.
+     */
+    public function generateClearCreditToken(Device $device, int $creatorId): Token {
+        $api = $this->assertCapability($device, VendingCapability::ClearCredit);
+
+        return $this->issueToken(
+            $device,
+            0.0,
+            $creatorId,
+            fn (): array => $api->clearCredit($device),
+            fn (Token $token) => "Clear credit token generated for device {$device->device_serial}: {$token->token}",
         );
     }
 
@@ -133,9 +150,11 @@ class DeviceControlService {
      * Writes the ad-hoc transaction, asks the manufacturer for the token and saves
      * it against that transaction.
      *
-     * OpenPAYGO reserves the persisted transaction before contacting its generator so
-     * an uncertain result stays recoverable. Other manufacturer calls retain their
-     * existing transaction rollback behavior.
+     * The manufacturer call needs a persisted transaction to write its reference onto,
+     * so the transaction row is created first and rolled back when the call fails — a
+     * transaction row left behind without a token reads as revenue nobody was charged.
+     * Every row lives on the tenant connection, which the request does not make the
+     * default one, so the database transaction has to name it.
      *
      * @param \Closure(TransactionDataContainer): array<string, mixed> $vendToken
      * @param \Closure(Token): string                                  $logAction
@@ -146,41 +165,27 @@ class DeviceControlService {
         int $creatorId,
         \Closure $vendToken,
         \Closure $logAction,
-        ?OpenPaygoApi $openPaygoApi = null,
-        ?string $openPaygoOperation = null,
     ): Token {
         $senderPhone = (string) ($device->person?->addresses()->value('phone') ?? '');
 
-        if ($openPaygoApi instanceof OpenPaygoApi && $openPaygoOperation !== null) {
-            $transaction = DB::connection('tenant')->transaction(fn () => $this->cashTransactionService->createTransaction(
+        $token = DB::connection('tenant')->transaction(function () use ($device, $amountInCurrency, $senderPhone, $creatorId, $vendToken) {
+            $transaction = $this->cashTransactionService->createTransaction(
                 $creatorId,
                 $amountInCurrency,
                 $senderPhone,
                 $device->device_serial,
                 Transaction::TYPE_AD_HOC,
-            ));
+            );
 
-            $token = $openPaygoApi->issueForTransaction($transaction, $device, $openPaygoOperation);
-        } else {
-            $token = DB::connection('tenant')->transaction(function () use ($device, $amountInCurrency, $senderPhone, $creatorId, $vendToken) {
-                $transaction = $this->cashTransactionService->createTransaction(
-                    $creatorId,
-                    $amountInCurrency,
-                    $senderPhone,
-                    $device->device_serial,
-                    Transaction::TYPE_AD_HOC,
-                );
+            $tokenData = $vendToken(TransactionDataContainer::initialize($transaction));
 
-                $tokenData = $vendToken(TransactionDataContainer::initialize($transaction));
+            $token = Token::query()->make($tokenData);
+            $token->device_id = $device->id;
+            $token->transaction()->associate($transaction);
+            $token->save();
 
-                $token = Token::query()->make($tokenData);
-                $token->device_id = $device->id;
-                $token->transaction()->associate($transaction);
-                $token->save();
-
-                return $token;
-            });
-        }
+            return $token;
+        });
 
         event(new NewLogEvent([
             'user_id' => $creatorId,
@@ -199,15 +204,11 @@ class DeviceControlService {
      * reason and {@see self::generateToken()} raises it, so the endpoint and the UI
      * cannot disagree on the rules.
      */
-    private function assertTokenGenerationPossible(Device $device): IManufacturerAPI {
-        $api = $this->resolveApi($device);
+    private function assertTokenGenerationPossible(Device $device): ITokenIssuer {
+        $api = $this->resolveVendingApi($device);
 
-        if (!$api instanceof IManufacturerAPI) {
-            throw new ApiCallDoesNotSupportedException('The manufacturer of this device does not support token generation.');
-        }
-
-        if (!in_array(ManufacturerCapability::CreditToken, $api->capabilities(), true)) {
-            throw new ApiCallDoesNotSupportedException('The manufacturer of this device does not vend credit tokens.');
+        if (!in_array(VendingCapability::AddCredit, $api->capabilities(), true)) {
+            throw new ApiCallDoesNotSupportedException('The vending provider of this device does not vend credit tokens.');
         }
 
         if ($device->person === null) {
@@ -220,28 +221,29 @@ class DeviceControlService {
     }
 
     /**
-     * Every manufacturer serves a different subset of the calls, and a reset cannot be
-     * attempted just to find out whether it works, so the manufacturer's own
-     * declaration decides. {@see self::capabilities()} reports the same set, so the
-     * endpoint and the UI cannot disagree on what is on offer.
+     * Every vending API serves a different subset of the calls, and a reset cannot be
+     * attempted just to find out whether it works, so the API's own declaration
+     * decides. {@see self::capabilities()} reports the same set, so the endpoint and
+     * the UI cannot disagree on what is on offer.
      */
-    private function assertCapability(Device $device, ManufacturerCapability $capability): IManufacturerAPI {
-        $api = $this->resolveApi($device);
+    private function assertCapability(Device $device, VendingCapability $capability): ITokenIssuer {
+        $api = $this->resolveVendingApi($device);
 
-        if (!$api instanceof IManufacturerAPI || !in_array($capability, $api->capabilities(), true)) {
-            throw new ApiCallDoesNotSupportedException("The manufacturer of this device does not support the {$capability->value} capability.");
+        if (!in_array($capability, $api->capabilities(), true)) {
+            throw new ApiCallDoesNotSupportedException("The vending provider of this device does not support the {$capability->value} capability.");
         }
 
         return $api;
     }
 
     /**
-     * Asks the device's manufacturer API whether the unit is mapped on the
-     * manufacturer side, so users can diagnose unit remappings before a payment
-     * fails. Manufacturers without a device management API report as unsupported.
+     * Asks the plugin that vends the device whether the unit is mapped on its
+     * side, so users can diagnose unit remappings before a payment fails. Plugins
+     * without a device management API report as unsupported.
      */
     public function verifyManufacturerMapping(Device $device): DeviceMappingResult {
-        $api = $this->resolveApi($device);
+        $provider = $device->vending_plugin_slug === null ? null : $this->vendingPluginProviders()[$device->vending_plugin_slug] ?? null;
+        $api = $provider instanceof IVendingPluginProvider ? resolve($provider->tokenIssuer()) : null;
 
         if (!$api instanceof IManufacturerDeviceControl) {
             return new DeviceMappingResult(supported: false);
@@ -268,18 +270,93 @@ class DeviceControlService {
         return $result;
     }
 
-    private function resolveApi(Device $device): ?object {
-        $manufacturer = $device->device->manufacturer;
+    /**
+     * A plugin vends only while the tenant has it active, a manufacturer's own plugin
+     * included: a payment through an inactive plugin fails with the reason, so the
+     * tenant can see why and act on it.
+     */
+    public function resolveVendingApi(Device $device): ITokenIssuer {
+        $vendingPluginSlug = $device->vending_plugin_slug;
 
-        if (!$manufacturer || !$manufacturer->api_name) {
+        if ($vendingPluginSlug === null) {
+            throw new VendingPluginUnavailableException("Device {$device->device_serial} has no vending provider.");
+        }
+
+        $provider = $this->vendingPluginProviders()[$vendingPluginSlug] ?? null;
+        $vendingPluginName = $provider?->displayName() ?? $vendingPluginSlug;
+
+        if (!$this->pluginsService->isPluginActive($vendingPluginSlug)) {
+            throw new VendingPluginUnavailableException("The vending provider {$vendingPluginName} of device {$device->device_serial} is not active.");
+        }
+
+        if (!$provider instanceof IVendingPluginProvider) {
+            throw new VendingPluginUnavailableException("The vending provider {$vendingPluginName} of device {$device->device_serial} is not installed.");
+        }
+
+        return resolve($provider->tokenIssuer());
+    }
+
+    public function manufacturerVendingPluginSlug(Device $device): ?string {
+        $manufacturer = $device->device()->getResults()?->manufacturer;
+
+        if ($manufacturer === null) {
             return null;
         }
 
-        try {
-            return resolve($manufacturer->api_name);
-        } catch (\Throwable) {
-            return null;
+        return $this->manufacturerService->pluginProvider($manufacturer)?->slug();
+    }
+
+    /**
+     * The plugins a device may be moved to: its manufacturer's plugin, and every
+     * active vending-only plugin. Another manufacturer's plugin is left out, since it
+     * can only vend the devices it made.
+     *
+     * @return list<IVendingPluginProvider>
+     */
+    public function vendingPluginOptions(Device $device): array {
+        $activePlugins = $this->pluginsService->getActiveMpmPlugins();
+        $manufacturerPluginSlug = $this->manufacturerVendingPluginSlug($device);
+
+        $options = [];
+        foreach ($this->vendingPluginProviders() as $slug => $provider) {
+            $isActiveVendingOnlyPlugin = !$provider instanceof IManufacturerPluginProvider && in_array($slug, $activePlugins, true);
+
+            if ($slug === $manufacturerPluginSlug || $isActiveVendingOnlyPlugin) {
+                $options[] = $provider;
+            }
         }
+
+        usort($options, fn (IVendingPluginProvider $first, IVendingPluginProvider $second): int => strcmp($first->displayName(), $second->displayName()));
+
+        return $options;
+    }
+
+    /**
+     * Null moves the device back to its manufacturer's plugin.
+     */
+    public function updateVendingPlugin(Device $device, ?string $vendingPluginSlug): Device {
+        $vendingPluginSlug ??= $this->manufacturerVendingPluginSlug($device);
+        $optionSlugs = array_map(fn (IVendingPluginProvider $option): string => $option->slug(), $this->vendingPluginOptions($device));
+
+        if ($vendingPluginSlug !== null && !in_array($vendingPluginSlug, $optionSlugs, true)) {
+            throw ValidationException::withMessages(['vending_plugin_slug' => ['This vending provider cannot vend this device.']]);
+        }
+
+        $device->update(['vending_plugin_slug' => $vendingPluginSlug]);
+
+        return $device;
+    }
+
+    /**
+     * @return array<string, IVendingPluginProvider> keyed by plugin slug
+     */
+    private function vendingPluginProviders(): array {
+        /** @var array<string, IVendingPluginProvider> $providers */
+        $providers = app()->getProviders(IVendingPluginProvider::class);
+
+        return collect($providers)
+            ->keyBy(fn (IVendingPluginProvider $provider): string => $provider->slug())
+            ->all();
     }
 
     /**
