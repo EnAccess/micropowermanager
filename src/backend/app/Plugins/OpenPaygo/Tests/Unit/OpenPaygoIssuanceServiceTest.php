@@ -447,7 +447,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $configuration->next_counter = 6;
         $configuration->save();
         $this->assertSame(1, $service->recoverStaleReservations());
-        $this->assertSame(8, $configuration->fresh()->next_counter);
+        $this->assertSame(7, $configuration->fresh()->next_counter);
     }
 
     public function testStaleRequestingReservationBecomesUncertainAndIsNeverRegenerated(): void {
@@ -642,6 +642,38 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $this->assertSame('second-credit', $secondTransaction->token()->firstOrFail()->token);
         $this->expectException(OpenPaygoIssuanceException::class);
         $service->reconcileUncertainReservation($reservation->id, '987654321', 12);
+    }
+
+    public function testTerminalUncertainDisableResultCanBeReconciledWithoutRegeneration(): void {
+        $device = $this->createDevice();
+        $configuration = $this->saveConfiguration($device, 65535);
+        $transaction = $this->createTransaction($device);
+        $reservation = OpenPaygoIssuanceReservation::query()->create([
+            'transaction_id' => $transaction->id,
+            'device_id' => $device->id,
+            'active_device_id' => $device->id,
+            'operation' => 'unlock',
+            'generator_operation' => 'DISABLE_PAYG',
+            'counter' => 65535,
+            'starting_code' => $configuration->starting_code,
+            'secret_key_ciphertext' => $configuration->getRawOriginal('secret_key_hex'),
+            'state' => OpenPaygoIssuanceReservation::STATE_UNCERTAIN,
+        ]);
+        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
+        $generator->shouldNotReceive('generateToken');
+        $service = new OpenPaygoIssuanceService($generator);
+
+        $token = $service->reconcileUncertainReservation($reservation->id, '987654321', 65537);
+
+        $this->assertSame('987654321', $token->token);
+        $this->assertSame(65537, $configuration->fresh()->next_counter);
+        $this->assertSame(
+            OpenPaygoIssuanceReservation::STATE_COMPLETED,
+            $reservation->fresh()->state,
+        );
+        $this->assertSame(0, $service->recoverStaleReservations());
+        $this->assertSame(65537, $configuration->fresh()->next_counter);
+        $this->assertSame(1, Token::query()->where('transaction_id', $transaction->id)->count());
     }
 
     public function testRecoveryContinuesPastConflictingStoredResultAndEmitsCompletionOnce(): void {

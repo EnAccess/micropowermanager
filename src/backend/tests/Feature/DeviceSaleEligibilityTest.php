@@ -138,7 +138,7 @@ class DeviceSaleEligibilityTest extends TestCase {
         Queue::fake([ProcessPayment::class, TokenProcessor::class]);
         config()->set('services.openpaygo_generator.url', 'https://generator.example');
         config()->set('services.openpaygo_generator.api_key', 'test-key');
-        Http::fake(['https://generator.example/generate' => Http::response(['token' => '123456789', 'nextCounter' => 2])]);
+        Http::fake(['https://generator.example/tokens/generate' => Http::response(['token' => '123456789', 'updated_count' => 2])]);
         $device = $this->registerDevice('MPMSELECT0008');
         $saleId = $this->sell($device, 'weekly')->assertOk()->json('data.appliance_person.id');
         $payment = $this->actingAs($this->user)->postJson('/api/appliances/payment/'.$saleId, [
@@ -156,7 +156,9 @@ class DeviceSaleEligibilityTest extends TestCase {
         $this->assertSame(Token::TYPE_TIME, $token->token_type);
         $this->assertSame(7, (int) $token->token_amount);
         $this->assertSame(2, $device->openPaygoConfiguration()->firstOrFail()->next_counter);
-        Http::assertSent(fn ($request): bool => $request['counter'] === 0 && $request['value'] === 28);
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://generator.example/tokens/generate'
+            && $request['count'] === 0
+            && $request['value'] === 28);
         Event::assertDispatchedTimes(TransactionSuccessfulEvent::class, 1);
         $this->getJson('/api/appliances/payment/status/'.$transactionId)->assertOk()
             ->assertJsonPath('data.processed', true)
