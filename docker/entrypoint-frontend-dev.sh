@@ -1,6 +1,6 @@
 #!/bin/sh
 
-cd /app || exit 1
+cd app
 
 echo "Installing MicroPowerManager in development mode..."
 npm install
