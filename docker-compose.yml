@@ -114,17 +114,12 @@ services:
       timeout: 10s
       retries: 5
 
-  openpaygo-generator:
-    profiles: [openpaygo]
-    image: micropowermanager-openpaygo-generator:local
-    build:
-      context: ./src/openpaygo-token-generator
-    environment:
-      OPENPAYGO_GENERATOR_API_KEY: ${OPENPAYGO_GENERATOR_API_KEY:-}
-    read_only: true
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
+  openpaygo-webserver:
+    container_name: openpaygo-webserver
+    # Token engine for OpenPAYGO devices. It has no authentication, so it is
+    # reachable only on the Compose network (no host port) at http://openpaygo-webserver:8000.
+    image: enaccess/openpaygo-webserver:0.8.1
+    restart: unless-stopped
 
   nxt-sts:
     container_name: nxt-sts
