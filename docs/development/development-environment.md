@@ -42,20 +42,8 @@ Before proceeding, ensure you can open a terminal (Terminal app on macOS, termin
 ## Installation
 
 1. `git`-clone the repository
-2. Build and run all development services with `docker compose up`.
-   This includes the backend, frontend, operator dashboard, scheduler, queue worker, Python OpenPAYGO webserver, MySQL, testing MySQL and Redis.
-   Backend, scheduler, and queue worker call the Python service at `http://openpaygo-webserver:8000` over a dedicated internal network.
-   The Python service has no authentication or TLS, so it must remain on this private network without a published host port.
-3. Wait for the frontend to report `Compiled successfully`, then open <http://localhost:8001/> in a web browser.
-
-The image is pinned to the `0.8.1` tag; see [OpenPAYGO Token Engine](../installation/openpaygo-token-engine.md) for details and upgrades.
-Check service status with `docker compose ps openpaygo-webserver` and inspect the health endpoint from inside its container with `docker compose exec openpaygo-webserver python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health').read().decode())"`.
-The upstream service accepts generation counters through `65535`; MPM blocks higher existing values without resetting them.
-Provisioning requires a nonzero starting code because the upstream library derives a replacement code when given zero.
-
-For subsequent starts, run `docker compose up` from the repository root with Docker running.
-Use `docker compose up -d` to run in the background, `docker compose ps` to inspect services, and `docker compose logs --tail=30 -f frontend-dev` to follow frontend startup.
-Configuration validation with `docker compose config --quiet` does not start containers or print the resolved service key.
+2. Build and run the Docker containers with `docker compose up`
+3. To access the local development instance of MicroPowerManager open <http://localhost:8001/> in a web browser.
 
 ## Seeding the database
 
