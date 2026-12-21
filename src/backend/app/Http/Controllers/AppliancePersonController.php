@@ -60,8 +60,8 @@ class AppliancePersonController extends Controller {
 
             DB::connection('tenant')->beginTransaction();
 
-            $deviceToAssign = $request->filled('device_serial')
-                ? $this->deviceService->lockAvailableForPerson(
+            $claimedDevice = $request->filled('device_serial')
+                ? $this->deviceService->claimForPerson(
                     $request->string('device_serial')->toString(),
                     $person->id,
                     $appliance->id,
@@ -74,8 +74,8 @@ class AppliancePersonController extends Controller {
                 $this->createInstallmentRates($appliancePerson, $appliance, RateType::from($request->string('rate_type')->value()));
             }
 
-            if ($deviceToAssign instanceof Device) {
-                $this->assignDevice($deviceToAssign, $appliancePerson, $request);
+            if ($claimedDevice instanceof Device) {
+                $this->assignDeviceLocation($claimedDevice, $request);
             }
 
             DB::connection('tenant')->commit();
@@ -121,9 +121,7 @@ class AppliancePersonController extends Controller {
         $this->applianceRateService->createSaleRates($appliancePerson, $rateType);
     }
 
-    private function assignDevice(Device $device, AppliancePerson $appliancePerson, Request $request): void {
-        $this->deviceService->update($device, ['person_id' => $appliancePerson->person_id]);
-
+    private function assignDeviceLocation(Device $device, Request $request): void {
         if ($request->filled('points')) {
             $this->deviceService->assignLocation($device, GeographicalInformation::pointFromString($request->string('points')->toString()));
         }
