@@ -14,9 +14,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
-      openpaygo-webserver:
-        condition: service_healthy
-    networks: [default, openpaygo-internal]
     links:
       - mysql:db
       - redis:redis
@@ -59,9 +56,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
-      openpaygo-webserver:
-        condition: service_healthy
-    networks: [default, openpaygo-internal]
     links:
       - mysql:db
       - redis:redis
@@ -83,9 +77,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
-      openpaygo-webserver:
-        condition: service_healthy
-    networks: [default, openpaygo-internal]
     links:
       - mysql:db
       - redis:redis
@@ -101,24 +92,9 @@ services:
   openpaygo-webserver:
     container_name: openpaygo-webserver
     # Token engine for OpenPAYGO devices. It has no authentication, so it is
-    # reachable only on the internal openpaygo network (no host port) at http://openpaygo-webserver:8000.
+    # reachable only on the Compose network (no host port) at http://openpaygo-webserver:8000.
     image: enaccess/openpaygo-webserver:0.8.1
     restart: unless-stopped
-    environment:
-      PYTHONDONTWRITEBYTECODE: "1"
-    read_only: true
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: 256m
-    cpus: 0.5
-    networks: [openpaygo-internal]
-    healthcheck:
-      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
-      interval: 10s
-      timeout: 3s
-      start_period: 10s
-      retries: 3
 
   nxt-sts:
     container_name: nxt-sts
@@ -159,8 +135,3 @@ volumes:
   redis_data:
   # storage volume is shared between services
   storage_data:
-
-networks:
-  default: {}
-  openpaygo-internal:
-    internal: true

@@ -24,7 +24,7 @@ It is published as the container image `enaccess/openpaygo-webserver`, serves HT
 ## Deploy with Docker Compose
 
 Each of the repository's Compose files (`docker-compose.yml`, `docker-compose-prod.yml` and `docker-compose-dockerhub.yml`) includes an `openpaygo-webserver` service.
-It has no host port and sits on the internal `openpaygo-internal` network, so only the backend, scheduler and queue worker reach it, at `http://openpaygo-webserver:8000`.
+It has no host port, so it is reachable only from other services on the Compose network, at `http://openpaygo-webserver:8000`.
 
 ```bash
 docker compose up -d openpaygo-webserver

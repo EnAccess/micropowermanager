@@ -14,7 +14,7 @@ SHS devices can be registered via the Customer Registration App (see "Android Ap
 ## Registering and testing an OpenPAYGO device
 
 Your company must have an OpenPAYGO manufacturer registered, a PayGO-enabled solar home system appliance, and a customer.
-The backend, scheduler and queue worker call the stateless OpenPAYGO webserver over an internal Docker network.
+The backend, scheduler and queue worker call the stateless OpenPAYGO webserver over the Compose network.
 The OpenPAYGO webserver does not use an API key or TLS, so do not publish its port or attach untrusted containers to that network.
 Open MPM at `http://localhost:8001/` when using the development Compose setup.
 
