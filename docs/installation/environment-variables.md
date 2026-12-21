@@ -206,6 +206,15 @@ By default Telescope will be disabled. Configure the below environment variables
 Certain MicroPowerManager plugins require configuration before they can be used.
 Find below a reference of configurations which are required if the corresponding plugin is used.
 
+#### OpenPAYGO webserver
+
+| Environment Variable      | Default                           | Description                                                  |
+| ------------------------- | --------------------------------- | ------------------------------------------------------------ |
+| `OPENPAYGO_WEBSERVER_URL` | `http://openpaygo-webserver:8000` | Internal URL for the stateless EnAccess OpenPAYGO webserver. |
+
+The OpenPAYGO webserver does not implement authentication or TLS.
+Keep it on the private Compose network with no published host port.
+
 #### SunKing
 
 For detailed information see [SunKing Developer Documentation](https://sunking.com/)

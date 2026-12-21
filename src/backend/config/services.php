@@ -33,6 +33,9 @@ return [
     'waveMoney' => [
         'url' => env('WAVEMONEY_API_URL'),
     ],
+    'openpaygo_webserver' => [
+        'url' => env('OPENPAYGO_WEBSERVER_URL', 'http://openpaygo-webserver:8000'),
+    ],
     'sts' => [
         'url' => env('STS_API_URL'),
     ],
