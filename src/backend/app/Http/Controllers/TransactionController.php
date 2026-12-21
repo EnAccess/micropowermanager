@@ -7,6 +7,7 @@ use App\Events\TransactionSavedEvent;
 use App\Http\Resources\ApiResource;
 use App\Jobs\ProcessPayment;
 use App\Providers\Interfaces\ITransactionProvider;
+use App\Rules\InternationalPhoneNumber;
 use App\Services\AgentService;
 use App\Services\AgentTransactionService;
 use App\Services\TransactionService;
@@ -72,7 +73,7 @@ class TransactionController extends Controller {
             'amount' => ['required', 'numeric', 'min:1'],
             'device_serial' => ['required', 'string'],
             'payment_provider' => ['required', PaymentInitiationProvider::validationRule()],
-            'payer_phone' => ['sometimes', 'string', 'phone:INTERNATIONAL'],
+            'payer_phone' => ['sometimes', 'string', new InternationalPhoneNumber()],
         ]);
 
         $agent = $this->agentService->getByAuthenticatedUser();

@@ -1,6 +1,6 @@
 import moment from "moment"
 
-import { ErrorHandler } from "@/Helpers/ErrorHandler.js"
+import { ErrorHandler, toRequestError } from "@/Helpers/ErrorHandler.js"
 import { Paginator } from "@/Helpers/Paginator.js"
 import AgentRepository from "@/repositories/AgentRepository.js"
 import PersonRepository from "@/repositories/PersonRepository.js"
@@ -92,20 +92,17 @@ export class AgentService {
         is_primary: 1,
         agent_commission_id: this.agent.commissionTypeId,
         password: this.agent.password,
-        birth_date: moment(this.agent.birthday).format("YYYY-MM-DD HH:mm:ss"),
+        birth_date: this.agent.birthday
+          ? moment(this.agent.birthday).format("YYYY-MM-DD HH:mm:ss")
+          : null,
         gender: this.agent.gender,
       }
-      let response = await this.repository.create(agentPM)
-      if (response.status === 201) {
-        this.resetAgent()
-        EventBus.$emit("agentAdded")
-        return response.data.data
-      } else {
-        return new ErrorHandler(response.error, "http", response.status)
-      }
+      const response = await this.repository.create(agentPM)
+      this.resetAgent()
+      EventBus.$emit("agentAdded")
+      return response.data.data
     } catch (e) {
-      let errorMessage = e.response.data.message
-      return new ErrorHandler(errorMessage, "http")
+      throw toRequestError(e)
     }
   }
 

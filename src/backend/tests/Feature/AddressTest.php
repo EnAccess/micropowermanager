@@ -59,7 +59,9 @@ class AddressTest extends TestCase {
         ]);
 
         $response->assertStatus(422);
-        $response->assertJsonValidationErrors('phone');
+        $response->assertJsonValidationErrors([
+            'phone' => 'The phone number must start with + and the country code, e.g. +255 712 345 678.',
+        ]);
     }
 
     public function testUserUpdatesAndAddressOfCustomerForOwnCompany(): void {

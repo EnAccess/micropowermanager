@@ -8,7 +8,7 @@ use App\Plugins\SteamaMeter\Models\SteamaCustomer;
 use App\Plugins\SteamaMeter\Models\SteamaSmsFeedbackWord;
 use App\Plugins\SteamaMeter\Sms\Senders\SteamaSmsConfig;
 use App\Plugins\SteamaMeter\Sms\SteamaSmsTypes;
-use App\Services\SmsService;
+use App\Services\MessageService;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Tests\TestCase;
@@ -43,8 +43,8 @@ class SmsNotifyTest extends TestCase {
         $customer = $this->createCustomerWithPhone('+255700000001');
         SteamaSmsFeedbackWord::query()->create(['meter_balance' => 'balance']);
 
-        $this->mock(SmsService::class, function (MockInterface $mock) use ($customer): void {
-            $mock->shouldReceive('sendSms')->once()->withArgs(
+        $this->mock(MessageService::class, function (MockInterface $mock) use ($customer): void {
+            $mock->shouldReceive('send')->once()->withArgs(
                 fn ($data, $type, $config): bool => $data instanceof SteamaCustomer
                     && $data->id === $customer->id
                     && $type === SteamaSmsTypes::BALANCE_FEEDBACK
@@ -59,7 +59,7 @@ class SmsNotifyTest extends TestCase {
         $this->createCustomerWithPhone('+255700000002');
         SteamaSmsFeedbackWord::query()->create(['meter_balance' => 'balance']);
 
-        $this->mock(SmsService::class, fn (MockInterface $mock) => $mock->shouldReceive('sendSms')->never());
+        $this->mock(MessageService::class, fn (MockInterface $mock) => $mock->shouldReceive('send')->never());
 
         resolve(SmsListener::class)->onSmsStored('+255700000002', 'unrelated message');
     }
@@ -67,13 +67,13 @@ class SmsNotifyTest extends TestCase {
     public function testDoesNotSendWhenNoFeedbackWordIsConfigured(): void {
         $this->createCustomerWithPhone('+255700000003');
 
-        $this->mock(SmsService::class, fn (MockInterface $mock) => $mock->shouldReceive('sendSms')->never());
+        $this->mock(MessageService::class, fn (MockInterface $mock) => $mock->shouldReceive('send')->never());
 
         resolve(SmsListener::class)->onSmsStored('+255700000003', 'balance');
     }
 
     public function testIgnoresSmsFromAnUnknownSender(): void {
-        $this->mock(SmsService::class, fn (MockInterface $mock) => $mock->shouldReceive('sendSms')->never());
+        $this->mock(MessageService::class, fn (MockInterface $mock) => $mock->shouldReceive('send')->never());
 
         resolve(SmsListener::class)->onSmsStored('+255999999999', 'balance');
     }

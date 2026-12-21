@@ -2,9 +2,8 @@
 
 namespace App\Http\Requests;
 
-use App\Services\MpmPluginCatalog;
+use App\Rules\InternationalPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class CompanyRegistrationRequest extends FormRequest {
     /**
@@ -16,17 +15,8 @@ class CompanyRegistrationRequest extends FormRequest {
         return [
             'name' => ['required'],
             'address' => ['required'],
-            'phone' => ['required'],
+            'phone' => ['required', new InternationalPhoneNumber()],
             'email' => ['required', 'unique:database_proxies'],
-            'plugins' => ['sometimes', 'array'],
-            'plugins.*.slug' => ['required', Rule::in(resolve(MpmPluginCatalog::class)->slugs())],
         ];
-    }
-
-    /**
-     * @return list<string> plugin slugs
-     */
-    public function mpmPlugins(): array {
-        return array_column($this->input('plugins', []), 'slug');
     }
 }

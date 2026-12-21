@@ -2,15 +2,16 @@
 
 namespace App\Plugins\EgoSmsGateway;
 
-use App\Models\Sms;
-use App\Plugins\EgoSmsGateway\Exceptions\MessageNotSentException;
+use App\Exceptions\MessageNotSentException;
+use App\Lib\IMessagingGateway;
+use App\Models\Message;
 use App\Plugins\EgoSmsGateway\Models\EgoSmsCredential;
 use App\Plugins\EgoSmsGateway\Models\EgoSmsMessage;
 use App\Plugins\EgoSmsGateway\Services\EgoSmsCredentialService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
-class EgoSmsGateway {
+class EgoSmsGateway implements IMessagingGateway {
     private const string API_URL = 'https://www.egosms.co/api/v1/json/';
     private const int TIMEOUT_SECONDS = 30;
 
@@ -19,7 +20,10 @@ class EgoSmsGateway {
         private EgoSmsMessage $egoSmsMessage,
     ) {}
 
-    public function sendSms(string $body, string $phoneNumber, Sms $registeredSms): void {
+    public function send(Message $message): void {
+        $body = $message->body;
+        $phoneNumber = $message->receiver;
+
         $credentials = $this->credentialService->getCredentials();
 
         if (!$credentials instanceof EgoSmsCredential || empty($credentials->username) || empty($credentials->password) || empty($credentials->sender_id)) {
@@ -59,9 +63,10 @@ class EgoSmsGateway {
             throw new MessageNotSentException('EgoSMS message sending failed: '.$reason);
         }
 
-        $this->egoSmsMessage->newQuery()->create([
-            'sms_id' => $registeredSms->id,
-            'follow_up_code' => $response->json('MsgFollowUpUniqueCode'),
+        $egoSmsMessage = $this->egoSmsMessage->newQuery()->create([
+            'external_message_id' => $response->json('MsgFollowUpUniqueCode'),
+            'external_status' => $response->json('Status'),
         ]);
+        $message->providerMessage()->associate($egoSmsMessage)->save();
     }
 }

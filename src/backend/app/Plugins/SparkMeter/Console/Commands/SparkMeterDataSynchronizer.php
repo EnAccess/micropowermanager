@@ -3,6 +3,8 @@
 namespace App\Plugins\SparkMeter\Console\Commands;
 
 use App\Console\Commands\AbstractSharedCommand;
+use App\Messaging\MessageTypes;
+use App\Messaging\Senders\MessageConfigs;
 use App\Models\Address\Address;
 use App\Models\Cluster;
 use App\Models\Person\Person;
@@ -12,9 +14,7 @@ use App\Plugins\SparkMeter\Providers\SparkMeterServiceProvider;
 use App\Plugins\SparkMeter\Services\CredentialService;
 use App\Plugins\SparkMeter\Services\SmSyncActionService;
 use App\Plugins\SparkMeter\Services\SmSyncSettingService;
-use App\Services\SmsService;
-use App\Sms\Senders\SmsConfigs;
-use App\Sms\SmsTypes;
+use App\Services\MessageService;
 use App\Traits\ScheduledPluginCommand;
 use Illuminate\Support\Carbon;
 
@@ -86,8 +86,8 @@ class SparkMeterDataSynchronizer extends AbstractSharedCommand {
                         'phone' => $adminAddress->phone,
                     ];
 
-                    $smsService = app()->make(SmsService::class);
-                    $smsService->sendSms($data, SmsTypes::MANUAL_SMS, SmsConfigs::class);
+                    $messageService = app()->make(MessageService::class);
+                    $messageService->send($data, MessageTypes::MANUAL, MessageConfigs::class);
                 } else {
                     dispatch(new SyncSparkMeterData($syncSetting->action_name));
                 }

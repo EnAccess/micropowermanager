@@ -51,30 +51,19 @@ class AgentSoldApplianceController extends Controller {
      * `payment_provider` is one of the slugs returned by the payment providers endpoint;
      * omit it (or send `cash`) to record the down payment as cash the agent collected.
      * A provider payment that the provider rejects rolls the whole sale back.
+     * A `device_serial` already assigned to a customer is rejected.
      *
      * The down payment is collected asynchronously; `transaction_id` is what the field app polls
      * the token for.
      */
     public function store(CreateAgentSoldApplianceRequest $request): JsonResponse {
-        $soldApplianceData = $request->only(['person_id', 'agent_assigned_appliance_id']);
-
-        try {
-            DB::connection('tenant')->beginTransaction();
-
-            $soldAppliance = $this->agentSoldApplianceService->create($soldApplianceData);
-            $result = $this->agentSoldApplianceService->processSaleFromRequest($soldAppliance, $request->all());
-
-            DB::connection('tenant')->commit();
-        } catch (\Exception $e) {
-            DB::connection('tenant')->rollBack();
-            throw $e;
-        }
+        $result = $this->agentSoldApplianceService->sell($request->all());
 
         $this->dispatchWhenImmediate($request, $result);
 
         return ApiResource::make(array_merge(
             [
-                'appliance_person' => $soldAppliance,
+                'appliance_person' => $result['sold_appliance'],
                 'transaction_id' => $result['transaction']?->id,
             ],
             $result['provider_data'],

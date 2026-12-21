@@ -18,6 +18,32 @@ class TicketTest extends TestCase {
         $this->assertEquals(1, count($response['data']));
     }
 
+    public function testUserCreatesAnExternalTicketUser(): void {
+        $this->createTestData();
+
+        $response = $this->actingAs($this->user)->postJson('/api/tickets/users/external', [
+            'username' => 'Field Technician',
+            'phone' => '+255 712 345 678',
+        ]);
+
+        $response->assertSuccessful();
+        $this->assertDatabaseHas('ticket_users', ['user_name' => 'Field Technician', 'out_source' => true], 'tenant');
+    }
+
+    public function testCreatingExternalTicketUserWithInvalidPhoneExplainsWhy(): void {
+        $this->createTestData();
+
+        $response = $this->actingAs($this->user)->postJson('/api/tickets/users/external', [
+            'username' => 'Field Technician',
+            'phone' => '0712345678',
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors([
+            'phone' => 'The phone number must start with + and the country code, e.g. +255 712 345 678.',
+        ]);
+    }
+
     public function testUserCreatesATicket(): void {
         $this->createTestData();
         $this->createCluster(1);

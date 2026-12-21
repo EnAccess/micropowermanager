@@ -1,30 +1,28 @@
 <template>
-  <div class="content-field">
-    <div class="header">
-      <h1 class="title">MicroPowerManager</h1>
-      <h5 class="subtitle">Reset Password</h5>
-      <div class="title-divider">&nbsp;</div>
-    </div>
-    <div class="content">
-      <form
-        class="md-layout"
-        @submit.prevent="resetPassword"
-        data-vv-scope="form-confirm"
+  <public-layout>
+    <form
+      class="md-layout"
+      @submit.prevent="resetPassword"
+      data-vv-scope="form-confirm"
+    >
+      <widget
+        class="md-layout-item"
+        :title="$tc('phrases.resetPassword')"
+        title-icon="key"
+        color="primary"
       >
-        <md-card class="md-layout-item">
+        <md-card>
           <md-card-header>
-            <div class="">
-              <div class="subtitle">Set a new Password</div>
-              <div v-if="userEmail" class="email-info">
-                For: {{ userEmail }}
-              </div>
+            <div class="md-subhead">{{ $tc("phrases.resetPassword", 2) }}</div>
+            <div v-if="userEmail" class="md-subhead">
+              {{ $t("phrases.resetPasswordFor", { email: userEmail }) }}
             </div>
           </md-card-header>
           <md-card-content>
             <md-field
               :class="{ 'md-invalid': errors.has('form-confirm.password') }"
             >
-              <label>New Password</label>
+              <label>{{ $tc("words.newPassword") }}</label>
               <md-input
                 type="password"
                 name="password"
@@ -43,7 +41,7 @@
                 'md-invalid': errors.has('form-confirm.password_confirmation'),
               }"
             >
-              <label>Confirm New Password</label>
+              <label>{{ $tc("words.confirmNewPassword") }}</label>
               <md-input
                 type="password"
                 name="password_confirmation"
@@ -69,17 +67,20 @@
             </md-button>
           </md-card-actions>
         </md-card>
-      </form>
-    </div>
-  </div>
+      </widget>
+    </form>
+  </public-layout>
 </template>
 
 <script>
+import PublicLayout from "@/layouts/PublicLayout.vue"
 import { notify } from "@/mixins/notify.js"
 import { UserPasswordService } from "@/services/UserPasswordService.js"
+import Widget from "@/shared/Widget.vue"
 
 export default {
   name: "UserPasswordResetConfirm",
+  components: { PublicLayout, Widget },
   mixins: [notify],
   data: () => ({
     password: null,
@@ -103,7 +104,7 @@ export default {
     this.token = this.$route.query.token
     this.userEmail = ""
     if (!this.token) {
-      this.alertNotify("error", "Invalid reset link. Please request a new one.")
+      this.alertNotify("error", this.$tc("messages.invalidResetLink"))
       this.$router.push("/forgot-password")
       return
     }
@@ -115,7 +116,7 @@ export default {
       } else {
         this.alertNotify(
           "error",
-          "Invalid or expired reset link. Please request a new one.",
+          this.$tc("messages.invalidOrExpiredResetLink"),
         )
         this.$router.push("/forgot-password")
       }
@@ -138,7 +139,7 @@ export default {
           this.passwordConfirmation,
         )
         if (response.status_code === 200) {
-          this.alertNotify("success", "Password has been reset successfully.")
+          this.alertNotify("success", this.$tc("messages.passwordResetSuccess"))
           setTimeout(() => {
             this.$router.push("/")
           }, 1500)
@@ -154,5 +155,3 @@ export default {
   },
 }
 </script>
-
-<style scoped lang="scss"></style>

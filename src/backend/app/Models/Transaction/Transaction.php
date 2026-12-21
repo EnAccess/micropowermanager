@@ -6,8 +6,8 @@ use App\Models\Agent;
 use App\Models\AppliancePerson;
 use App\Models\Base\BaseModel;
 use App\Models\Device;
+use App\Models\Message;
 use App\Models\PaymentHistory;
-use App\Models\Sms;
 use App\Models\Token;
 use App\Plugins\OpenPaygo\Models\OpenPaygoIssuanceReservation;
 use Illuminate\Database\Eloquent\Collection;
@@ -154,8 +154,8 @@ class Transaction extends BaseModel {
     /**
      * @return MorphOne<Sms, $this>
      */
-    public function sms(): MorphOne {
-        return $this->morphOne(Sms::class, 'trigger');
+    public function triggeredMessage(): MorphOne {
+        return $this->morphOne(Message::class, 'trigger');
     }
 
     /**

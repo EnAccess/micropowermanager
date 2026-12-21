@@ -2,26 +2,16 @@
 
 namespace App\Plugins\EgoSmsGateway\Models;
 
-use App\Models\Base\BaseModel;
-use App\Models\Sms;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\BaseProviderMessage;
 use Illuminate\Support\Carbon;
 
 /**
- * @property      int         $id
- * @property      int         $sms_id
- * @property      string|null $follow_up_code
- * @property      Carbon|null $created_at
- * @property      Carbon|null $updated_at
- * @property-read Sms|null    $sms
+ * @property int         $id
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
-class EgoSmsMessage extends BaseModel {
-    protected $table = 'ego_sms_messages';
+class EgoSmsMessage extends BaseProviderMessage {
+    public const RELATION_NAME = 'ego_sms_message';
 
-    /**
-     * @return BelongsTo<Sms, $this>
-     */
-    public function sms(): BelongsTo {
-        return $this->belongsTo(Sms::class);
-    }
+    protected $table = 'ego_sms_messages';
 }

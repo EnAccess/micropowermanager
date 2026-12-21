@@ -9,7 +9,7 @@
       <div class="tabs">
         <slot name="tabbar"></slot>
       </div>
-      <md-icon style="color: white">list</md-icon>
+      <md-icon style="color: white">{{ titleIcon }}</md-icon>
       <div class="md-toolbar-section-start">
         <div class="md-subheading">{{ title }}</div>
       </div>
@@ -140,6 +140,10 @@ export default {
     title: {
       type: String,
       default: null,
+    },
+    titleIcon: {
+      type: String,
+      default: "list",
     },
     id: String,
     button: Boolean,

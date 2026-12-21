@@ -34,11 +34,7 @@
       <div class="md-layout-item md-size-30 md-small-size-100">
         <md-field>
           <label for="currency">{{ $tc("words.currency") }}</label>
-          <md-select
-            name="currency"
-            id="currency"
-            v-model="mainSettingsService.mainSettings.currency"
-          >
+          <md-select name="currency" id="currency" v-model="currency">
             <md-option disabled>Select Currency</md-option>
             <md-option
               v-for="(cur, index) in currencyListService.currencyList"
@@ -51,44 +47,17 @@
         </md-field>
       </div>
       <div class="md-layout-item md-size-40 md-small-size-100">
-        <md-field>
-          <label for="country">Country</label>
-          <md-select
-            name="country"
-            id="country"
-            v-model="mainSettingsService.mainSettings.country"
-            md-dense
-          >
-            <md-option disabled>Select Country</md-option>
-            <md-option
-              v-for="(country, index) in countries"
-              :key="index"
-              :value="country.country_name"
-            >
-              {{ country.country_name }}
-            </md-option>
-          </md-select>
-        </md-field>
+        <country-select
+          v-model="mainSettingsService.mainSettings.country"
+          value-key="country_name"
+          @select="onCountrySelected"
+        />
       </div>
       <div class="md-layout-item md-size-30 md-small-size-100">
-        <md-field>
-          <label for="language">Language</label>
-          <md-select
-            name="language"
-            id="language"
-            v-model="mainSettingsService.mainSettings.language"
-            md-dense
-          >
-            <md-option disabled>Select Language</md-option>
-            <md-option
-              v-for="(language, index) in languagesList"
-              :key="index"
-              :value="language"
-            >
-              {{ language }}
-            </md-option>
-          </md-select>
-        </md-field>
+        <language-selector
+          v-model="mainSettingsService.mainSettings.language"
+          :label="$tc('words.language')"
+        />
       </div>
     </div>
     <div class="md-layout md-gutter">
@@ -146,33 +115,6 @@
         class="md-layout-item md-size-50 md-small-size-100 setting-with-help"
       >
         <md-field>
-          <label for="sms_gateway">SMS Gateway</label>
-          <md-select
-            name="sms_gateway"
-            id="sms_gateway"
-            v-model="mainSettingsService.mainSettings.smsGatewayPluginSlug"
-          >
-            <md-option disabled :value="null">Select SMS Gateway</md-option>
-            <md-option
-              v-for="gateway in smsGatewayService.availableGateways"
-              :key="gateway.slug"
-              :value="gateway.slug"
-            >
-              {{ gateway.displayName }}
-            </md-option>
-          </md-select>
-        </md-field>
-        <md-icon class="setting-help">
-          help_outline
-          <md-tooltip md-direction="top">
-            {{ $tc("phrases.smsGatewayHelp") }}
-          </md-tooltip>
-        </md-icon>
-      </div>
-      <div
-        class="md-layout-item md-size-50 md-small-size-100 setting-with-help"
-      >
-        <md-field>
           <label for="down_payment_max_token_days">
             {{ $tc("phrases.downPaymentMaxTokenDays") }}
           </label>
@@ -191,6 +133,101 @@
           </md-tooltip>
         </md-icon>
       </div>
+      <div
+        class="md-layout-item md-size-50 md-small-size-100 setting-with-help"
+      >
+        <div class="setting-field">
+          <md-field>
+            <label for="messaging_provider_primary">
+              {{ $tc("phrases.defaultMessagingProvider") }}
+            </label>
+            <md-select
+              name="messaging_provider_primary"
+              id="messaging_provider_primary"
+              v-model="
+                mainSettingsService.mainSettings.messagingPluginSlugPrimary
+              "
+            >
+              <md-option disabled :value="null">
+                {{ $tc("phrases.selectMessagingProvider") }}
+              </md-option>
+              <md-option
+                v-for="provider in messagingProviderService.providers"
+                :key="provider.slug"
+                :value="provider.slug"
+                :disabled="!provider.isActive"
+                class="provider-option"
+              >
+                {{ providerLabel(provider) }}
+                <messaging-provider-icon
+                  class="provider--flush"
+                  :provider="{
+                    slug: provider.slug,
+                    display_name: provider.displayName,
+                    channel: provider.channel,
+                  }"
+                />
+              </md-option>
+            </md-select>
+          </md-field>
+          <p class="setting-warning" v-if="primaryProviderWarning">
+            <md-icon>error_outline</md-icon>
+            <span>{{ primaryProviderWarning }}</span>
+          </p>
+        </div>
+        <md-icon class="setting-help">
+          help_outline
+          <md-tooltip md-direction="top">
+            {{ $tc("phrases.defaultMessagingProviderHelp") }}
+          </md-tooltip>
+        </md-icon>
+      </div>
+      <div
+        class="md-layout-item md-size-50 md-small-size-100 setting-with-help"
+      >
+        <div class="setting-field">
+          <md-field>
+            <label for="messaging_provider_secondary">
+              {{ $tc("phrases.fallbackMessagingProvider") }}
+            </label>
+            <md-select
+              name="messaging_provider_secondary"
+              id="messaging_provider_secondary"
+              v-model="secondaryProviderSlug"
+              :disabled="!primaryProvider"
+            >
+              <md-option value="">{{ $tc("words.none") }}</md-option>
+              <md-option
+                v-for="provider in fallbackProviders"
+                :key="provider.slug"
+                :value="provider.slug"
+                :disabled="!provider.isActive"
+                class="provider-option"
+              >
+                {{ providerLabel(provider) }}
+                <messaging-provider-icon
+                  class="provider--flush"
+                  :provider="{
+                    slug: provider.slug,
+                    display_name: provider.displayName,
+                    channel: provider.channel,
+                  }"
+                />
+              </md-option>
+            </md-select>
+          </md-field>
+          <p class="setting-warning" v-if="secondaryProviderWarning">
+            <md-icon>error_outline</md-icon>
+            <span>{{ secondaryProviderWarning }}</span>
+          </p>
+        </div>
+        <md-icon class="setting-help">
+          help_outline
+          <md-tooltip md-direction="top">
+            {{ $tc("phrases.fallbackMessagingProviderHelp") }}
+          </md-tooltip>
+        </md-icon>
+      </div>
       <div class="md-layout md-alignment-bottom-right">
         <md-button
           class="md-primary md-dense md-raised"
@@ -205,17 +242,19 @@
 </template>
 
 <script>
-import { mapGetters } from "vuex"
-
 import { notify } from "@/mixins/notify.js"
 import { CurrencyListService } from "@/services/CurrencyListService.js"
 import { MainSettingsService } from "@/services/MainSettingsService.js"
-import { SmsGatewayService } from "@/services/SmsGatewayService.js"
+import { MessagingProviderService } from "@/services/MessagingProviderService.js"
 import { UsageTypeListService } from "@/services/UsageTypeListService.js"
+import CountrySelect from "@/shared/CountrySelect.vue"
 import { EventBus } from "@/shared/eventbus.js"
+import LanguageSelector from "@/shared/LanguageSelector.vue"
+import MessagingProviderIcon from "@/shared/MessagingProviderIcon.vue"
 
 export default {
   name: "MainSettings",
+  components: { CountrySelect, LanguageSelector, MessagingProviderIcon },
   mixins: [notify],
   props: {
     mainSettings: {
@@ -223,18 +262,82 @@ export default {
     },
   },
   computed: {
-    ...mapGetters({
-      countries: "country/getCountries",
-    }),
+    currency: {
+      get() {
+        return this.mainSettingsService.mainSettings.currency
+      },
+      set(currency) {
+        if (currency === this.mainSettingsService.mainSettings.currency) return
+
+        this.currencyChosenByUser = true
+        this.mainSettingsService.mainSettings.currency = currency
+      },
+    },
+    primaryProvider() {
+      return this.findProvider(
+        this.mainSettingsService.mainSettings.messagingPluginSlugPrimary,
+      )
+    },
+    // md-select throws when an option's value is null, so "None" is "" in the select and null in the settings.
+    secondaryProviderSlug: {
+      get() {
+        return (
+          this.mainSettingsService.mainSettings.messagingPluginSlugSecondary ??
+          ""
+        )
+      },
+      set(slug) {
+        this.mainSettingsService.mainSettings.messagingPluginSlugSecondary =
+          slug || null
+      },
+    },
+    secondaryProvider() {
+      return this.findProvider(
+        this.mainSettingsService.mainSettings.messagingPluginSlugSecondary,
+      )
+    },
+    fallbackProviders() {
+      return this.messagingProviderService.providers.filter(
+        (provider) => provider.slug !== this.primaryProvider?.slug,
+      )
+    },
+    primaryProviderWarning() {
+      if (!this.primaryProvider || this.primaryProvider.isActive) return null
+
+      const consequence = this.secondaryProvider?.isActive
+        ? "phrases.messagesGoThroughFallbackProvider"
+        : "phrases.messagesCannotBeSent"
+      return `${this.inactiveProviderNotice(this.primaryProvider)} ${this.$tc(consequence)}`
+    },
+    secondaryProviderWarning() {
+      if (!this.secondaryProvider || this.secondaryProvider.isActive) {
+        return null
+      }
+
+      return this.inactiveProviderNotice(this.secondaryProvider)
+    },
+  },
+  watch: {
+    "mainSettingsService.mainSettings.messagingPluginSlugPrimary"(slug) {
+      if (
+        slug ===
+        this.mainSettingsService.mainSettings.messagingPluginSlugSecondary
+      ) {
+        this.mainSettingsService.mainSettings.messagingPluginSlugSecondary =
+          null
+      }
+    },
+    "$store.state.settings.plugins"() {
+      this.getMessagingProviders()
+    },
   },
   data() {
     return {
       mainSettingsService: new MainSettingsService(),
       currencyListService: new CurrencyListService(),
       usageTypeListService: new UsageTypeListService(),
-      smsGatewayService: new SmsGatewayService(),
-      currencyList: [],
-      languagesList: ["ar", "bu", "en", "fr", "pt"],
+      messagingProviderService: new MessagingProviderService(),
+      currencyChosenByUser: false,
       progress: false,
     }
   },
@@ -247,9 +350,8 @@ export default {
     }
 
     this.getCurrencyList()
-    this.loadCountries()
     this.getUsageTypeList()
-    this.getAvailableSmsGateways()
+    this.getMessagingProviders()
   },
   methods: {
     fetchMainSettings() {
@@ -262,11 +364,14 @@ export default {
         this.alertNotify("error", e.message)
       }
     },
-    async loadCountries() {
-      try {
-        await this.$store.dispatch("country/setCountries")
-      } catch (e) {
-        this.alertNotify("error", e.message)
+    onCountrySelected(country) {
+      if (!country || this.currencyChosenByUser) return
+
+      const currencyCode = this.currencyListService.listedCurrencyCode(
+        country.currency_code,
+      )
+      if (currencyCode) {
+        this.mainSettingsService.mainSettings.currency = currencyCode
       }
     },
     async getUsageTypeList() {
@@ -276,12 +381,29 @@ export default {
         this.alertNotify("error", e.message)
       }
     },
-    async getAvailableSmsGateways() {
+    async getMessagingProviders() {
       try {
-        await this.smsGatewayService.getAvailableGateways()
+        await this.messagingProviderService.list()
       } catch (e) {
         this.alertNotify("error", e.message)
       }
+    },
+    findProvider(slug) {
+      return (
+        this.messagingProviderService.providers.find(
+          (provider) => provider.slug === slug,
+        ) ?? null
+      )
+    },
+    providerLabel(provider) {
+      if (provider.isActive) return provider.displayName
+
+      return `${provider.displayName} (${this.$tc("words.inactive")})`
+    },
+    inactiveProviderNotice(provider) {
+      return this.$t("phrases.messagingProviderInactive", {
+        name: provider.displayName,
+      })
     },
     async updateMainSettings() {
       let validator = await this.$validator.validateAll()
@@ -327,8 +449,42 @@ export default {
   align-items: flex-start;
 }
 
-.setting-with-help .md-field {
+.setting-with-help > .md-field,
+.setting-field {
   flex: 1;
+  min-width: 0;
+}
+
+.setting-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: -14px 0 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #b26a00;
+
+  .md-icon.md-icon-font {
+    width: 16px;
+    min-width: 16px;
+    height: 16px;
+    margin: 1px 0 0;
+    font-size: 16px;
+    color: inherit;
+  }
+}
+
+.provider-option ::v-deep .md-list-item-text {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+
+  .provider {
+    order: -1;
+    font-size: 18px;
+    color: inherit;
+    opacity: 0.7;
+  }
 }
 
 .setting-help.md-icon {

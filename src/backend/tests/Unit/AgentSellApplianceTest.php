@@ -254,6 +254,51 @@ class AgentSellApplianceTest extends TestCase {
         $this->assertSame(0, AppliancePerson::query()->count());
     }
 
+    public function testSellingTheSameDeviceTwiceIsRejected(): void {
+        Queue::fake();
+        $data = $this->initData();
+        $agent = Agent::query()->latest()->first();
+        $balanceBefore = (float) $agent->balance;
+
+        $this->actingAs($agent)->postJson('/api/app/agents/appliances/', $data)->assertStatus(201);
+        $this->actingAs($agent)->postJson('/api/app/agents/appliances/', $data)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('device_serial');
+
+        $this->assertSame(1, AppliancePerson::query()->count());
+        $this->assertSame(1, AgentSoldAppliance::query()->count());
+        $this->assertSame(1, Transaction::query()->where('type', Transaction::TYPE_DOWN_PAYMENT)->count());
+        $this->assertSame($balanceBefore + 100, (float) $agent->fresh()->balance);
+    }
+
+    public function testSellingADeviceAssignedToAnotherCustomerIsRejected(): void {
+        Queue::fake();
+        $data = $this->initData();
+        $agent = Agent::query()->latest()->first();
+        Device::query()->where('device_serial', $data['device_serial'])
+            ->update(['person_id' => PersonFactory::new()->create()->id]);
+
+        $this->actingAs($agent)->postJson('/api/app/agents/appliances/', $data)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('device_serial');
+
+        $this->assertSame(0, AppliancePerson::query()->count());
+        $this->assertSame(0, AgentSoldAppliance::query()->count());
+        $this->assertSame(0, Transaction::query()->count());
+    }
+
+    public function testSellingAnUnknownDeviceIsRejected(): void {
+        Queue::fake();
+        $data = $this->initData();
+        $agent = Agent::query()->latest()->first();
+
+        $this->actingAs($agent)->postJson('/api/app/agents/appliances/', ['device_serial' => 'SHS-UNKNOWN'] + $data)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('device_serial');
+
+        $this->assertSame(0, AppliancePerson::query()->count());
+    }
+
     private function enableVodacom(): void {
         Plugins::query()->create([
             'mpm_plugin_slug' => VodacomMzPaymentProviderServiceProvider::SLUG,
@@ -357,7 +402,7 @@ class AgentSellApplianceTest extends TestCase {
         ]);
 
         Device::query()->create([
-            'person_id' => $person->id,
+            'person_id' => null,
             'device_id' => $shs->id,
             'device_type' => SolarHomeSystem::class,
             'device_serial' => 'SHS-TEST-0001',

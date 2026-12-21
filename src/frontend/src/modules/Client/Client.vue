@@ -11,7 +11,7 @@
           @updated="onboardingUpdated"
         />
         <customer-documents :person-id="person.id" v-if="person !== null" />
-        <sms-history :person-id="personId" person-name="System" />
+        <message-history :person-id="personId" person-name="System" />
       </div>
       <div
         class="md-layout-item md-size-45 md-small-size-100"
@@ -62,9 +62,9 @@ import CustomerDocuments from "@/modules/Client/CustomerDocuments.vue"
 import CustomerOnboarding from "@/modules/Client/CustomerOnboarding.vue"
 import DeferredPayments from "@/modules/Client/DeferredPayments.vue"
 import Devices from "@/modules/Client/Devices.vue"
+import MessageHistory from "@/modules/Client/MessageHistory.vue"
 import PaymentDetail from "@/modules/Client/PaymentDetail.vue"
 import PaymentFlow from "@/modules/Client/PaymentFlow.vue"
-import SmsHistory from "@/modules/Client/SmsHistory.vue"
 import Ticket from "@/modules/Client/Ticket.vue"
 import Transactions from "@/modules/Client/Transactions.vue"
 import ClientMap from "@/modules/Map/ClientMap.vue"
@@ -82,7 +82,7 @@ export default {
     ClientPersonalData,
     CustomerDocuments,
     CustomerOnboarding,
-    SmsHistory,
+    MessageHistory,
     PaymentFlow,
     Transactions,
     PaymentDetail,

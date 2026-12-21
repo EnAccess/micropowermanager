@@ -7,6 +7,7 @@ use App\Enums\RateType;
 use App\Models\AgentAssignedAppliances;
 use App\Models\AppliancePerson;
 use App\Models\ApplianceType;
+use App\Rules\InternationalPhoneNumber;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -51,7 +52,7 @@ class CreateAgentSoldApplianceRequest extends FormRequest {
             'minimum_payable_amount' => ['nullable', 'integer', 'min:0'],
             'price_per_day' => ['nullable', 'integer', 'min:0'],
             'payment_provider' => ['sometimes', 'nullable', PaymentInitiationProvider::validationRule()],
-            'payer_phone' => ['sometimes', 'string', 'phone:INTERNATIONAL'],
+            'payer_phone' => ['sometimes', 'string', new InternationalPhoneNumber()],
         ];
     }
 

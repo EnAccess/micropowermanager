@@ -4,22 +4,23 @@ declare(strict_types=1);
 
 namespace App\Plugins\TextbeeSmsGateway\Services;
 
+use App\Plugins\TextbeeSmsGateway\Exceptions\TextbeeApiResponseException;
+use App\Plugins\TextbeeSmsGateway\Http\Clients\TextbeeApiClient;
 use App\Plugins\TextbeeSmsGateway\Models\TextbeeCredential;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class TextbeeSmsPollingService {
-    private const string BASE_URL = 'https://api.textbee.dev/api/v1';
-    private const string CACHE_KEY_RECEIVED_AFTER = 'textbee_last_polled_at';
-    private const string CACHE_KEY_RECENT_IDS = 'textbee_recent_message_ids';
+    private const string CACHE_KEY_CREATED_AFTER = 'textbee_last_polled_at';
+    private const string CACHE_KEY_IDS_AT_LAST_POLL = 'textbee_recent_message_ids';
 
     public function __construct(
         private TextbeeCredentialService $credentialService,
+        private TextbeeApiClient $apiClient,
     ) {}
 
     /**
-     * @return array<int, array{sender: string, body: string, receivedAt: string}>
+     * @return list<array{sender: string, body: string}>
      */
     public function fetchNewMessages(): array {
         $credentials = $this->credentialService->getCredentials();
@@ -30,82 +31,47 @@ class TextbeeSmsPollingService {
             return [];
         }
 
-        $url = self::BASE_URL.'/gateway/devices/'.$credentials->device_id.'/get-received-sms';
+        $lastCreatedAt = Cache::get(self::CACHE_KEY_CREATED_AFTER);
+        $idsAtLastCreatedAt = Cache::get(self::CACHE_KEY_IDS_AT_LAST_POLL, []);
 
-        $lastPolledAt = Cache::get(self::CACHE_KEY_RECEIVED_AFTER);
-        $recentIds = Cache::get(self::CACHE_KEY_RECENT_IDS, []);
-        $recentIdsSet = array_flip($recentIds);
-
-        $queryParams = ['page' => 1, 'limit' => 20];
-        if ($lastPolledAt) {
-            $queryParams['receivedAfter'] = $lastPolledAt;
-        }
+        $deviceIds = array_values(array_unique([$credentials->device_id, ...array_column($credentials->routes ?? [], 'device_id')]));
 
         try {
-            $response = Http::withHeaders([
-                'x-api-key' => $credentials->api_key,
-                'Accept' => 'application/json',
-            ])->get($url, $queryParams);
-
-            if (!$response->successful()) {
-                Log::error('TextBee SMS polling failed', [
-                    'status' => $response->status(),
-                    'body' => $response->body(),
-                ]);
-
-                return [];
-            }
-
-            $data = $response->json('data', []);
-
-            if (empty($data)) {
-                return [];
-            }
-
-            $messages = [];
-            $latestReceivedAt = $lastPolledAt;
-            $currentBatchIds = [];
-
-            foreach ($data as $sms) {
-                $id = $sms['_id'] ?? null;
-                $receivedAt = $sms['receivedAt'] ?? null;
-
-                if ($id !== null) {
-                    $currentBatchIds[] = $id;
-
-                    // TextBee's `receivedAfter` is inclusive, so messages at the
-                    // boundary timestamp get re-returned. Skip anything we emitted
-                    // in the previous poll.
-                    if (isset($recentIdsSet[$id])) {
-                        continue;
-                    }
-                }
-
-                $messages[] = [
-                    'sender' => $sms['sender'] ?? '',
-                    'body' => $sms['message'] ?? '',
-                    'receivedAt' => $receivedAt ?? '',
-                ];
-
-                if ($receivedAt && ($latestReceivedAt === null || $receivedAt > $latestReceivedAt)) {
-                    $latestReceivedAt = $receivedAt;
-                }
-            }
-
-            if ($latestReceivedAt) {
-                Cache::put(self::CACHE_KEY_RECEIVED_AFTER, $latestReceivedAt);
-            }
-            if ($currentBatchIds !== []) {
-                Cache::put(self::CACHE_KEY_RECENT_IDS, $currentBatchIds);
-            }
-
-            return $messages;
-        } catch (\Exception $e) {
-            Log::error('TextBee SMS polling exception', [
-                'message' => $e->getMessage(),
-            ]);
+            $received = $this->apiClient->receivedMessages($credentials->api_key, $deviceIds, $lastCreatedAt);
+        } catch (TextbeeApiResponseException $exception) {
+            Log::error('TextBee SMS polling failed', ['message' => $exception->getMessage()]);
 
             return [];
         }
+
+        $messages = [];
+
+        foreach ($received as $sms) {
+            $id = (string) ($sms['_id'] ?? '');
+            $createdAt = (string) ($sms['createdAt'] ?? '');
+
+            if (in_array($id, $idsAtLastCreatedAt, true)) {
+                continue;
+            }
+
+            $messages[] = [
+                'sender' => (string) ($sms['sender'] ?? ''),
+                'body' => (string) ($sms['message'] ?? ''),
+            ];
+
+            if ($lastCreatedAt === null || $createdAt > $lastCreatedAt) {
+                $lastCreatedAt = $createdAt;
+                $idsAtLastCreatedAt = [$id];
+            } elseif ($createdAt === $lastCreatedAt) {
+                $idsAtLastCreatedAt[] = $id;
+            }
+        }
+
+        if ($lastCreatedAt !== null) {
+            Cache::put(self::CACHE_KEY_CREATED_AFTER, $lastCreatedAt);
+            Cache::put(self::CACHE_KEY_IDS_AT_LAST_POLL, $idsAtLastCreatedAt);
+        }
+
+        return $messages;
     }
 }

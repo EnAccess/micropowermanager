@@ -85,6 +85,15 @@ This demo data tries to mimic a real-world use-case and is generally helpful whe
 >
 > However, for a better development flow it is generally recommended to seed the local development environment with demo data.
 
+The amount of demo data that gets seeded can be configured with the [environment variable](/installation/environment-variables.html#micropowermanager) `MPM_DEMO_DATA_CUSTOMERS` (default `250`).
+Most demo entities (for example meters, solar home systems, transactions, messages, etc...) are generated as a ratio of this number.
+These ratios are defined in each seeder.
+
+The default should be fine for most developer use cases.
+However, it can be useful to generate a larger data set when exploring performance-related issues and improvements.
+
+## Log in to the development application
+
 Log in to the application using the following credentials:
 
 ```sh
@@ -421,10 +430,18 @@ To run the backend tests, cd into the backend directory `src/backend` and then u
 composer test
 ```
 
-PHPUnit options are passed after `--`, for example `composer test -- --filter=TestName`.
+To run the suite in parallel, one process per CPU core, use:
 
-`php artisan test` works as well, provided OPcache is enabled as described in [Local PHP installation](#local-php-installation).
+```sh
+composer test-parallel
+```
+
+PHPUnit options are passed after `--` to both, for example `composer test -- --filter=TestName`.
+
+`php artisan test --parallel --testdox` works as well, provided OPcache is enabled as described in [Local PHP installation](#local-php-installation).
 
 > [!NOTE]
-> Tests are run on a test database (`mpm_testing`) that is created when docker compose is run.
-> Tests must be run outside the backend container to avoid conflicting environment configurations.
+> Each test process gets its own central (`mpm_testing`) and tenant test database (`TestCompany_1`), both suffixed with `_test_<process number>` when run in parallel.
+
+> [!WARNING]
+> Tests cannot be run from inside the backend container as the environment configurations are conflicting.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\InternationalPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreateAddressRequest extends FormRequest {
@@ -20,7 +21,7 @@ class CreateAddressRequest extends FormRequest {
     public function rules(): array {
         return [
             'city_id' => ['required'],
-            'phone' => ['phone:INTERNATIONAL'],
+            'phone' => ['sometimes', 'nullable', new InternationalPhoneNumber()],
         ];
     }
 }

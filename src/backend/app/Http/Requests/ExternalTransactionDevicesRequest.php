@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\InternationalPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ExternalTransactionDevicesRequest extends FormRequest {
@@ -19,7 +20,7 @@ class ExternalTransactionDevicesRequest extends FormRequest {
      */
     public function rules(): array {
         return [
-            'phone' => ['required', 'phone:INTERNATIONAL'],
+            'phone' => ['required', new InternationalPhoneNumber()],
         ];
     }
 }

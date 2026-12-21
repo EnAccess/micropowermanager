@@ -1,7 +1,7 @@
 <template>
   <div>
     <widget v-if="showEditUser" :title="$tc('words.edit')" color="primary">
-      <form data-vv-scope="Edit-Form">
+      <form :data-vv-scope="formScope">
         <div class="edit-container">
           <md-card>
             <md-card-content class="md-layout md-gutter">
@@ -13,7 +13,6 @@
                 >
                   <label>{{ $tc("words.name") }}</label>
                   <md-input
-                    disabled
                     v-model="user.name"
                     v-validate="'required|min:2|max:20'"
                     :name="$tc('words.name')"
@@ -26,50 +25,11 @@
                 </md-field>
               </div>
               <div class="md-layout-item md-size-50 md-small-size-100">
-                <md-field
-                  :class="{ 'md-invalid': !phone.valid && firstStepClicked }"
-                >
-                  <vue-tel-input
-                    id="phone"
-                    :key="user.id"
-                    :validCharactersOnly="true"
-                    mode="international"
-                    invalidMsg="invalid phone number"
-                    :disabledFetchingCountry="false"
-                    :disabledFormatting="false"
-                    placeholder="Enter a phone number"
-                    :required="true"
-                    :preferredCountries="['TZ', 'CM', 'KE', 'NG', 'UG']"
-                    autocomplete="off"
-                    :name="$tc('words.phone')"
-                    enabledCountryCode="true"
-                    v-model="user.phone"
-                    @validate="validatePhone"
-                    @input="onPhoneInput"
-                  />
-                  <md-icon>phone</md-icon>
-                  <span
-                    v-if="!phone.valid && firstStepClicked"
-                    class="md-error"
-                  >
-                    invalid phone number
-                  </span>
-                </md-field>
-              </div>
-              <div class="md-layout-item md-size-50 md-small-size-100">
                 <md-field>
-                  <label>{{ $tc("words.street") }}</label>
-                  <md-input v-model="user.street" name="street" id="street" />
-                  <md-icon>contacts</md-icon>
+                  <label>{{ $tc("words.email") }}</label>
+                  <md-input readonly v-model="user.email" id="email" />
+                  <md-icon>sms</md-icon>
                 </md-field>
-              </div>
-              <div class="md-layout-item md-size-50 md-small-size-100">
-                <city-autocomplete
-                  v-model="selectedCity"
-                  :name="$tc('words.city')"
-                  v-validate="'required'"
-                  :error="errors.first('Edit-Form.' + $tc('words.city'))"
-                />
               </div>
               <div
                 class="md-layout-item md-size-50 md-small-size-100"
@@ -96,7 +56,11 @@
               </div>
             </md-card-content>
             <md-card-actions>
-              <md-button class="md-raised md-primary" @click="updateUser()">
+              <md-button
+                class="md-raised md-primary"
+                :disabled="sending"
+                @click="updateUser()"
+              >
                 {{ $tc("words.save") }}
               </md-button>
               <md-button class="md-raised" @click="closeEditUser()">
@@ -113,10 +77,10 @@
 <script>
 import { notify } from "@/mixins/notify.js"
 import { RoleService } from "@/services/RoleService.js"
-import CityAutocomplete from "@/shared/CityAutocomplete.vue"
 import Widget from "@/shared/Widget.vue"
+
 export default {
-  components: { CityAutocomplete, Widget },
+  components: { Widget },
   name: "EditUser",
   mixins: [notify],
   props: {
@@ -124,25 +88,23 @@ export default {
       type: Boolean,
       default: false,
     },
-    user: {
+    userService: {
       type: Object,
       required: true,
     },
   },
   data() {
     return {
+      formScope: "Edit-Form",
       sending: false,
-      selectedCity: null,
-      phone: {
-        valid: true,
-      },
-      firstStepClicked: false,
       roleService: new RoleService(),
       selectedRoles: [],
     }
   },
-  mounted() {
-    this.selectedCity = this.user.cityId ?? null
+  computed: {
+    user() {
+      return this.userService.user
+    },
   },
   methods: {
     async loadRoles() {
@@ -157,12 +119,8 @@ export default {
       }
     },
     async updateUser() {
-      this.firstStepClicked = true
-      const validation = await this.$validator.validateAll("Edit-Form")
-      if (!this.phone.valid) return
-      if (!validation) {
-        return
-      }
+      const validation = await this.$validator.validateAll(this.formScope)
+      if (!validation) return
 
       // Prevent users from having no roles
       if (!this.selectedRoles || this.selectedRoles.length === 0) {
@@ -175,20 +133,20 @@ export default {
         return
       }
 
-      this.user.cityId = this.selectedCity
-      // Add roles to user object to be sent with the update
       this.user.roles = this.selectedRoles
-      this.$emit("updateUser", this.user)
+      this.sending = true
+      try {
+        await this.userService.update()
+        this.alertNotify("success", this.$tc("words.profile", 2))
+        this.$emit("userUpdated")
+      } catch (error) {
+        this.alertNotify("error", error.message)
+      } finally {
+        this.sending = false
+      }
     },
-    validatePhone(phone) {
-      this.phone = phone
-    },
-    onPhoneInput(_, phone) {
-      this.phone = phone
-    },
-    resetPhoneValidation() {
-      this.phone = { valid: true }
-      this.firstStepClicked = false
+    resetValidation() {
+      this.$validator.reset(this.formScope)
     },
     closeEditUser() {
       this.$emit("editUserClosed")
@@ -196,15 +154,13 @@ export default {
   },
   watch: {
     showEditUser() {
-      this.selectedCity = this.user.cityId ?? null
       this.loadRoles()
-      this.resetPhoneValidation()
+      this.resetValidation()
     },
     "user.id"() {
       // Reload roles and reset validation when switching between users
-      this.selectedCity = this.user.cityId ?? null
       this.loadRoles()
-      this.resetPhoneValidation()
+      this.resetValidation()
     },
   },
 }

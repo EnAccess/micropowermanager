@@ -2,13 +2,16 @@
 
 namespace App\Plugins\TextbeeSmsGateway\Providers;
 
-use App\Lib\IMpmPluginProvider;
+use App\Enums\MessagingChannel;
+use App\Lib\IMessagingPluginProvider;
 use App\Plugins\TextbeeSmsGateway\Console\Commands\FetchIncomingSms;
 use App\Plugins\TextbeeSmsGateway\Console\Commands\InstallPackage;
+use App\Plugins\TextbeeSmsGateway\Models\TextbeeMessage;
 use App\Plugins\TextbeeSmsGateway\TextbeeSmsGateway;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
-class TextbeeSmsGatewayServiceProvider extends ServiceProvider implements IMpmPluginProvider {
+class TextbeeSmsGatewayServiceProvider extends ServiceProvider implements IMessagingPluginProvider {
     public const string SLUG = 'textbee_sms_gateway';
 
     public function slug(): string {
@@ -27,6 +30,14 @@ class TextbeeSmsGatewayServiceProvider extends ServiceProvider implements IMpmPl
         return 'general';
     }
 
+    public function messagingGateway(): string {
+        return TextbeeSmsGateway::class;
+    }
+
+    public function messagingChannel(): MessagingChannel {
+        return MessagingChannel::Sms;
+    }
+
     public function boot(): void {
         $this->app->register(RouteServiceProvider::class);
         $this->commands([InstallPackage::class, FetchIncomingSms::class]);
@@ -35,7 +46,6 @@ class TextbeeSmsGatewayServiceProvider extends ServiceProvider implements IMpmPl
     public function register(): void {
         $this->app->register(EventServiceProvider::class);
         $this->app->register(ObserverServiceProvider::class);
-        $this->app->bind(TextbeeSmsGateway::class);
-        $this->app->alias(TextbeeSmsGateway::class, 'TextbeeSmsGateway');
+        Relation::morphMap([TextbeeMessage::RELATION_NAME => TextbeeMessage::class]);
     }
 }

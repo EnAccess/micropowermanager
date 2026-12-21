@@ -92,32 +92,13 @@
                   </md-field>
                 </div>
                 <div class="md-layout-item md-size-50 md-small-size-100">
-                  <template>
-                    <vue-tel-input
-                      id="phone"
-                      :validCharactersOnly="true"
-                      mode="international"
-                      invalidMsg="invalid phone number"
-                      :disabledFetchingCountry="false"
-                      :disabledFormatting="false"
-                      placeholder="Enter a phone number"
-                      :required="true"
-                      :preferredCountries="['TZ', 'CM', 'KE', 'NG', 'UG']"
-                      autocomplete="off"
-                      :name="$tc('words.phone')"
-                      enabledCountryCode="true"
-                      v-model="maintenanceService.personData.phone"
-                      @validate="validatePhone"
-                      @input="onPhoneInput"
-                    ></vue-tel-input>
-                    <span
-                      v-if="!phone.valid && firstStepClicked"
-                      style="color: red"
-                      class="md-error"
-                    >
-                      invalid phone number
-                    </span>
-                  </template>
+                  <phone-input
+                    v-model="maintenanceService.personData.phone"
+                    data-vv-name="phone"
+                    v-validate="'required'"
+                    :error="fieldError('phone')"
+                    @input="clearServerError('phone')"
+                  />
                 </div>
                 <div class="md-layout-item md-size-50 md-small-size-100">
                   <city-autocomplete
@@ -125,7 +106,7 @@
                     :name="$tc('words.city')"
                     :label="$tc('phrases.livingIn')"
                     v-validate="'required'"
-                    :error="errors.first($tc('words.city'))"
+                    :error="fieldError($tc('words.city'), 'city_id')"
                   />
                 </div>
               </div>
@@ -156,19 +137,22 @@
 </template>
 
 <script>
-import RedirectionModal from "../../shared/RedirectionModal.vue"
-
-import { notify } from "@/mixins/notify.js"
+import { fieldErrors } from "@/mixins/fieldErrors.js"
 import { MaintenanceService } from "@/services/MaintenanceService.js"
 import { MiniGridService } from "@/services/MiniGridService.js"
 import CityAutocomplete from "@/shared/CityAutocomplete.vue"
 import { EventBus } from "@/shared/eventbus.js"
+import PhoneInput from "@/shared/PhoneInput.vue"
+import RedirectionModal from "@/shared/RedirectionModal.vue"
 import Widget from "@/shared/Widget.vue"
+
+// Request fields this form shows an error for; see `showRequestError`.
+const FORM_FIELDS = ["phone", "city_id"]
 
 export default {
   name: "NewUser",
-  mixins: [notify],
-  components: { CityAutocomplete, Widget, RedirectionModal },
+  mixins: [fieldErrors],
+  components: { CityAutocomplete, PhoneInput, RedirectionModal, Widget },
   props: {
     newUser: {
       type: Boolean,
@@ -185,9 +169,6 @@ export default {
       imperativeItem: "Site",
       redirectDialogActive: false,
       redirectionUrl: "/locations/add-mini-grid",
-      phone: {
-        valid: true,
-      },
     }
   },
 
@@ -207,29 +188,23 @@ export default {
         this.alertNotify("error", e.message)
       }
     },
-    validatePhone(phone) {
-      this.phone = phone
-    },
-    onPhoneInput(_, phone) {
-      this.phone = phone
-    },
     async submitNewUserForm() {
-      let validator = await this.$validator.validateAll()
-      if (!validator) {
-        return
-      }
+      this.serverErrors = {}
+      const valid = await this.$validator.validateAll()
+      if (!valid) return
+
+      this.loading = true
       try {
-        this.loading = true
         await this.maintenanceService.createMaintenance(
           this.maintenanceService.personData,
         )
-        this.loading = false
         this.alertNotify("success", this.$tc("phrases.newMaintenanceUser", 2))
         this.maintenanceService.resetPersonData()
         this.onClose()
-      } catch (e) {
+      } catch (error) {
+        this.showRequestError(error, FORM_FIELDS)
+      } finally {
         this.loading = false
-        this.alertNotify("error", e.message)
       }
     },
     onClose() {

@@ -2,28 +2,17 @@
 
 namespace App\Plugins\TextbeeSmsGateway\Models;
 
-use App\Models\Base\BaseModel;
-use App\Models\Sms;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\BaseProviderMessage;
 use Illuminate\Support\Carbon;
 
 /**
- * @property      int         $id
- * @property      int         $sms_id
- * @property      string      $message_id
- * @property      string      $status
- * @property      string|null $created_at_textbee
- * @property      Carbon|null $created_at
- * @property      Carbon|null $updated_at
- * @property-read Sms|null    $sms
+ * @property int         $id
+ * @property string|null $created_at_textbee
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
-class TextbeeMessage extends BaseModel {
-    protected $table = 'textbee_messages';
+class TextbeeMessage extends BaseProviderMessage {
+    public const RELATION_NAME = 'textbee_message';
 
-    /**
-     * @return BelongsTo<Sms, $this>
-     */
-    public function sms(): BelongsTo {
-        return $this->belongsTo(Sms::class);
-    }
+    protected $table = 'textbee_messages';
 }

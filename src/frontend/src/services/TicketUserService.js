@@ -1,4 +1,4 @@
-import { ErrorHandler } from "@/Helpers/ErrorHandler.js"
+import { ErrorHandler, toRequestError } from "@/Helpers/ErrorHandler.js"
 import TicketUserRepository from "@/repositories/TicketUserRepository.js"
 
 export class TicketUserService {
@@ -58,16 +58,9 @@ export class TicketUserService {
         phone: phone,
       }
 
-      let response = await this.repository.createExternal(user)
-      if (response.status === 200 || response.status === 201) {
-        const result = response.data.data || response.data || { success: true }
-        return result
-      } else {
-        return new ErrorHandler(response.error, "http", response.status)
-      }
+      await this.repository.createExternal(user)
     } catch (e) {
-      let errorMessage = e.response?.data?.message || e.message
-      return new ErrorHandler(errorMessage, "http")
+      throw toRequestError(e)
     }
   }
 

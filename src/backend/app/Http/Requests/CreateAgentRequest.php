@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\InternationalPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -28,6 +29,7 @@ class CreateAgentRequest extends FormRequest {
             'password' => ['required', 'min:6'],
             'city_id' => ['required'],
             'agent_commission_id' => ['required'],
+            'phone' => ['sometimes', 'nullable', new InternationalPhoneNumber()],
         ];
     }
 }

@@ -5,17 +5,20 @@
       :class="{ 'md-invalid': !!error }"
       @md-clear="focusInput"
     >
-      <label :for="name">{{ label || $tc("words.city") }}</label>
+      <label :for="inputName">{{ label || $tc("words.city") }}</label>
       <md-menu
         md-direction="bottom-start"
         md-full-width
         :md-offset-y="4"
         :md-active.sync="optionsVisible"
       >
+        <!-- Chrome keys its form history on the input's name and only hides it for
+             autocomplete="off"; a name without address words also keeps it from
+             being classified as an address field. -->
         <md-input
           ref="input"
-          :id="name"
-          :name="name"
+          :id="inputName"
+          :name="inputName"
           v-model="searchTerm"
           autocomplete="off"
           @click="openOptions"
@@ -120,6 +123,11 @@ export default {
     await this.showSelected(this.value)
   },
   computed: {
+    // The name prop is the vee-validate field key, so the input gets its own
+    // name, free of address words and unique per instance.
+    inputName() {
+      return `lookup-${this._uid}`
+    },
     options() {
       return this.cities.filter((city) => city.id !== this.exclude)
     },

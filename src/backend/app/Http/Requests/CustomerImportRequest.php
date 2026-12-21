@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\InternationalPhoneNumber;
 use App\Services\ImportServices\CustomerImportItem;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -22,7 +23,7 @@ class CustomerImportRequest extends FormRequest {
             'data.*.birth_date' => ['sometimes', 'nullable', 'date'],
             'data.*.gender' => ['sometimes', 'nullable', 'string'],
             'data.*.email' => ['sometimes', 'nullable', 'email'],
-            'data.*.phone' => ['sometimes', 'nullable', 'phone:INTERNATIONAL'],
+            'data.*.phone' => ['sometimes', 'nullable', new InternationalPhoneNumber()],
             'data.*.street' => ['sometimes', 'nullable', 'string'],
             'data.*.city' => ['sometimes', 'nullable', 'exists:tenant.cities,name'],
             'data.*.devices' => ['sometimes', 'nullable', 'string'],

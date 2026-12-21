@@ -49,31 +49,7 @@
               </md-autocomplete>
             </div>
             <div class="md-layout-item md-size-30 md-small-size-100">
-              <md-field
-                :class="{ 'md-invalid': errors.has($tc('words.country')) }"
-              >
-                <label for="country">Country</label>
-                <md-select
-                  v-model="selectedCountryId"
-                  name="country"
-                  id="country"
-                  v-validate="'required'"
-                >
-                  <md-option value selected disabled>
-                    -- {{ $tc("words.select") }} --
-                  </md-option>
-                  <md-option
-                    v-for="country in countries"
-                    :value="country.id"
-                    :key="country.id"
-                  >
-                    {{ country.country_name }}
-                  </md-option>
-                </md-select>
-                <span class="md-error">
-                  {{ errors.first($tc("words.country")) }}
-                </span>
-              </md-field>
+              <country-select v-model="selectedCountryId" />
             </div>
           </div>
 
@@ -171,8 +147,6 @@
 </template>
 
 <script>
-import { mapGetters } from "vuex"
-
 import { latLonToGeoJsonPoint } from "@/Helpers/Utils.js"
 import { notify } from "@/mixins/notify.js"
 import { villageMapContext } from "@/mixins/villageMapContext.js"
@@ -181,6 +155,7 @@ import { CityService } from "@/services/CityService.js"
 import { ClusterService } from "@/services/ClusterService.js"
 import { ICONS, MappingService } from "@/services/MappingService.js"
 import { MiniGridService } from "@/services/MiniGridService.js"
+import CountrySelect from "@/shared/CountrySelect.vue"
 import RedirectionModal from "@/shared/RedirectionModal.vue"
 import Widget from "@/shared/Widget.vue"
 
@@ -188,6 +163,7 @@ export default {
   name: "AddVillage",
   mixins: [notify, villageMapContext],
   components: {
+    CountrySelect,
     VillageMap,
     Widget,
     RedirectionModal,
@@ -213,16 +189,10 @@ export default {
       redirectDialogActive: false,
     }
   },
-  computed: {
-    ...mapGetters({
-      countries: "country/getCountries",
-    }),
-  },
   created() {
     this.redirectedMiniGridId = this.$route.query.id
     this.mappingService.setConstantMarkerUrl(ICONS.MINI_GRID)
     this.mappingService.setMarkerUrl(ICONS.VILLAGE)
-    this.loadCountries()
   },
   mounted() {
     this.setMiniGridOfVillage()
@@ -252,13 +222,6 @@ export default {
     async getMiniGrids() {
       try {
         await this.miniGridService.getMiniGrids()
-      } catch (e) {
-        this.alertNotify("error", e.message)
-      }
-    },
-    async loadCountries() {
-      try {
-        await this.$store.dispatch("country/setCountries")
       } catch (e) {
         this.alertNotify("error", e.message)
       }

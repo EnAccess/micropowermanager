@@ -127,6 +127,38 @@ class UserResourceTest extends TestCase {
         $this->assertNull(User::query()->find($admin->id));
     }
 
+    public function testSoleOwnerCanUpdateOwnName(): void {
+        $owner = UserFactory::new()->create();
+        $this->assignRole($owner, 'owner');
+
+        $response = $this->actingAs($owner)->put('/api/users/'.$owner->id, ['name' => 'Renamed Owner']);
+
+        $response->assertStatus(200);
+        $this->assertEquals('Renamed Owner', $owner->fresh()->name);
+    }
+
+    public function testSoleOwnerCannotGiveUpOwnerRole(): void {
+        $owner = UserFactory::new()->create();
+        $this->assignRole($owner, 'owner');
+
+        $response = $this->actingAs($owner)->put('/api/users/'.$owner->id, ['roles' => ['admin']]);
+
+        $response->assertStatus(403);
+        $this->assertTrue($owner->fresh()->hasRole('owner'));
+    }
+
+    public function testOwnerRoleCanBeRemovedWhileAnotherOwnerRemains(): void {
+        $owner = UserFactory::new()->create();
+        $this->assignRole($owner, 'owner');
+        $secondOwner = UserFactory::new()->create();
+        $this->assignRole($secondOwner, 'owner');
+
+        $response = $this->actingAs($owner)->put('/api/users/'.$secondOwner->id, ['roles' => ['admin']]);
+
+        $response->assertStatus(200);
+        $this->assertFalse($secondOwner->fresh()->hasRole('owner'));
+    }
+
     public function testUserCannotDeleteSelf(): void {
         $admin = UserFactory::new()->create();
         $this->assignRole($admin, 'admin');

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Address\Address;
 use App\Models\Auth\Permission;
 use App\Models\Auth\Role;
 use App\Models\Ticket\TicketUser;
@@ -12,7 +11,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
@@ -30,8 +28,6 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property      string|null                              $remember_token
  * @property      Carbon|null                              $created_at
  * @property      Carbon|null                              $updated_at
- * @property-read Address|null                             $address
- * @property-read Address|null                             $addressDetails
  * @property-read Collection<int, AgentAssignedAppliances> $assignedAppliance
  * @property-read Collection<int, AgentBalanceHistory>     $balanceHistory
  * @property-read Company|null                             $company
@@ -100,20 +96,6 @@ class User extends Authenticatable implements JWTSubject {
         return [
             'companyId' => $this->company_id,
         ];
-    }
-
-    /**
-     * @return MorphOne<Address, $this>
-     */
-    public function address(): MorphOne {
-        return $this->morphOne(Address::class, 'owner');
-    }
-
-    /**
-     * @return MorphOne<Address, $this>
-     */
-    public function addressDetails(): MorphOne {
-        return $this->address()->with('city');
     }
 
     /**

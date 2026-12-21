@@ -170,7 +170,7 @@ class ProviderDownPaymentSettlementTest extends TestCase {
             'appliance_id' => $appliance->id,
         ]);
         Device::query()->create([
-            'person_id' => $this->person->id,
+            'person_id' => null,
             'device_id' => $solarHomeSystem->id,
             'device_type' => SolarHomeSystem::class,
             'device_serial' => $serial,

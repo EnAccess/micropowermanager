@@ -19,6 +19,7 @@ import {
 } from "@/Helpers/PermissionGuard.js"
 import AgentTransactionDetail from "@/modules/Agent/AgentTransactionDetail.vue"
 import Settings from "@/modules/Settings/Configuration/MainSettings.vue"
+import PluginsTailStep from "@/modules/Settings/Configuration/PluginsTailStep.vue"
 import AirtelTransactionDetail from "@/modules/Transactions/AirtelTransactionDetail.vue"
 import FlutterwaveTransactionDetail from "@/modules/Transactions/FlutterwaveTransactionDetail.vue"
 import MesombTransactionDetail from "@/modules/Transactions/MesombTransactionDetail.vue"
@@ -37,6 +38,7 @@ import AirtelSmsGatewayOverview from "@/plugins/airtel-sms-gateway/modules/Overv
 import Angaza from "@/plugins/angaza-shs/modules/Overview/Credential.vue"
 import BuyiMeter from "@/plugins/buyi-meter/modules/Overview/Credential.vue"
 import Calin from "@/plugins/calin-meter/modules/Overview/Credential.vue"
+import CalinMeterV2 from "@/plugins/calin-meter-v2/modules/Overview/Credential.vue"
 import CalinSmart from "@/plugins/calin-smart-meter/modules/Overview/Credential.vue"
 import ChintMeter from "@/plugins/chint-meter/modules/Overview/Credential.vue"
 import DalyBms from "@/plugins/daly-bms/modules/Overview/Credential.vue"
@@ -84,12 +86,14 @@ Vue.component("WaveMoneyTransactionDetail", WaveMoneyTransactionDetail)
 // plugin's slug (MpmPlugin value), so these must be registered under that exact
 // slug. A plugin without a registration step simply has no entry here.
 Vue.component("Settings", Settings)
+Vue.component("Plugins", PluginsTailStep)
 Vue.component("africas_talking", AfricasTalking)
 Vue.component("airtel_payment_provider", AirtelPaymentProvider)
 Vue.component("airtel_sms_gateway", AirtelSmsGatewayOverview)
 Vue.component("angaza_shs", Angaza)
 Vue.component("buyi_meter", BuyiMeter)
 Vue.component("calin_meter", Calin)
+Vue.component("calin_meter_v2", CalinMeterV2)
 Vue.component("calin_smart_meter", CalinSmart)
 Vue.component("chint_meter", ChintMeter)
 Vue.component("daly_bms", DalyBms)

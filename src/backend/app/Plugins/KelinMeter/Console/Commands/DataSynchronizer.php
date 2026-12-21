@@ -3,6 +3,8 @@
 namespace App\Plugins\KelinMeter\Console\Commands;
 
 use App\Console\Commands\AbstractSharedCommand;
+use App\Messaging\MessageTypes;
+use App\Messaging\Senders\MessageConfigs;
 use App\Models\Address\Address;
 use App\Models\Cluster;
 use App\Models\User;
@@ -12,9 +14,7 @@ use App\Plugins\KelinMeter\Services\KelinCustomerService;
 use App\Plugins\KelinMeter\Services\KelinMeterService;
 use App\Plugins\KelinMeter\Services\KelinSyncActionService;
 use App\Plugins\KelinMeter\Services\KelinSyncSettingService;
-use App\Services\SmsService;
-use App\Sms\Senders\SmsConfigs;
-use App\Sms\SmsTypes;
+use App\Services\MessageService;
 use App\Traits\ScheduledPluginCommand;
 use Illuminate\Support\Carbon;
 
@@ -79,8 +79,8 @@ class DataSynchronizer extends AbstractSharedCommand {
                             $nextSync,
                         'phone' => $adminAddress->phone,
                     ];
-                    $smsService = app()->make(SmsService::class);
-                    $smsService->sendSms($data, SmsTypes::MANUAL_SMS, SmsConfigs::class);
+                    $messageService = app()->make(MessageService::class);
+                    $messageService->send($data, MessageTypes::MANUAL, MessageConfigs::class);
                 } else {
                     switch ($syncSetting->action_name) {
                         case 'Customers':

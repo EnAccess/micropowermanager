@@ -8,6 +8,7 @@ use App\Models\Agent;
 use App\Models\AgentAssignedAppliances;
 use App\Models\AgentSoldAppliance;
 use App\Models\AppliancePerson;
+use App\Models\Device;
 use App\Models\GeographicalInformation;
 use App\Models\Person\Person;
 use App\Models\Transaction\Transaction;
@@ -16,6 +17,7 @@ use App\Traits\HasCrudOperations;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @implements IBaseService<AgentSoldAppliance>
@@ -126,13 +128,15 @@ class AgentSoldApplianceService implements IBaseService {
      * @return array{sold_appliance: AgentSoldAppliance, transaction: Transaction|null, provider_data: array<string, mixed>, process_immediately: bool}
      */
     public function sell(array $requestData): array {
-        $agentSoldAppliance = $this->create([
-            'person_id' => $requestData['person_id'],
-            'agent_assigned_appliance_id' => $requestData['agent_assigned_appliance_id'],
-        ]);
+        return DB::connection('tenant')->transaction(function () use ($requestData): array {
+            $agentSoldAppliance = $this->create([
+                'person_id' => $requestData['person_id'],
+                'agent_assigned_appliance_id' => $requestData['agent_assigned_appliance_id'],
+            ]);
 
-        return ['sold_appliance' => $agentSoldAppliance]
-            + $this->processSaleFromRequest($agentSoldAppliance, $requestData);
+            return ['sold_appliance' => $agentSoldAppliance]
+                + $this->processSaleFromRequest($agentSoldAppliance, $requestData);
+        });
     }
 
     /**
@@ -147,7 +151,7 @@ class AgentSoldApplianceService implements IBaseService {
      *
      * @return array{transaction: Transaction|null, provider_data: array<string, mixed>, process_immediately: bool}
      */
-    public function processSaleFromRequest(AgentSoldAppliance $agentSoldAppliance, array $requestData = []): array {
+    private function processSaleFromRequest(AgentSoldAppliance $agentSoldAppliance, array $requestData = []): array {
         $assignedApplianceId = $agentSoldAppliance->agent_assigned_appliance_id;
         $assignedAppliance = $this->agentAssignedApplianceService->getById($assignedApplianceId);
         $agent = $this->agentService->getById($assignedAppliance->agent_id);
@@ -158,6 +162,10 @@ class AgentSoldApplianceService implements IBaseService {
 
         $downPayment = $requestData['down_payment'] ?? 0;
         $collectsDownPayment = $downPayment > 0;
+
+        $device = $deviceSerial
+            ? $this->deviceService->claimForPerson($deviceSerial, (int) $requestData['person_id'])
+            : null;
 
         // assign agent to appliance person
         $appliancePersonData = [
@@ -179,10 +187,7 @@ class AgentSoldApplianceService implements IBaseService {
         $this->agentAppliancePersonService->assign();
         $this->appliancePersonService->save($appliancePerson);
 
-        if ($deviceSerial) {
-            $device = $this->deviceService->getBySerialNumber($deviceSerial);
-            $this->deviceService->update($device, ['person_id' => $requestData['person_id']]);
-
+        if ($device instanceof Device) {
             $geoJson = empty($requestData['points'])
                 ? $appliancePerson->person->addresses()->first()?->geo()->first()?->geo_json
                 : GeographicalInformation::pointFromString($requestData['points']);

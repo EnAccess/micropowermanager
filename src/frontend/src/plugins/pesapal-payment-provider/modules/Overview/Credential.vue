@@ -246,7 +246,7 @@
 <script>
 import { CredentialService } from "../../services/CredentialService.js"
 
-import { notify } from "@/mixins/notify.js"
+import { clipboard } from "@/mixins/clipboard.js"
 import { EventBus } from "@/shared/eventbus.js"
 import Widget from "@/shared/Widget.vue"
 
@@ -254,7 +254,7 @@ const DEFAULT_SUPPORTED_CURRENCIES = ["KES", "UGX", "TZS", "USD"]
 
 export default {
   name: "Credential",
-  mixins: [notify],
+  mixins: [clipboard],
   components: { Widget },
   data() {
     return {
@@ -326,20 +326,6 @@ export default {
       } catch (error) {
         console.error("Error generating public URLs:", error)
         this.alertNotify("error", "Failed to generate public URLs")
-      }
-    },
-    async copyToClipboard(text) {
-      try {
-        await navigator.clipboard.writeText(text)
-        this.alertNotify("success", "URL copied to clipboard")
-      } catch (error) {
-        const textArea = document.createElement("textarea")
-        textArea.value = text
-        document.body.appendChild(textArea)
-        textArea.select()
-        document.execCommand("copy")
-        document.body.removeChild(textArea)
-        this.alertNotify("success", "URL copied to clipboard")
       }
     },
     openPaymentPage() {

@@ -7,11 +7,17 @@ export default {
     return Client.get(`${resource}`)
   },
 
-  update(from = null, to = null) {
+  // With a miniGridId only that site is recalculated, the others keep their cached data.
+  update(from = null, to = null, miniGridId = null) {
+    const params = {}
     if (from !== null && to !== null) {
-      return Client.put(`${resource}?from=${from}&to=${to}`)
+      params.from = from
+      params.to = to
     }
-    return Client.put(`${resource}`)
+    if (miniGridId !== null) {
+      params.mini_grid_id = miniGridId
+    }
+    return Client.put(`${resource}`, null, { params })
   },
 
   detail(id) {

@@ -47,6 +47,29 @@ class DeviceService implements IBaseService, IAssociative {
             ->first();
     }
 
+    /**
+     * The row lock is held until the caller's transaction commits, so concurrent sales of the
+     * same device run one after another and only the first finds it unassigned.
+     */
+    public function claimForPerson(string $serialNumber, int $personId): Device {
+        $device = $this->device->newQuery()
+            ->where('device_serial', $serialNumber)
+            ->lockForUpdate()
+            ->first();
+
+        if (!$device instanceof Device) {
+            throw ValidationException::withMessages(['device_serial' => "Device {$serialNumber} does not exist."]);
+        }
+
+        if ($device->person_id !== null) {
+            throw ValidationException::withMessages(['device_serial' => "Device {$serialNumber} is already assigned to a customer."]);
+        }
+
+        $device->update(['person_id' => $personId]);
+
+        return $device;
+    }
+
     public function save($device): bool {
         return $device->save();
     }
