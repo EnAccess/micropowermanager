@@ -87,7 +87,6 @@ Manual registration is supported; JSON import, QR scanning and a form for editin
 
 Use a WSL/Bash terminal for these commands.
 From the repository root, start the dedicated testing services and run the backend tests on the host.
-The test bootstrap refuses database targets other than the dedicated testing server, because the suite recreates test databases.
 
 ```bash
 docker compose up -d mysql_testing redis
