@@ -288,14 +288,10 @@ class AppliancePaymentService {
     }
 
     /**
-     * @return array{status: 'processing'|'processed'|'failed', processed: bool, transaction_id: int, token_issuance: array{status: string, message: string}|null}
+     * @return array{status: 'processing'|'processed'|'failed', processed: bool, transaction_id: int}
      */
     public function checkPaymentStatus(Transaction $transaction): array {
         $processed = $transaction->paymentHistories()->exists();
-        $tokenIssuance = $transaction->token_issuance;
-        if ($tokenIssuance !== null) {
-            $processed = $tokenIssuance['status'] === 'completed';
-        }
         $originalTransaction = $transaction->originalTransaction()->first();
 
         // Providers that confirm asynchronously (a webhook rather than a synchronous push) leave a
@@ -314,7 +310,6 @@ class AppliancePaymentService {
             },
             'processed' => $processed,
             'transaction_id' => $transaction->id,
-            'token_issuance' => $tokenIssuance,
         ];
     }
 }

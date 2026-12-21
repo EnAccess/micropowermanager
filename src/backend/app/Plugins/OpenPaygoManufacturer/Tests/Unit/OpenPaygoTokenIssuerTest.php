@@ -29,66 +29,59 @@ class OpenPaygoTokenIssuerTest extends TestCase {
         ], $issuer->capabilities());
     }
 
-    public function testContainerResolvesTheReservationBackedIssuer(): void {
+    public function testContainerResolvesTheIssuer(): void {
         $this->assertInstanceOf(OpenPaygoTokenIssuer::class, resolve(OpenPaygoTokenIssuer::class));
     }
 
-    public function testAddCreditUsesTheMpmCalculatedCreditDays(): void {
+    public function testAddCreditReturnsATimeTokenForTheMpmCalculatedCreditDays(): void {
         $container = $this->container(DeviceType::SolarHomeSystem);
         $container->amount = 50;
         $container->installmentCost = 100;
         $container->dayDifferenceBetweenTwoInstallments = 30;
-        $token = new Token(['token' => '123456789', 'token_type' => Token::TYPE_TIME]);
         $issuanceService = \Mockery::mock(OpenPaygoIssuanceService::class);
-        $issuanceService->shouldReceive('issue')->once()
-            ->with($container->transaction, $container->device, 'credit', $container->creditDays())
-            ->andReturn($token);
+        $issuanceService->shouldReceive('addTime')->once()
+            ->with($container->device, $container->creditDays())
+            ->andReturn('123456789');
 
-        $result = new OpenPaygoTokenIssuer($issuanceService)->issuePersisted($container, VendingCapability::AddCredit);
-
-        $this->assertSame($token, $result);
+        $this->assertSame([
+            'token' => '123456789',
+            'token_type' => Token::TYPE_TIME,
+            'token_unit' => Token::UNIT_DAYS,
+            'token_amount' => $container->creditDays(),
+        ], new OpenPaygoTokenIssuer($issuanceService)->addCredit($container));
     }
 
-    public function testUnlockAndResetIssueWithoutCreditDays(): void {
-        foreach ([VendingCapability::UnlockPaygo->value => 'unlock', VendingCapability::ResetCredit->value => 'reset'] as $capability => $operation) {
-            $container = $this->container(DeviceType::EBike);
-            $token = new Token(['token' => '123456789']);
-            $issuanceService = \Mockery::mock(OpenPaygoIssuanceService::class);
-            $issuanceService->shouldReceive('issue')->once()
-                ->with($container->transaction, $container->device, $operation, null)
-                ->andReturn($token);
+    public function testUnlockAndResetReturnTokensWithoutCredit(): void {
+        $container = $this->container(DeviceType::EBike);
+        $issuanceService = \Mockery::mock(OpenPaygoIssuanceService::class);
+        $issuanceService->shouldReceive('disablePayg')->once()->with($container->device)->andReturn('111111111');
+        $issuanceService->shouldReceive('setTime')->once()->with($container->device)->andReturn('222222222');
+        $issuer = new OpenPaygoTokenIssuer($issuanceService);
 
-            $result = new OpenPaygoTokenIssuer($issuanceService)->issuePersisted($container, VendingCapability::from($capability));
-
-            $this->assertSame($token, $result);
-        }
+        $this->assertSame(
+            ['token' => '111111111', 'token_type' => Token::TYPE_UNLOCK_PAYGO, 'token_unit' => null, 'token_amount' => null],
+            $issuer->unlockPaygo($container),
+        );
+        $this->assertSame(
+            ['token' => '222222222', 'token_type' => Token::TYPE_RESET_CREDIT, 'token_unit' => null, 'token_amount' => null],
+            $issuer->resetCredit($container->device),
+        );
     }
 
     public function testMetersAreRejectedWithoutAttemptingIssuance(): void {
         $issuanceService = \Mockery::mock(OpenPaygoIssuanceService::class);
-        $issuanceService->shouldNotReceive('issue');
+        $issuanceService->shouldNotReceive('addTime');
 
         $this->expectException(ApiCallDoesNotSupportedException::class);
         $this->expectExceptionMessage('not supported for this device type');
-        new OpenPaygoTokenIssuer($issuanceService)->issuePersisted($this->container(DeviceType::Meter), VendingCapability::AddCredit);
+        new OpenPaygoTokenIssuer($issuanceService)->addCredit($this->container(DeviceType::Meter));
     }
 
-    public function testUnpersistedTransactionsAreRejectedWithoutAttemptingIssuance(): void {
-        $container = $this->container(DeviceType::SolarHomeSystem);
-        $container->transaction = new Transaction();
-        $issuanceService = \Mockery::mock(OpenPaygoIssuanceService::class);
-        $issuanceService->shouldNotReceive('issue');
-
-        $this->expectException(ApiCallDoesNotSupportedException::class);
-        $this->expectExceptionMessage('requires a persisted transaction');
-        new OpenPaygoTokenIssuer($issuanceService)->issuePersisted($container, VendingCapability::UnlockPaygo);
-    }
-
-    public function testDirectCallsRequireThePersistedIssuancePath(): void {
+    public function testClearCreditIsNotSupported(): void {
         $issuer = new OpenPaygoTokenIssuer(\Mockery::mock(OpenPaygoIssuanceService::class));
 
         $this->expectException(ApiCallDoesNotSupportedException::class);
-        $issuer->addCredit($this->container(DeviceType::SolarHomeSystem));
+        $issuer->clearCredit(new Device());
     }
 
     private function container(DeviceType $deviceType): TransactionDataContainer {

@@ -59,19 +59,7 @@ export class AppliancePaymentService {
         throw result
       }
 
-      const issuance = result.token_issuance
-      if (
-        result.status === "failed" ||
-        ["blocked", "uncertain"].includes(issuance?.status)
-      ) {
-        throw new ErrorHandler(
-          issuance?.message || "Payment failed. Please check the transaction.",
-          "payment_status",
-          422,
-        )
-      }
-
-      if (result.processed && (!issuance || issuance.status === "completed")) {
+      if (result.processed) {
         return result
       }
 

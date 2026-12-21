@@ -6,58 +6,58 @@ use App\DTO\TransactionDataContainer;
 use App\Enums\DeviceType;
 use App\Enums\VendingCapability;
 use App\Exceptions\Manufacturer\ApiCallDoesNotSupportedException;
-use App\Lib\IPersistsTokenForTransaction;
 use App\Lib\ITokenIssuer;
 use App\Models\Device;
 use App\Models\Token;
 use App\Plugins\OpenPaygoManufacturer\Services\OpenPaygoIssuanceService;
 
-class OpenPaygoTokenIssuer implements ITokenIssuer, IPersistsTokenForTransaction {
+class OpenPaygoTokenIssuer implements ITokenIssuer {
     public function __construct(private OpenPaygoIssuanceService $issuanceService) {}
 
     public function capabilities(): array {
         return [VendingCapability::AddCredit, VendingCapability::UnlockPaygo, VendingCapability::ResetCredit];
     }
 
-    public function issuePersisted(TransactionDataContainer $context, VendingCapability $capability): Token {
-        if (!$context->transaction->exists || !$context->transaction->getKey()) {
-            throw new ApiCallDoesNotSupportedException('OpenPAYGO requires a persisted transaction.');
-        }
-        $device = $context->device;
-        if (!$device instanceof Device) {
-            throw new ApiCallDoesNotSupportedException('OpenPAYGO issuance requires a device.');
-        }
-        if (!in_array($device->device_type, [DeviceType::SolarHomeSystem->value, DeviceType::EBike->value], true)) {
-            throw new ApiCallDoesNotSupportedException('OpenPAYGO time tokens are not supported for this device type.');
-        }
-        $operation = match ($capability) {
-            VendingCapability::AddCredit => 'credit',
-            VendingCapability::UnlockPaygo => 'unlock',
-            VendingCapability::ResetCredit => 'reset',
-            default => throw new ApiCallDoesNotSupportedException('OpenPAYGO does not support this capability.'),
-        };
-
-        return $this->issuanceService->issue(
-            $context->transaction,
-            $device,
-            $operation,
-            $capability === VendingCapability::AddCredit ? $context->creditDays() : null
-        );
-    }
-
     public function addCredit(TransactionDataContainer $transactionContainer): array {
-        throw new ApiCallDoesNotSupportedException('OpenPAYGO requires the persisted-token issuance path.');
+        $device = $this->timeTokenDevice($transactionContainer->device);
+        $creditDays = $transactionContainer->creditDays();
+
+        return [
+            'token' => $this->issuanceService->addTime($device, $creditDays),
+            'token_type' => Token::TYPE_TIME,
+            'token_unit' => Token::UNIT_DAYS,
+            'token_amount' => $creditDays,
+        ];
     }
 
     public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
-        throw new ApiCallDoesNotSupportedException('OpenPAYGO requires the persisted-token issuance path.');
+        return [
+            'token' => $this->issuanceService->disablePayg($this->timeTokenDevice($transactionContainer->device)),
+            'token_type' => Token::TYPE_UNLOCK_PAYGO,
+            'token_unit' => null,
+            'token_amount' => null,
+        ];
     }
 
     public function resetCredit(Device $device): array {
-        throw new ApiCallDoesNotSupportedException('OpenPAYGO reset requires a persisted transaction.');
+        return [
+            'token' => $this->issuanceService->setTime($this->timeTokenDevice($device)),
+            'token_type' => Token::TYPE_RESET_CREDIT,
+            'token_unit' => null,
+            'token_amount' => null,
+        ];
     }
 
     public function clearCredit(Device $device): array {
         throw new ApiCallDoesNotSupportedException('OpenPAYGO does not support clear credit.');
+    }
+
+    private function timeTokenDevice(?Device $device): Device {
+        if (!$device instanceof Device
+            || !in_array($device->device_type, [DeviceType::SolarHomeSystem->value, DeviceType::EBike->value], true)) {
+            throw new ApiCallDoesNotSupportedException('OpenPAYGO time tokens are not supported for this device type.');
+        }
+
+        return $device;
     }
 }

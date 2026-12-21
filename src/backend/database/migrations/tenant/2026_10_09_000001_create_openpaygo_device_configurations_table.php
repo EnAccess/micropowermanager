@@ -11,6 +11,7 @@ return new class extends Migration {
             $table->foreignId('device_id')->unique()->constrained('devices')->cascadeOnDelete();
             $table->text('secret_key_hex');
             $table->unsignedInteger('starting_code');
+            $table->unsignedTinyInteger('time_divider')->nullable();
             $table->unsignedInteger('next_counter');
             $table->timestamps();
         });

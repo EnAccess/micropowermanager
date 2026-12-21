@@ -13,6 +13,7 @@ This guide explains how to register OpenPAYGO devices and vend their tokens from
 The **OpenPAYGO Manufacturer** plugin (`openpaygo_manufacturer`) generates [OpenPAYGO Tokens](https://github.com/EnAccess/OpenPAYGO-python) for solar home systems and e-bikes.
 It works as a manufacturer plugin: devices are registered under an OpenPAYGO manufacturer, which selects this plugin for vending.
 MicroPowerManager stores each device's secret key, starting code and token counter, and asks the OpenPAYGO webserver for the next token after every payment.
+OpenPAYGO tokens are deterministic: when generation fails the device counter does not advance, so a retry produces the same token, and the payment is otherwise handled like any other manufacturer's.
 
 ### Pre-requisites
 

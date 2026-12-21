@@ -6,7 +6,6 @@ use App\Models\Device;
 use App\Plugins\OpenPaygoManufacturer\Exceptions\OpenPaygoDeviceConfigurationException;
 use App\Plugins\OpenPaygoManufacturer\Exceptions\OpenPaygoSecretStorageException;
 use App\Plugins\OpenPaygoManufacturer\Models\OpenPaygoDeviceConfiguration;
-use App\Plugins\OpenPaygoManufacturer\Models\OpenPaygoIssuanceReservation;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
@@ -52,22 +51,11 @@ class OpenPaygoDeviceConfigurationService {
                 throw new OpenPaygoDeviceConfigurationException('OpenPAYGO configuration requires a persisted device.');
             }
 
-            // Issuance takes the same device lock before allocating its immutable snapshot.
-            if (OpenPaygoIssuanceReservation::query()
-                ->where('device_id', $lockedDevice->getKey())
-                ->where('state', '!=', OpenPaygoIssuanceReservation::STATE_COMPLETED)
-                ->where(function ($query): void {
-                    $query->whereNotNull('active_device_id')->orWhereNotNull('counter');
-                })->exists()) {
-                throw new OpenPaygoDeviceConfigurationException('OpenPAYGO configuration cannot change while token issuance is unresolved.');
-            }
-
             $configuration = OpenPaygoDeviceConfiguration::query()
                 ->where('device_id', $lockedDevice->getKey())->lockForUpdate()->first()
                 ?? new OpenPaygoDeviceConfiguration(['device_id' => $lockedDevice->getKey()]);
-            if (!$configuration->exists && ($lockedDevice->tokens()->exists()
-                || OpenPaygoIssuanceReservation::query()->where('device_id', $lockedDevice->getKey())->whereNotNull('counter')->exists())) {
-                throw new OpenPaygoDeviceConfigurationException('OpenPAYGO provisioning cannot replace missing configuration for a device with issued tokens; restore its configuration and counter through recovery.');
+            if (!$configuration->exists && $lockedDevice->tokens()->exists()) {
+                throw new OpenPaygoDeviceConfigurationException('OpenPAYGO provisioning cannot replace missing configuration for a device with issued tokens.');
             }
             if (!$configuration->exists && $nextCounter === null) {
                 throw new OpenPaygoDeviceConfigurationException('An initial OpenPAYGO counter is required.');

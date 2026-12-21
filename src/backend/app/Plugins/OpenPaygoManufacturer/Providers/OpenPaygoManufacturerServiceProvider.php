@@ -4,7 +4,6 @@ namespace App\Plugins\OpenPaygoManufacturer\Providers;
 
 use App\Lib\IManufacturerPluginProvider;
 use App\Plugins\OpenPaygoManufacturer\Console\Commands\InstallPackage;
-use App\Plugins\OpenPaygoManufacturer\Console\Commands\RecoverOpenPaygoIssuances;
 use App\Plugins\OpenPaygoManufacturer\OpenPaygoTokenIssuer;
 use Illuminate\Support\ServiceProvider;
 
@@ -32,7 +31,7 @@ class OpenPaygoManufacturerServiceProvider extends ServiceProvider implements IM
     }
 
     public function boot(): void {
-        $this->commands([InstallPackage::class, RecoverOpenPaygoIssuances::class]);
+        $this->commands([InstallPackage::class]);
     }
 
     public function register(): void {

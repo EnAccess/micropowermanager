@@ -11,7 +11,6 @@ use App\Models\Transaction\Transaction;
 use App\Plugins\OpenPaygoManufacturer\Exceptions\OpenPaygoDeviceConfigurationException;
 use App\Plugins\OpenPaygoManufacturer\Exceptions\OpenPaygoSecretStorageException;
 use App\Plugins\OpenPaygoManufacturer\Models\OpenPaygoDeviceConfiguration;
-use App\Plugins\OpenPaygoManufacturer\Models\OpenPaygoIssuanceReservation;
 use App\Plugins\OpenPaygoManufacturer\Services\OpenPaygoDeviceConfigurationService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
@@ -169,79 +168,8 @@ class OpenPaygoDeviceConfigurationServiceTest extends TestCase {
         $this->assertSame(17, $service->getForDevice($device)['nextCounter']);
     }
 
-    public function testConfigurationCannotChangeWhileAnIssuanceSnapshotIsUnresolved(): void {
-        $device = $this->createDevice();
-        $service = new OpenPaygoDeviceConfigurationService();
-        $secret = '0123456789abcdef0123456789abcdef';
-        $configuration = $service->saveForDevice($device, $secret, 728, 0, 1);
-        $reservation = $this->createReservation($device);
-        $reservation->active_device_id = $device->id;
-        $reservation->counter = 0;
-
-        foreach ([
-            OpenPaygoIssuanceReservation::STATE_RESERVED,
-            OpenPaygoIssuanceReservation::STATE_REQUESTING,
-            OpenPaygoIssuanceReservation::STATE_UNCERTAIN,
-            OpenPaygoIssuanceReservation::STATE_GENERATED,
-        ] as $state) {
-            $reservation->state = $state;
-            $reservation->save();
-            try {
-                $service->saveForDevice($device, $secret, 729, null, 4);
-                $this->fail('Unresolved issuance must keep its configuration unchanged.');
-            } catch (OpenPaygoDeviceConfigurationException $exception) {
-                $this->assertStringContainsString('issuance is unresolved', $exception->getMessage());
-            }
-            $this->assertSame(728, $configuration->fresh()->starting_code);
-            $this->assertSame(1, $configuration->fresh()->time_divider);
-        }
-    }
-
-    public function testBlockedPaymentWithoutAnAllocatedCounterAllowsConfigurationCorrection(): void {
-        $device = $this->createDevice();
-        $service = new OpenPaygoDeviceConfigurationService();
-        $secret = '0123456789abcdef0123456789abcdef';
-        $service->saveForDevice($device, $secret, 728, 7);
-        $reservation = $this->createReservation($device);
-
-        $service->saveForDevice($device, $secret, 728, null, 1);
-
-        $this->assertSame(1, $service->getForDevice($device)['timeDivider']);
-        $this->assertSame(7, $service->getForDevice($device)['nextCounter']);
-        $this->assertNull($reservation->fresh()->counter);
-    }
-
     public function testMissingConfigurationCannotBeRecreatedAfterTokenIssuance(): void {
-        foreach ([true, false] as $hasToken) {
-            $device = $this->createDevice();
-            $reservation = $this->createReservation($device);
-            $reservation->state = OpenPaygoIssuanceReservation::STATE_COMPLETED;
-            $reservation->counter = 7;
-            $reservation->next_counter = 9;
-            $reservation->save();
-            if ($hasToken) {
-                Token::query()->create([
-                    'device_id' => $device->id,
-                    'transaction_id' => $reservation->transaction_id,
-                    'token' => '123456789',
-                    'token_type' => Token::TYPE_TIME,
-                    'token_unit' => Token::UNIT_DAYS,
-                    'token_amount' => 1,
-                ]);
-                $reservation->delete();
-            }
-
-            try {
-                new OpenPaygoDeviceConfigurationService()->saveForDevice($device, '0123456789abcdef0123456789abcdef', 728, 0, 1);
-                $this->fail('An issued device must not receive a replacement initial counter.');
-            } catch (OpenPaygoDeviceConfigurationException $exception) {
-                $this->assertStringContainsString('restore its configuration and counter', $exception->getMessage());
-            }
-            $this->assertDatabaseMissing('openpaygo_device_configurations', ['device_id' => $device->id], 'tenant');
-        }
-    }
-
-    private function createReservation(Device $device): OpenPaygoIssuanceReservation {
+        $device = $this->createDevice();
         $transaction = Transaction::query()->create([
             'original_transaction_id' => 1,
             'original_transaction_type' => CashTransaction::class,
@@ -250,15 +178,22 @@ class OpenPaygoDeviceConfigurationServiceTest extends TestCase {
             'message' => $device->device_serial,
             'type' => Transaction::TYPE_AD_HOC,
         ]);
-
-        return OpenPaygoIssuanceReservation::query()->create([
+        Token::query()->create([
             'device_id' => $device->id,
             'transaction_id' => $transaction->id,
-            'operation' => 'credit',
-            'generator_operation' => 'ADD_TIME',
-            'credit_days' => 1,
-            'state' => OpenPaygoIssuanceReservation::STATE_BLOCKED,
+            'token' => '123456789',
+            'token_type' => Token::TYPE_TIME,
+            'token_unit' => Token::UNIT_DAYS,
+            'token_amount' => 1,
         ]);
+
+        try {
+            new OpenPaygoDeviceConfigurationService()->saveForDevice($device, '0123456789abcdef0123456789abcdef', 728, 0, 1);
+            $this->fail('An issued device must not receive a replacement initial counter.');
+        } catch (OpenPaygoDeviceConfigurationException $exception) {
+            $this->assertStringContainsString('device with issued tokens', $exception->getMessage());
+        }
+        $this->assertDatabaseMissing('openpaygo_device_configurations', ['device_id' => $device->id], 'tenant');
     }
 
     private function createDevice(): Device {

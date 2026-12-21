@@ -7,7 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 class OpenPaygoWebserverClient {
-    public function assertConfigured(): void {
+    private function assertConfigured(): void {
         $baseUrl = config('services.openpaygo_webserver.url');
         if (!is_string($baseUrl) || trim($baseUrl) === '') {
             throw new OpenPaygoWebserverException('OpenPAYGO webserver URL is not configured.');

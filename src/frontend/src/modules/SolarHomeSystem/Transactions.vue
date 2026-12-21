@@ -47,13 +47,6 @@
             <md-table-cell>
               {{ tokenCredit(paymentToken(token)) }}
             </md-table-cell>
-            <md-table-cell>
-              <template v-if="token.transaction?.token_issuance">
-                {{ token.transaction.token_issuance.status }}
-                <div>{{ token.transaction.token_issuance.message }}</div>
-              </template>
-              <template v-else>-</template>
-            </md-table-cell>
             <md-table-cell
               v-text="timeForTimeZone(token.created_at)"
             ></md-table-cell>
@@ -97,7 +90,6 @@ export default {
         this.$tc("phrases.paidFor"),
         this.$tc("words.token"),
         this.$tc("phrases.inReturn"),
-        this.$tc("words.status"),
         this.$tc("words.date"),
       ],
       tableName: "Solar Home System Transactions",

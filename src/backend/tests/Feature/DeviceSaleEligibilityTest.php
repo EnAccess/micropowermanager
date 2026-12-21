@@ -162,11 +162,9 @@ class DeviceSaleEligibilityTest extends TestCase {
             && $request['value'] === 28);
         Event::assertDispatchedTimes(TransactionSuccessfulEvent::class, 1);
         $this->getJson('/api/appliances/payment/status/'.$transactionId)->assertOk()
-            ->assertJsonPath('data.processed', true)
-            ->assertJsonPath('data.token_issuance.status', 'completed');
+            ->assertJsonPath('data.processed', true);
         $this->getJson('/api/solar-home-systems/'.$device->device_id.'/transactions')->assertOk()
-            ->assertJsonPath('data.0.transaction.token.token', '123456789')
-            ->assertJsonPath('data.0.transaction.token_issuance.status', 'completed');
+            ->assertJsonPath('data.0.transaction.token.token', '123456789');
     }
 
     private function registerDevice(string $serialNumber): Device {

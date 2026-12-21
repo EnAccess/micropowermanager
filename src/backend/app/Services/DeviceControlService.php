@@ -19,7 +19,6 @@ use App\Lib\DeviceCapabilities;
 use App\Lib\DeviceMappingResult;
 use App\Lib\IManufacturerDeviceControl;
 use App\Lib\IManufacturerPluginProvider;
-use App\Lib\IPersistsTokenForTransaction;
 use App\Lib\ITokenIssuer;
 use App\Lib\IVendingPluginProvider;
 use App\Models\AppliancePerson;
@@ -85,8 +84,6 @@ class DeviceControlService {
             $device,
             $amountInCurrency,
             $creatorId,
-            $api,
-            VendingCapability::AddCredit,
             fn (TransactionDataContainer $container) => $api->addCredit($container),
             fn (Token $token) => "Ad-hoc token generated for device {$device->device_serial}: {$token}",
         );
@@ -107,8 +104,6 @@ class DeviceControlService {
             $device,
             0.0,
             $creatorId,
-            $api,
-            VendingCapability::UnlockPaygo,
             fn (TransactionDataContainer $container) => $api->unlockPaygo($container),
             fn (Token $token) => "Unlock PAYGO token generated for device {$device->device_serial}: {$token->token}",
         );
@@ -130,8 +125,6 @@ class DeviceControlService {
             $device,
             0.0,
             $creatorId,
-            $api,
-            VendingCapability::ResetCredit,
             fn (): array => $api->resetCredit($device),
             fn (Token $token) => "Reset credit token generated for device {$device->device_serial}: {$token->token}",
         );
@@ -148,18 +141,18 @@ class DeviceControlService {
             $device,
             0.0,
             $creatorId,
-            $api,
-            VendingCapability::ClearCredit,
             fn (): array => $api->clearCredit($device),
             fn (Token $token) => "Clear credit token generated for device {$device->device_serial}: {$token->token}",
         );
     }
 
     /**
-     * Writes the ad-hoc transaction, asks the issuer for a token and associates it
-     * with that transaction. Generic issuers run inside the tenant transaction;
-     * issuers that persist their own token receive a committed transaction first.
+     * Writes the ad-hoc transaction, asks the manufacturer for the token and saves
+     * it against that transaction.
      *
+     * The manufacturer call needs a persisted transaction to write its reference onto,
+     * so the transaction row is created first and rolled back when the call fails — a
+     * transaction row left behind without a token reads as revenue nobody was charged.
      * Every row lives on the tenant connection, which the request does not make the
      * default one, so the database transaction has to name it.
      *
@@ -170,40 +163,29 @@ class DeviceControlService {
         Device $device,
         float $amountInCurrency,
         int $creatorId,
-        ITokenIssuer $api,
-        VendingCapability $capability,
         \Closure $vendToken,
         \Closure $logAction,
     ): Token {
         $senderPhone = (string) ($device->person?->addresses()->value('phone') ?? '');
-        $createTransaction = fn (): Transaction => $this->cashTransactionService->createTransaction(
-            $creatorId,
-            $amountInCurrency,
-            $senderPhone,
-            $device->device_serial,
-            Transaction::TYPE_AD_HOC,
-        );
 
-        if ($api instanceof IPersistsTokenForTransaction) {
-            $transactionContainer = DB::connection('tenant')->transaction(
-                fn (): TransactionDataContainer => TransactionDataContainer::initialize($createTransaction())
+        $token = DB::connection('tenant')->transaction(function () use ($device, $amountInCurrency, $senderPhone, $creatorId, $vendToken) {
+            $transaction = $this->cashTransactionService->createTransaction(
+                $creatorId,
+                $amountInCurrency,
+                $senderPhone,
+                $device->device_serial,
+                Transaction::TYPE_AD_HOC,
             );
 
-            $token = $api->issuePersisted($transactionContainer, $capability);
-        } else {
-            $token = DB::connection('tenant')->transaction(function () use ($createTransaction, $vendToken, $device) {
-                $transaction = $createTransaction();
+            $tokenData = $vendToken(TransactionDataContainer::initialize($transaction));
 
-                $tokenData = $vendToken(TransactionDataContainer::initialize($transaction));
+            $token = Token::query()->make($tokenData);
+            $token->device_id = $device->id;
+            $token->transaction()->associate($transaction);
+            $token->save();
 
-                $token = Token::query()->make($tokenData);
-                $token->device_id = $device->id;
-                $token->transaction()->associate($transaction);
-                $token->save();
-
-                return $token;
-            });
-        }
+            return $token;
+        });
 
         event(new NewLogEvent([
             'user_id' => $creatorId,
