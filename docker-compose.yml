@@ -108,15 +108,7 @@ services:
       - queue_worker_php_vendor:/var/www/html/vendor
       - storage_data:/var/www/html/storage
     healthcheck:
-      test:
-        [
-          CMD,
-          php,
-          /var/www/html/artisan,
-          mpm-system-checks:horizon,
-          --local,
-          --quiet,
-        ]
+      test: [CMD, php, /var/www/html/artisan, mpm-system-checks:horizon, --local, --quiet]
       start_period: 60s
       interval: 30s
       timeout: 10s
@@ -158,10 +150,10 @@ services:
       - 3306:3306
     healthcheck:
       test: [CMD, mysqladmin, ping, -h, localhost]
-      start_period: 60s
+      start_period: 10s
       interval: 10s
       timeout: 5s
-      retries: 12
+      retries: 3
 
   mysql_testing:
     container_name: mysql_testing
