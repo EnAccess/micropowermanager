@@ -123,8 +123,6 @@ class AppliancePersonController extends Controller {
 
     private function assignDevice(Device $device, AppliancePerson $appliancePerson, Request $request): void {
         $this->deviceService->update($device, ['person_id' => $appliancePerson->person_id]);
-    private function assignDevice(AppliancePerson $appliancePerson, Request $request): void {
-        $device = $this->deviceService->claimForPerson($request->string('device_serial')->toString(), $appliancePerson->person_id);
 
         if ($request->filled('points')) {
             $this->deviceService->assignLocation($device, GeographicalInformation::pointFromString($request->string('points')->toString()));

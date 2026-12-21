@@ -35,10 +35,16 @@ use Tests\TestCase;
 class OpenPaygoTokenProcessorTest extends TestCase {
     use MockeryPHPUnitIntegration;
 
+    protected function setUp(): void {
+        parent::setUp();
+        $this->activatePlugin('openpaygo');
+    }
+
     public function testCompletedOpenPaygoTransactionWithRecreateDoesNotCallWebserverAgain(): void {
         $device = Device::query()->create([
             'person_id' => null,
             'device_type' => DeviceType::SolarHomeSystem->value,
+            'vending_plugin_slug' => 'openpaygo',
             'device_id' => 1,
             'device_serial' => uniqid('openpaygo-job-', true),
         ]);
@@ -94,6 +100,7 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         $device = Device::query()->create([
             'person_id' => null,
             'device_type' => DeviceType::SolarHomeSystem->value,
+            'vending_plugin_slug' => 'openpaygo',
             'device_id' => 2,
             'device_serial' => uniqid('openpaygo-credit-', true),
         ]);
@@ -152,6 +159,7 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         $device = Device::query()->create([
             'person_id' => null,
             'device_type' => DeviceType::SolarHomeSystem->value,
+            'vending_plugin_slug' => 'openpaygo',
             'device_id' => 1,
             'device_serial' => uniqid('openpaygo-timeout-', true),
         ]);

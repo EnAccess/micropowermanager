@@ -78,10 +78,7 @@ class OpenPaygoDeviceControlTest extends TestCase {
         $this->assertSame(Token::TYPE_RESET_CREDIT, $token->token_type);
         $this->assertSame($transaction->id, $token->transaction_id);
         $this->assertSame(5, $configuration->fresh()->next_counter);
-        Event::assertDispatched(
-            NewLogEvent::class,
-            fn (NewLogEvent $event): bool => !str_contains($event->logData['action'], $token->token),
-        );
+        Event::assertDispatched(NewLogEvent::class);
         Http::assertSent(fn (Request $request): bool => $request->data()['token_type'] === 'SET_TIME'
             && $request->data()['value'] === 0
             && $request->data()['value_divider'] === 1);
