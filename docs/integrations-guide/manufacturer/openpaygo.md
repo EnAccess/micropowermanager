@@ -82,25 +82,3 @@ Registration clears the entered secret after success or when the form closes.
 Duplicate serial numbers and invalid provisioning fields are rejected.
 Provisioning updates cannot reset an existing counter or change configuration while an allocated token issuance remains unresolved.
 Manual registration is supported; JSON import, QR scanning and a form for editing existing provisioning are outside this workflow.
-
-## Automated regression checks
-
-Use a WSL/Bash terminal for these commands.
-From the repository root, start the dedicated testing services and run the backend tests on the host.
-
-```bash
-docker compose up -d mysql_testing redis
-cd src/backend
-composer install
-APP_ENV=testing APP_CONFIG_CACHE=/tmp/mpm-openpaygo-testing.php LOG_CHANNEL=null php artisan test tests/Feature/OpenPaygoDeviceRegistrationTest.php tests/Feature/DeviceSaleEligibilityTest.php tests/Feature/OpenPaygoDeviceConfigurationTest.php tests/Feature/AppliancePersonDeviceAssignmentTest.php app/Plugins/OpenPaygo/Tests/Unit
-```
-
-From `src/frontend`, with its dependencies installed, run the focused operator tests.
-The explicit configuration bypasses the repository's missing `setupTests.js` file.
-
-```bash
-npm test -- --runInBand --config '{"setupFiles":[],"moduleNameMapper":{"^@/(.*)$":"<rootDir>/src/$1"}}' src/__tests__/OpenPaygoRegistration.test.js src/__tests__/AppliancePaymentService.test.js
-```
-
-Backend integration tests fake the webserver response to verify registration, credit conversion, persistence and status reporting.
-Acceptance by a real device or simulator must also be checked with the screen workflow above.
