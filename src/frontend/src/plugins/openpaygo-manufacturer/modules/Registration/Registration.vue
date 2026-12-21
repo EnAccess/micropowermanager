@@ -2,7 +2,6 @@
   <widget :title="$tc('phrases.openPaygoRegistration')" color="primary">
     <md-card>
       <md-card-content>
-        <p>{{ $tc("phrases.openPaygoRegistrationHelp") }}</p>
         <form class="md-layout md-gutter" @submit.prevent="register">
           <div class="md-layout-item md-size-100">
             <md-field :class="{ 'md-invalid': validationErrors.serialNumber }">
