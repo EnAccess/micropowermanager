@@ -68,9 +68,9 @@
     "vuex-persist": "^2.3.0"
   },
   "jest": {
-    "moduleNameMapper": {
-      "^@/(.*)$": "<rootDir>/src/$1"
-    },
+    "setupFiles": [
+      "<rootDir>/setupTests.js"
+    ],
     "transform": {
       "^.+\\.jsx?$": "babel-jest"
     }
