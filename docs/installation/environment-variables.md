@@ -211,8 +211,6 @@ Find below a reference of configurations which are required if the corresponding
 | Environment Variable | Default | Description |
 | -------------------- | ------- | ----------- |
 | `OPENPAYGO_WEBSERVER_URL` | `http://openpaygo-webserver:8000` | Internal URL for the stateless EnAccess OpenPAYGO webserver. |
-| `OPENPAYGO_WEBSERVER_CONNECT_TIMEOUT` | `2` | Maximum seconds Laravel waits to establish a connection to the webserver. |
-| `OPENPAYGO_WEBSERVER_TIMEOUT` | `8` | Maximum seconds Laravel waits for a webserver response. |
 
 The OpenPAYGO webserver does not implement authentication or TLS.
 Keep it on the private Compose network with no published host port.

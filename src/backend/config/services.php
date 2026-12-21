@@ -35,8 +35,6 @@ return [
     ],
     'openpaygo_webserver' => [
         'url' => env('OPENPAYGO_WEBSERVER_URL', 'http://openpaygo-webserver:8000'),
-        'connect_timeout' => env('OPENPAYGO_WEBSERVER_CONNECT_TIMEOUT', 2),
-        'timeout' => env('OPENPAYGO_WEBSERVER_TIMEOUT', 8),
     ],
     'sts' => [
         'url' => env('STS_API_URL'),

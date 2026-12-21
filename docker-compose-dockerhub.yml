@@ -15,8 +15,6 @@ services:
         condition: service_started
       openpaygo-webserver:
         condition: service_healthy
-    environment:
-      OPENPAYGO_WEBSERVER_URL: http://openpaygo-webserver:8000
     networks: [default, openpaygo-internal]
     links:
       - mysql:db
@@ -60,8 +58,6 @@ services:
         condition: service_started
       openpaygo-webserver:
         condition: service_healthy
-    environment:
-      OPENPAYGO_WEBSERVER_URL: http://openpaygo-webserver:8000
     networks: [default, openpaygo-internal]
     links:
       - mysql:db
@@ -85,8 +81,6 @@ services:
         condition: service_started
       openpaygo-webserver:
         condition: service_healthy
-    environment:
-      OPENPAYGO_WEBSERVER_URL: http://openpaygo-webserver:8000
     networks: [default, openpaygo-internal]
     links:
       - mysql:db

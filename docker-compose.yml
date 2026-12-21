@@ -9,8 +9,6 @@ services:
         required: true
       - path: .env.override.micropowermanager-backend
         required: false
-    environment:
-      OPENPAYGO_WEBSERVER_URL: http://openpaygo-webserver:8000
     depends_on:
       mysql:
         condition: service_healthy
@@ -77,8 +75,6 @@ services:
         required: true
       - path: .env.override.micropowermanager-backend
         required: false
-    environment:
-      OPENPAYGO_WEBSERVER_URL: http://openpaygo-webserver:8000
     depends_on:
       mysql:
         condition: service_healthy
@@ -105,8 +101,6 @@ services:
         required: true
       - path: .env.override.micropowermanager-backend
         required: false
-    environment:
-      OPENPAYGO_WEBSERVER_URL: http://openpaygo-webserver:8000
     depends_on:
       mysql:
         condition: service_healthy

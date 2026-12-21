@@ -19,11 +19,9 @@ class OpenPaygoWebserverClientTest extends TestCase {
         parent::setUp();
 
         config()->set('services.openpaygo_webserver.url', self::BASE_URL);
-        config()->set('services.openpaygo_webserver.connect_timeout', 2);
-        config()->set('services.openpaygo_webserver.timeout', 8);
     }
 
-    public function testItSendsThePythonJsonRequestAndMapsTheReturnedCount(): void {
+    public function testItSendsTheWebserverJsonRequestAndMapsTheReturnedCount(): void {
         $payload = [
             'secretKeyHex' => 'bc41ec9530f6dac86b1a29ab82edc5fb',
             'startingCode' => 516959010,
@@ -59,7 +57,7 @@ class OpenPaygoWebserverClientTest extends TestCase {
             ]);
     }
 
-    public function testDisablePaygOmitsValueFromThePythonRequest(): void {
+    public function testDisablePaygOmitsValueFromTheWebserverRequest(): void {
         Http::fake([
             self::BASE_URL.'/tokens/generate' => Http::response([
                 'token' => '588224011',

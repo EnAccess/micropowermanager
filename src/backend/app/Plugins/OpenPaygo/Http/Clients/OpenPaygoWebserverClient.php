@@ -12,10 +12,6 @@ class OpenPaygoWebserverClient {
         if (!is_string($baseUrl) || trim($baseUrl) === '') {
             throw new OpenPaygoWebserverException('OpenPAYGO webserver URL is not configured.');
         }
-        if ((int) config('services.openpaygo_webserver.connect_timeout') < 1
-            || (int) config('services.openpaygo_webserver.timeout') < 1) {
-            throw new OpenPaygoWebserverException('OpenPAYGO webserver timeouts must be positive.');
-        }
     }
 
     /**
@@ -26,9 +22,7 @@ class OpenPaygoWebserverClient {
     public function generateToken(array $payload): array {
         $this->assertConfigured();
         $baseUrl = trim((string) config('services.openpaygo_webserver.url'));
-        $connectTimeout = (int) config('services.openpaygo_webserver.connect_timeout');
-        $timeout = (int) config('services.openpaygo_webserver.timeout');
-        $pythonPayload = [
+        $webserverPayload = [
             'secret_key' => $payload['secretKeyHex'] ?? null,
             'starting_code' => $payload['startingCode'] ?? null,
             'count' => $payload['counter'] ?? null,
@@ -38,15 +32,15 @@ class OpenPaygoWebserverClient {
             'extended_token' => false,
         ];
         if (array_key_exists('value', $payload)) {
-            $pythonPayload['value'] = $payload['value'];
+            $webserverPayload['value'] = $payload['value'];
         }
 
         try {
             $response = Http::asJson()
                 ->acceptJson()
-                ->connectTimeout($connectTimeout)
-                ->timeout($timeout)
-                ->post(rtrim($baseUrl, '/').'/tokens/generate', $pythonPayload);
+                ->connectTimeout(2)
+                ->timeout(8)
+                ->post(rtrim($baseUrl, '/').'/tokens/generate', $webserverPayload);
         } catch (ConnectionException) {
             throw new OpenPaygoWebserverException('OpenPAYGO webserver request failed.');
         }
