@@ -82,8 +82,7 @@ class TokenProcessor extends AbstractJob {
                 : VendingCapability::AddCredit;
 
             if ($api instanceof IPersistsTokenForTransaction) {
-                $token = $api->issuePersisted($this->transactionContainer, $capability);
-                $this->handlePaymentEvents($token);
+                $api->issuePersisted($this->transactionContainer, $capability);
 
                 return;
             }

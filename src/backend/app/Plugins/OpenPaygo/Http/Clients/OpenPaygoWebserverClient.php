@@ -58,7 +58,7 @@ class OpenPaygoWebserverClient {
         if (!is_array($responseData)
             || !array_key_exists('token', $responseData)
             || !is_string($responseData['token'])
-            || preg_match('/\A[0-9]{9}\z/', $responseData['token']) !== 1
+            || preg_match('/\A\d{9}\z/', $responseData['token']) !== 1
             || !array_key_exists('updated_count', $responseData)
             || !is_int($responseData['updated_count'])) {
             throw new OpenPaygoWebserverException('OpenPAYGO webserver returned an invalid response.');

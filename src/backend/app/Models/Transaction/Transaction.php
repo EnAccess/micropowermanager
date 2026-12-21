@@ -46,7 +46,7 @@ use Illuminate\Support\Facades\DB;
  * @property-read Device|null                       $device
  * @property-read BasePaymentProviderTransaction    $originalTransaction
  * @property-read Collection<int, PaymentHistory>   $paymentHistories
- * @property-read Sms|null                          $sms
+ * @property-read Message|null                      $triggeredMessage
  * @property-read Token|null                        $token
  * @property-read OpenPaygoIssuanceReservation|null $openPaygoIssuance
  */
@@ -152,7 +152,7 @@ class Transaction extends BaseModel {
     }
 
     /**
-     * @return MorphOne<Sms, $this>
+     * @return MorphOne<Message, $this>
      */
     public function triggeredMessage(): MorphOne {
         return $this->morphOne(Message::class, 'trigger');

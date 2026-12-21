@@ -72,7 +72,7 @@ class OpenPaygoDeviceConfigurationService {
             if (!$configuration->exists && $nextCounter === null) {
                 throw new OpenPaygoDeviceConfigurationException('An initial OpenPAYGO counter is required.');
             }
-            if (!$configuration->exists && $nextCounter !== null && $nextCounter > self::MAXIMUM_INITIAL_COUNTER) {
+            if (!$configuration->exists && $nextCounter > self::MAXIMUM_INITIAL_COUNTER) {
                 throw new OpenPaygoDeviceConfigurationException('An initial OpenPAYGO counter must be an integer from 0 to 65533.');
             }
             if ($configuration->exists && $nextCounter !== null && $nextCounter !== (int) $configuration->next_counter) {

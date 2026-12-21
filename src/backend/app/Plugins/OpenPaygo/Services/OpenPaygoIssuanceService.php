@@ -9,8 +9,8 @@ use App\Models\Token;
 use App\Models\Transaction\BasePaymentProviderTransaction;
 use App\Models\Transaction\Transaction;
 use App\Plugins\OpenPaygo\Exceptions\OpenPaygoDeviceConfigurationException;
-use App\Plugins\OpenPaygo\Exceptions\OpenPaygoWebserverException;
 use App\Plugins\OpenPaygo\Exceptions\OpenPaygoIssuanceException;
+use App\Plugins\OpenPaygo\Exceptions\OpenPaygoWebserverException;
 use App\Plugins\OpenPaygo\Http\Clients\OpenPaygoWebserverClient;
 use App\Plugins\OpenPaygo\Models\OpenPaygoDeviceConfiguration;
 use App\Plugins\OpenPaygo\Models\OpenPaygoIssuanceReservation;
@@ -63,7 +63,7 @@ class OpenPaygoIssuanceService {
             $this->webserverClient->assertConfigured();
         } catch (OpenPaygoWebserverException $exception) {
             $this->blockBeforeWebserverRequest($reservation->id, $exception->getMessage());
-            throw new OpenPaygoIssuanceException($exception->getMessage(), previous: $exception);
+            throw new OpenPaygoIssuanceException($exception->getMessage(), $exception->getCode(), previous: $exception);
         }
 
         try {
@@ -71,7 +71,7 @@ class OpenPaygoIssuanceService {
         } catch (\Throwable $exception) {
             $message = 'OpenPAYGO secret could not be decrypted.';
             $this->blockBeforeWebserverRequest($reservation->id, $message);
-            throw new OpenPaygoIssuanceException($message, previous: $exception);
+            throw new OpenPaygoIssuanceException($message, $exception->getCode(), previous: $exception);
         }
 
         $payload = [

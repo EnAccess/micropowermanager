@@ -136,6 +136,7 @@ class DeviceSaleEligibilityTest extends TestCase {
 
     public function testRegisteredAndSoldDeviceUsesItsConfigurationForTheFirstPaymentToken(): void {
         Queue::fake([ProcessPayment::class, TokenProcessor::class]);
+        $this->activatePlugin('openpaygo');
         config()->set('services.openpaygo_webserver.url', 'https://webserver.example');
         Http::fake(['https://webserver.example/tokens/generate' => Http::response(['token' => '123456789', 'updated_count' => 2])]);
         $device = $this->registerDevice('MPMSELECT0008');

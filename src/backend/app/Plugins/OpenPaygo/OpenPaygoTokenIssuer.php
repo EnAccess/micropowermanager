@@ -37,8 +37,12 @@ class OpenPaygoTokenIssuer implements ITokenIssuer, IPersistsTokenForTransaction
             default => throw new ApiCallDoesNotSupportedException('OpenPAYGO does not support this capability.'),
         };
 
-        return $this->issuanceService->issue($context->transaction, $device, $operation,
-            $capability === VendingCapability::AddCredit ? $context->creditDays() : null);
+        return $this->issuanceService->issue(
+            $context->transaction,
+            $device,
+            $operation,
+            $capability === VendingCapability::AddCredit ? $context->creditDays() : null
+        );
     }
 
     public function addCredit(TransactionDataContainer $transactionContainer): array {

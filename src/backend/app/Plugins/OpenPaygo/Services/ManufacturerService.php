@@ -5,9 +5,9 @@ namespace App\Plugins\OpenPaygo\Services;
 use App\Models\Manufacturer;
 
 class ManufacturerService {
-    private const API_NAME = 'OpenPaygoTokenIssuer';
+    private const string API_NAME = 'OpenPaygoTokenIssuer';
 
-    private const LEGACY_API_NAME = 'OpenPaygoApi';
+    private const string LEGACY_API_NAME = 'OpenPaygoApi';
 
     public function __construct(private Manufacturer $manufacturer) {}
 

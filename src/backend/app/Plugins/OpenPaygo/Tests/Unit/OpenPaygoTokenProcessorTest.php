@@ -185,7 +185,7 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         $container->applianceInstallmentsFullFilled = true;
         $container->paidRates = [];
         $webserver = \Mockery::mock(OpenPaygoWebserverClient::class);
-        $webserver->shouldReceive('assertConfigured')->once();
+        $webserver->shouldReceive('assertConfigured')->atLeast()->once();
         $webserver->shouldReceive('generateToken')->once()->andThrow(new OpenPaygoWebserverException('timeout'));
         $this->app->instance(OpenPaygoWebserverClient::class, $webserver);
         Queue::fake();

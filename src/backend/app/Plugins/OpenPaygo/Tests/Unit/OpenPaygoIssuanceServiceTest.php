@@ -211,6 +211,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
     }
 
     public function testCounterAdvancementMatchesPythonParityAlgorithmAtBoundaries(): void {
+        /** @var list<array{string, string, int, int|null}> $cases */
         $cases = [
             ['credit', 'ADD_TIME', 65533, 65534],
             ['credit', 'ADD_TIME', 65534, null],
