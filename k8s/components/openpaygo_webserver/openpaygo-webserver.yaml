@@ -1,0 +1,61 @@
+# Token engine for OpenPAYGO devices. openpaygo-webserver has no authentication, so it is
+# exposed only as a ClusterIP service for the backend and queue-worker pods.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openpaygo-webserver
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openpaygo-webserver
+  template:
+    metadata:
+      labels:
+        app: openpaygo-webserver
+    spec:
+      containers:
+        - image: enaccess/openpaygo-webserver:0.8.1
+          imagePullPolicy: IfNotPresent
+          name: openpaygo-webserver
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openpaygo-webserver
+spec:
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+  selector:
+    app: openpaygo-webserver
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: openpaygo-webserver-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app: openpaygo-webserver
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: mpm-backend
+        - podSelector:
+            matchLabels:
+              app: mpm-queue-worker
+      ports:
+        - port: 8000
