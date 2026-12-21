@@ -42,7 +42,7 @@ class PaymentHistoryService implements IAssociative {
      * @return LengthAwarePaginator<int, PaymentHistory>
      */
     public function getBySerialNumber(string $serialNumber, int $paginate): LengthAwarePaginator {
-        return $this->paymentHistory->newQuery()->with(['transaction.token', 'paidFor'])
+        return $this->paymentHistory->newQuery()->with(['transaction', 'paidFor'])
             ->whereHas(
                 'transaction',
                 function ($q) use ($serialNumber) {

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Plugins\OpenPaygoManufacturer\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 

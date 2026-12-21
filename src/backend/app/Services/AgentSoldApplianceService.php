@@ -164,7 +164,7 @@ class AgentSoldApplianceService implements IBaseService {
         $collectsDownPayment = $downPayment > 0;
 
         $device = $deviceSerial
-            ? $this->deviceService->claimForPerson($deviceSerial, (int) $requestData['person_id'], $assignedAppliance->appliance->id)
+            ? $this->deviceService->claimForPerson($deviceSerial, (int) $requestData['person_id'])
             : null;
 
         // assign agent to appliance person

@@ -59,28 +59,26 @@ For another company, its administrator must register the manufacturer in that co
 
 1. Open the [OpenPAYGO hardware simulator](https://enaccess.github.io/OpenPAYGO-HW-sim/) and create or select your test device.
    Note its serial number, secret key, starting code and current token counter from its provisioning settings.
-2. Open **Solar Home Systems** and choose **Register OpenPAYGO Device**.
-   Select the manufacturer, appliance and customer, then enter the device's serial number, secret key, starting code, current counter and time divider.
+2. Open **OpenPAYGO** → **Register device** in the sidebar (shown once the plugin is enabled).
+   Select the manufacturer and appliance, then enter the device's serial number, secret key, starting code, current counter and time divider.
+   The device is registered without a customer, like any other solar home system.
    Use the provisioning values for that particular device; the secret is a 32-character hexadecimal key and the starting code must be between `1` and `999999999`.
    The browser simulator uses a time divider of `1`; verify the divider for other firmware.
    Use counter `0` only for a fresh device that has not consumed tokens; the OpenPAYGO webserver accepts counters through `65535`.
    Existing configurations above that counter limit are blocked without resetting or changing the stored counter and require verified device-state review.
 3. Open the selected customer's detail page and use the **+** under **Sold Appliances**.
-   Choose the same appliance and serial number to create its payment plan.
-   A registered device is available to its assigned customer until it has an active sale.
+   Choose the same appliance and serial number to create its payment plan; the sale assigns the device to the customer.
 4. For a simple demonstration, select **Energy as a Service**, set the price per day to `10` and minimum payment to `10`.
    Save the sale, open its detail page, and use the payment button to record `20` with a configured payment provider.
    This purchases two days of service.
-5. Open the solar home system's detail page and inspect **Solar Home System Transaction**.
-   Wait for processing to complete, then copy the token from **In Return**.
-   Failed or unresolved processing must show its status; do not make another payment merely to retry token processing.
-6. Enter the copied digits in the simulator for the same provisioned device and press **OK**.
+5. Once the payment is processed, the customer receives the token in the transaction confirmation SMS, as with any other solar home system manufacturer.
+6. Enter the token digits in the simulator for the same provisioned device and press **OK**.
    Confirm that the token is accepted and adds two days.
    Repeat with a payment of `10`, confirm another accepted token adds one day, and check that re-entering a consumed token is rejected as a replay.
    A different device with a different secret must reject the token.
 
 Device keys and counters are stored per device; the integration is not restricted to a particular simulator serial number.
-Registration clears the entered secret after success or when the form closes.
+Registration clears the entered secret after success or when the page is left.
 Duplicate serial numbers and invalid provisioning fields are rejected.
-Provisioning updates cannot reset an existing counter or change configuration while an allocated token issuance remains unresolved.
+Provisioning updates cannot reset an existing counter.
 Manual registration is supported; JSON import, QR scanning and a form for editing existing provisioning are outside this workflow.

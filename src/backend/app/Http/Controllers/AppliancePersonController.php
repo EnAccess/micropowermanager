@@ -8,7 +8,6 @@ use App\Http\Requests\UpdateAppliancePersonTotalCostRequest;
 use App\Http\Resources\ApiResource;
 use App\Models\Appliance;
 use App\Models\AppliancePerson;
-use App\Models\Device;
 use App\Models\GeographicalInformation;
 use App\Models\Person\Person;
 use App\Models\User;
@@ -60,22 +59,14 @@ class AppliancePersonController extends Controller {
 
             DB::connection('tenant')->beginTransaction();
 
-            $claimedDevice = $request->filled('device_serial')
-                ? $this->deviceService->claimForPerson(
-                    $request->string('device_serial')->toString(),
-                    $person->id,
-                    $appliance->id,
-                )
-                : null;
-
             $appliancePerson = $this->createAppliancePerson($appliance, $person, $request, $user, $paymentType);
 
             if (!$appliancePerson->isEnergyService()) {
                 $this->createInstallmentRates($appliancePerson, $appliance, RateType::from($request->string('rate_type')->value()));
             }
 
-            if ($claimedDevice instanceof Device) {
-                $this->assignDeviceLocation($claimedDevice, $request);
+            if ($request->input('device_serial')) {
+                $this->assignDevice($appliancePerson, $request);
             }
 
             DB::connection('tenant')->commit();
@@ -121,10 +112,10 @@ class AppliancePersonController extends Controller {
         $this->applianceRateService->createSaleRates($appliancePerson, $rateType);
     }
 
-    private function assignDeviceLocation(Device $device, Request $request): void {
-        if ($request->filled('points')) {
-            $this->deviceService->assignLocation($device, GeographicalInformation::pointFromString($request->string('points')->toString()));
-        }
+    private function assignDevice(AppliancePerson $appliancePerson, Request $request): void {
+        $device = $this->deviceService->claimForPerson($request->string('device_serial')->toString(), $appliancePerson->person_id);
+
+        $this->deviceService->assignLocation($device, GeographicalInformation::pointFromString($request->input('points')));
     }
 
     /**

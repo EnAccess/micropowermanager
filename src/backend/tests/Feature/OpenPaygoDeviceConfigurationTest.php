@@ -74,7 +74,7 @@ class OpenPaygoDeviceConfigurationTest extends TestCase {
     }
 
     private function configurationUrl(Device $device): string {
-        return '/api/devices/'.$device->id.'/openpaygo-configuration';
+        return '/api/openpaygo-manufacturer/devices/'.$device->id.'/configuration';
     }
 
     private function payload(): array {

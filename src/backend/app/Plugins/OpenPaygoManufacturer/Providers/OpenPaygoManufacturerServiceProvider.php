@@ -31,6 +31,7 @@ class OpenPaygoManufacturerServiceProvider extends ServiceProvider implements IM
     }
 
     public function boot(): void {
+        $this->app->register(RouteServiceProvider::class);
         $this->commands([InstallPackage::class]);
     }
 

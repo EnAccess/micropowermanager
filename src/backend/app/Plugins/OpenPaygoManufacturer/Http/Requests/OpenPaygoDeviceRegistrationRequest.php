@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Plugins\OpenPaygoManufacturer\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -31,11 +31,6 @@ class OpenPaygoDeviceRegistrationRequest extends FormRequest {
                 'required',
                 'integer',
                 Rule::exists('tenant.appliances', 'id')->where('appliance_type_id', 1),
-            ],
-            'person_id' => [
-                'required',
-                'integer',
-                Rule::exists('tenant.people', 'id')->where('is_customer', true),
             ],
             'secretKeyHex' => [
                 'required',
@@ -78,7 +73,6 @@ class OpenPaygoDeviceRegistrationRequest extends FormRequest {
             'serial_number' => 'serial number',
             'appliance_id' => 'appliance',
             'manufacturer_id' => 'OpenPAYGO manufacturer',
-            'person_id' => 'customer',
             'secretKeyHex' => 'OpenPAYGO secret key',
             'startingCode' => 'OpenPAYGO starting code',
             'nextCounter' => 'OpenPAYGO counter',

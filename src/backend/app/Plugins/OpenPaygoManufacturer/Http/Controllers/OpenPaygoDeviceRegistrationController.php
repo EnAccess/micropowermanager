@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Plugins\OpenPaygoManufacturer\Http\Controllers;
 
-use App\Http\Requests\OpenPaygoDeviceRegistrationRequest;
+use App\Http\Controllers\Controller;
 use App\Models\Manufacturer;
 use App\Models\SolarHomeSystem;
+use App\Plugins\OpenPaygoManufacturer\Http\Requests\OpenPaygoDeviceRegistrationRequest;
 use App\Plugins\OpenPaygoManufacturer\Services\OpenPaygoDeviceConfigurationService;
 use App\Services\DeviceService;
 use App\Services\SolarHomeSystemDeviceService;
@@ -40,7 +41,7 @@ class OpenPaygoDeviceRegistrationController extends Controller {
         $solarHomeSystem = DB::connection('tenant')->transaction(function () use ($data, $manufacturer): SolarHomeSystem {
             $device = $this->deviceService->make([
                 'device_serial' => $data['serial_number'],
-                'person_id' => $data['person_id'],
+                'person_id' => null,
             ]);
             $solarHomeSystem = $this->solarHomeSystemService->create([
                 'serial_number' => $data['serial_number'],

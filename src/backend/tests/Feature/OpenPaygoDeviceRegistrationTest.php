@@ -4,15 +4,26 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Events\AppliancePersonCreated;
+use App\Events\NewLogEvent;
+use App\Events\TransactionSuccessfulEvent;
+use App\Jobs\ApplianceTransactionProcessor;
+use App\Jobs\ProcessPayment;
+use App\Jobs\TokenProcessor;
 use App\Models\Appliance;
 use App\Models\ApplianceType;
 use App\Models\Device;
 use App\Models\Manufacturer;
-use App\Models\Person\Person;
+use App\Models\Token;
+use App\Models\Transaction\Transaction;
 use App\Plugins\OpenPaygoManufacturer\Models\OpenPaygoDeviceConfiguration;
+use App\Plugins\OpenPaygoManufacturer\Providers\OpenPaygoManufacturerServiceProvider;
 use Database\Factories\ApplianceFactory;
 use Database\Factories\ManufacturerFactory;
 use Database\Factories\Person\PersonFactory;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Tests\CreateEnvironments;
 use Tests\TestCase;
 
@@ -51,9 +62,8 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
         );
     }
 
-    public function testItRegistersAndConfiguresAnOpenPaygoDeviceForASelectedCustomer(): void {
+    public function testItRegistersAndConfiguresAnUnassignedOpenPaygoDevice(): void {
         $this->createTestData();
-        $customer = PersonFactory::new()->isCustomer()->create();
         $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
             'name' => 'OpenPAYGO',
             'api_name' => 'OpenPaygoTokenIssuer',
@@ -62,11 +72,10 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
         $appliance = ApplianceFactory::new()->create(['appliance_type_id' => $applianceType->id]);
         $secretKey = '0123456789abcdef0123456789abcdef';
 
-        $response = $this->actingAs($this->user)->postJson('/api/devices/openpaygo', [
+        $response = $this->actingAs($this->user)->postJson('/api/openpaygo-manufacturer/devices', [
             'serial_number' => 'MPMOPENPAYGO01',
             'manufacturer_id' => $manufacturer->id,
             'appliance_id' => $appliance->id,
-            'person_id' => $customer->id,
             'secretKeyHex' => $secretKey,
             'startingCode' => 321,
             'nextCounter' => 0,
@@ -75,26 +84,23 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
 
         $response->assertCreated()
             ->assertJsonPath('data.serial_number', 'MPMOPENPAYGO01')
-            ->assertJsonPath('data.manufacturer_id', $manufacturer->id)
-            ->assertJsonPath('data.device.person.id', $customer->id);
+            ->assertJsonPath('data.manufacturer_id', $manufacturer->id);
 
         $device = Device::query()->where('device_serial', 'MPMOPENPAYGO01')->firstOrFail();
         $configuration = OpenPaygoDeviceConfiguration::query()
             ->where('device_id', $device->id)
             ->firstOrFail();
 
-        $this->assertSame($customer->id, $device->person_id);
+        $this->assertNull($device->person_id);
         $this->assertNotSame($secretKey, $configuration->getRawOriginal('secret_key_hex'));
         $this->assertSame(321, $configuration->starting_code);
         $this->assertSame(0, $configuration->next_counter);
         $this->assertSame(4, $configuration->time_divider);
         $this->assertInstanceOf(Appliance::class, $device->device->appliance);
-        $this->assertInstanceOf(Person::class, $device->person);
     }
 
     public function testItRejectsDuplicateSerialNumbers(): void {
         $this->createTestData();
-        $customer = PersonFactory::new()->isCustomer()->create();
         $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
             'name' => 'OpenPAYGO',
             'api_name' => 'OpenPaygoTokenIssuer',
@@ -102,22 +108,20 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
         $applianceType = ApplianceType::query()->findOrFail(1);
         $appliance = ApplianceFactory::new()->create(['appliance_type_id' => $applianceType->id]);
         $serialNumber = 'MPMOPENPAYGO02';
-        $this->actingAs($this->user)->postJson('/api/devices/openpaygo', [
+        $this->actingAs($this->user)->postJson('/api/openpaygo-manufacturer/devices', [
             'serial_number' => $serialNumber,
             'manufacturer_id' => $manufacturer->id,
             'appliance_id' => $appliance->id,
-            'person_id' => $customer->id,
             'secretKeyHex' => '0123456789abcdef0123456789abcdef',
             'startingCode' => 321,
             'nextCounter' => 0,
             'timeDivider' => 4,
         ])->assertCreated();
 
-        $duplicate = $this->actingAs($this->user)->postJson('/api/devices/openpaygo', [
+        $duplicate = $this->actingAs($this->user)->postJson('/api/openpaygo-manufacturer/devices', [
             'serial_number' => $serialNumber,
             'manufacturer_id' => $manufacturer->id,
             'appliance_id' => $appliance->id,
-            'person_id' => $customer->id,
             'secretKeyHex' => '0123456789abcdef0123456789abcdef',
             'startingCode' => 321,
             'nextCounter' => 0,
@@ -132,7 +136,6 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
 
     public function testItRejectsMissingAndInvalidProvisioningValuesBeforeCreatingADevice(): void {
         $this->createTestData();
-        $customer = PersonFactory::new()->isCustomer()->create();
         $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
             'name' => 'OpenPAYGO',
             'api_name' => 'OpenPaygoTokenIssuer',
@@ -140,11 +143,10 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
         $applianceType = ApplianceType::query()->findOrFail(1);
         $appliance = ApplianceFactory::new()->create(['appliance_type_id' => $applianceType->id]);
 
-        $missingValues = $this->actingAs($this->user)->postJson('/api/devices/openpaygo', [
+        $missingValues = $this->actingAs($this->user)->postJson('/api/openpaygo-manufacturer/devices', [
             'serial_number' => 'MPMOPENPAYGO03',
             'manufacturer_id' => $manufacturer->id,
             'appliance_id' => $appliance->id,
-            'person_id' => $customer->id,
         ]);
         $missingValues->assertUnprocessable()
             ->assertJsonValidationErrors([
@@ -154,11 +156,10 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
                 'timeDivider',
             ]);
 
-        $response = $this->actingAs($this->user)->postJson('/api/devices/openpaygo', [
+        $response = $this->actingAs($this->user)->postJson('/api/openpaygo-manufacturer/devices', [
             'serial_number' => 'MPMOPENPAYGO03',
             'manufacturer_id' => $manufacturer->id,
             'appliance_id' => $appliance->id,
-            'person_id' => $customer->id,
             'secretKeyHex' => 'not-hex',
             'startingCode' => 0,
             'nextCounter' => 65534,
@@ -173,5 +174,57 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
                 'timeDivider',
             ]);
         $this->assertDatabaseMissing('devices', ['device_serial' => 'MPMOPENPAYGO03'], 'tenant');
+    }
+
+    public function testRegisteredDeviceSoldThroughTheCoreSaleGetsItsFirstTokenFromItsConfiguration(): void {
+        Queue::fake([ProcessPayment::class, TokenProcessor::class]);
+        Event::fake([AppliancePersonCreated::class, NewLogEvent::class, TransactionSuccessfulEvent::class]);
+        $this->createTestData();
+        $this->activatePlugin(OpenPaygoManufacturerServiceProvider::SLUG);
+        config()->set('services.openpaygo_webserver.url', 'https://webserver.example');
+        Http::fake(['https://webserver.example/tokens/generate' => Http::response(['token' => '123456789', 'updated_count' => 2])]);
+        $customer = PersonFactory::new()->isCustomer()->create();
+        $applianceType = ApplianceType::query()->findOrFail(1);
+        $applianceType->update(['paygo_enabled' => true]);
+        $appliance = ApplianceFactory::new()->create(['appliance_type_id' => $applianceType->id, 'price' => 1000]);
+        $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
+            'name' => 'OpenPAYGO',
+            'api_name' => 'OpenPaygoTokenIssuer',
+        ]);
+
+        $this->actingAs($this->user)->postJson('/api/openpaygo-manufacturer/devices', [
+            'serial_number' => 'MPMSELECT0008',
+            'manufacturer_id' => $manufacturer->id,
+            'appliance_id' => $appliance->id,
+            'secretKeyHex' => '0123456789abcdef0123456789abcdef',
+            'startingCode' => 321,
+            'nextCounter' => 0,
+            'timeDivider' => 4,
+        ])->assertCreated();
+        $device = Device::query()->where('device_serial', 'MPMSELECT0008')->firstOrFail();
+
+        $saleId = $this->postJson(sprintf('/api/appliances/person/%d/people/%d', $appliance->id, $customer->id), [
+            'user_id' => $this->user->id,
+            'cost' => 1000,
+            'rate' => 5,
+            'rate_type' => 'weekly',
+            'device_serial' => $device->device_serial,
+        ])->assertOk()->json('data.appliance_person.id');
+        $this->assertSame($customer->id, $device->fresh()->person_id);
+
+        $transactionId = $this->postJson('/api/appliances/payment/'.$saleId, [
+            'amount' => 200,
+            'payment_provider' => 0,
+        ])->assertOk()->json('data.transaction_id');
+        new ApplianceTransactionProcessor($this->companyId, $transactionId)->executeJob();
+        Queue::pushed(TokenProcessor::class)->first()->executeJob();
+
+        $token = Transaction::query()->findOrFail($transactionId)->token()->firstOrFail();
+        $this->assertSame('123456789', $token->token);
+        $this->assertSame(Token::TYPE_TIME, $token->token_type);
+        $this->assertSame(7, (int) $token->token_amount);
+        $this->assertSame(2, OpenPaygoDeviceConfiguration::query()->where('device_id', $device->id)->value('next_counter'));
+        Http::assertSent(fn ($request): bool => $request['count'] === 0 && $request['value'] === 28);
+        Event::assertDispatchedTimes(TransactionSuccessfulEvent::class, 1);
     }
 }

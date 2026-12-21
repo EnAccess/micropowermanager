@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Plugins\OpenPaygoManufacturer\Http\Controllers;
 
-use App\Http\Requests\OpenPaygoDeviceConfigurationRequest;
+use App\Http\Controllers\Controller;
 use App\Models\Device;
 use App\Models\EBike;
 use App\Models\Meter\Meter;
 use App\Models\SolarHomeSystem;
 use App\Plugins\OpenPaygoManufacturer\Exceptions\OpenPaygoDeviceConfigurationException;
+use App\Plugins\OpenPaygoManufacturer\Http\Requests\OpenPaygoDeviceConfigurationRequest;
 use App\Plugins\OpenPaygoManufacturer\Services\OpenPaygoDeviceConfigurationService;
 use Illuminate\Http\JsonResponse;
 
