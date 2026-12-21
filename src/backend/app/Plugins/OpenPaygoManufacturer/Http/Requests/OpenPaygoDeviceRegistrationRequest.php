@@ -20,13 +20,6 @@ class OpenPaygoDeviceRegistrationRequest extends FormRequest {
                 'max:15',
                 'unique:tenant.devices,device_serial',
             ],
-            'manufacturer_id' => [
-                'required',
-                'integer',
-                Rule::exists('tenant.manufacturers', 'id')
-                    ->where('type', 'shs')
-                    ->where('api_name', 'OpenPaygoTokenIssuer'),
-            ],
             'appliance_id' => [
                 'required',
                 'integer',
@@ -72,7 +65,6 @@ class OpenPaygoDeviceRegistrationRequest extends FormRequest {
         return [
             'serial_number' => 'serial number',
             'appliance_id' => 'appliance',
-            'manufacturer_id' => 'OpenPAYGO manufacturer',
             'secretKeyHex' => 'OpenPAYGO secret key',
             'startingCode' => 'OpenPAYGO starting code',
             'nextCounter' => 'OpenPAYGO counter',

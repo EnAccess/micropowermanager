@@ -9,8 +9,8 @@ class ManufacturerService {
         private Manufacturer $manufacturer,
     ) {}
 
-    public function register(): void {
-        $this->manufacturer->newQuery()->firstOrCreate(['api_name' => 'OpenPaygoTokenIssuer'], [
+    public function register(): Manufacturer {
+        return $this->manufacturer->newQuery()->firstOrCreate(['api_name' => 'OpenPaygoTokenIssuer'], [
             'name' => 'OpenPAYGO-compatible Manufacturer',
             'type' => 'shs',
             'website' => 'https://enaccess.github.io/OpenPAYGO-docs/',

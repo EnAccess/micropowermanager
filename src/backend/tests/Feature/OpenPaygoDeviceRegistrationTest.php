@@ -20,6 +20,7 @@ use App\Models\Token;
 use App\Models\Transaction\Transaction;
 use App\Plugins\OpenPaygoManufacturer\Models\OpenPaygoDeviceConfiguration;
 use App\Plugins\OpenPaygoManufacturer\Providers\OpenPaygoManufacturerServiceProvider;
+use App\Plugins\OpenPaygoManufacturer\Services\ManufacturerService;
 use App\Services\PluginsService;
 use Database\Factories\ApplianceFactory;
 use Database\Factories\ManufacturerFactory;
@@ -46,24 +47,18 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
         $this->assertSame('OpenPAYGO-compatible Manufacturer', $manufacturers->first()->name);
         $this->assertSame('shs', $manufacturers->first()->type);
         $this->assertDatabaseMissing('registration_tail', ['component' => OpenPaygoManufacturerServiceProvider::SLUG], 'tenant');
-        $this->actingAs($this->user)->getJson('/api/openpaygo-manufacturer/manufacturers')->assertOk()
-            ->assertJsonPath('data.0.name', 'OpenPAYGO-compatible Manufacturer');
     }
 
-    public function testItRegistersAndConfiguresAnUnassignedOpenPaygoDevice(): void {
+    public function testItRegistersAndConfiguresAnUnassignedDeviceUnderThePluginsManufacturer(): void {
         $this->createTestData();
         $this->activatePlugin(OpenPaygoManufacturerServiceProvider::SLUG);
-        $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
-            'name' => 'OpenPAYGO',
-            'api_name' => 'OpenPaygoTokenIssuer',
-        ]);
+        $manufacturer = $this->app->make(ManufacturerService::class)->register();
         $applianceType = ApplianceType::query()->findOrFail(1);
         $appliance = ApplianceFactory::new()->create(['appliance_type_id' => $applianceType->id]);
         $secretKey = '0123456789abcdef0123456789abcdef';
 
         $response = $this->actingAs($this->user)->postJson('/api/openpaygo-manufacturer/devices', [
             'serial_number' => 'MPMOPENPAYGO01',
-            'manufacturer_id' => $manufacturer->id,
             'appliance_id' => $appliance->id,
             'secretKeyHex' => $secretKey,
             'startingCode' => 321,
@@ -73,7 +68,8 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
 
         $response->assertCreated()
             ->assertJsonPath('data.serial_number', 'MPMOPENPAYGO01')
-            ->assertJsonPath('data.manufacturer_id', $manufacturer->id);
+            ->assertJsonPath('data.manufacturer_id', $manufacturer->id)
+            ->assertJsonPath('data.manufacturer.name', 'OpenPAYGO-compatible Manufacturer');
 
         $device = Device::query()->where('device_serial', 'MPMOPENPAYGO01')->firstOrFail();
         $configuration = OpenPaygoDeviceConfiguration::query()
@@ -91,16 +87,11 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
 
     public function testItRejectsDuplicateSerialNumbers(): void {
         $this->createTestData();
-        $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
-            'name' => 'OpenPAYGO',
-            'api_name' => 'OpenPaygoTokenIssuer',
-        ]);
         $applianceType = ApplianceType::query()->findOrFail(1);
         $appliance = ApplianceFactory::new()->create(['appliance_type_id' => $applianceType->id]);
         $serialNumber = 'MPMOPENPAYGO02';
         $this->actingAs($this->user)->postJson('/api/openpaygo-manufacturer/devices', [
             'serial_number' => $serialNumber,
-            'manufacturer_id' => $manufacturer->id,
             'appliance_id' => $appliance->id,
             'secretKeyHex' => '0123456789abcdef0123456789abcdef',
             'startingCode' => 321,
@@ -110,7 +101,6 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
 
         $duplicate = $this->actingAs($this->user)->postJson('/api/openpaygo-manufacturer/devices', [
             'serial_number' => $serialNumber,
-            'manufacturer_id' => $manufacturer->id,
             'appliance_id' => $appliance->id,
             'secretKeyHex' => '0123456789abcdef0123456789abcdef',
             'startingCode' => 321,
@@ -126,16 +116,11 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
 
     public function testItRejectsMissingAndInvalidProvisioningValuesBeforeCreatingADevice(): void {
         $this->createTestData();
-        $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
-            'name' => 'OpenPAYGO',
-            'api_name' => 'OpenPaygoTokenIssuer',
-        ]);
         $applianceType = ApplianceType::query()->findOrFail(1);
         $appliance = ApplianceFactory::new()->create(['appliance_type_id' => $applianceType->id]);
 
         $missingValues = $this->actingAs($this->user)->postJson('/api/openpaygo-manufacturer/devices', [
             'serial_number' => 'MPMOPENPAYGO03',
-            'manufacturer_id' => $manufacturer->id,
             'appliance_id' => $appliance->id,
         ]);
         $missingValues->assertUnprocessable()
@@ -148,7 +133,6 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
 
         $response = $this->actingAs($this->user)->postJson('/api/openpaygo-manufacturer/devices', [
             'serial_number' => 'MPMOPENPAYGO03',
-            'manufacturer_id' => $manufacturer->id,
             'appliance_id' => $appliance->id,
             'secretKeyHex' => 'not-hex',
             'startingCode' => 0,
@@ -177,14 +161,9 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
         $applianceType = ApplianceType::query()->findOrFail(1);
         $applianceType->update(['paygo_enabled' => true]);
         $appliance = ApplianceFactory::new()->create(['appliance_type_id' => $applianceType->id, 'price' => 1000]);
-        $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
-            'name' => 'OpenPAYGO',
-            'api_name' => 'OpenPaygoTokenIssuer',
-        ]);
 
         $this->actingAs($this->user)->postJson('/api/openpaygo-manufacturer/devices', [
             'serial_number' => 'MPMSELECT0008',
-            'manufacturer_id' => $manufacturer->id,
             'appliance_id' => $appliance->id,
             'secretKeyHex' => '0123456789abcdef0123456789abcdef',
             'startingCode' => 321,

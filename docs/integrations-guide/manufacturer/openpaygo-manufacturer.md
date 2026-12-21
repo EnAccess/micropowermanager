@@ -44,7 +44,8 @@ There are no company-level credentials to enter; each device's secret is entered
 1. Open the [OpenPAYGO hardware simulator](https://enaccess.github.io/OpenPAYGO-HW-sim/) and create or select your test device.
    Note its serial number, secret key, starting code and current token counter from its provisioning settings.
 2. Open **OpenPAYGO** → **Register device** in the sidebar (shown once the plugin is enabled).
-   Select the manufacturer and appliance, then enter the device's serial number, secret key, starting code, current counter and time divider.
+   Select the appliance, then enter the device's serial number, secret key, starting code, current counter and time divider.
+   The manufacturer is always **OpenPAYGO-compatible Manufacturer** and is shown for reference only.
    The device is registered without a customer, like any other solar home system.
    Its **Manufacturer Control** card then shows the device as **Mapped**, meaning its provisioning values are stored and it is ready to vend; **Verify device mapping** checks that they are still recorded.
    Use the provisioning values for that particular device; the secret is a 32-character hexadecimal key and the starting code must be between `1` and `999999999`.

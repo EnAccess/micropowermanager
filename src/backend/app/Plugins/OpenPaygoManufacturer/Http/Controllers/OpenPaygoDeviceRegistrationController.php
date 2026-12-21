@@ -3,9 +3,9 @@
 namespace App\Plugins\OpenPaygoManufacturer\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\Manufacturer;
 use App\Models\SolarHomeSystem;
 use App\Plugins\OpenPaygoManufacturer\Http\Requests\OpenPaygoDeviceRegistrationRequest;
+use App\Plugins\OpenPaygoManufacturer\Services\ManufacturerService;
 use App\Plugins\OpenPaygoManufacturer\Services\OpenPaygoDeviceConfigurationService;
 use App\Services\DeviceControlService;
 use App\Services\DeviceService;
@@ -21,24 +21,15 @@ class OpenPaygoDeviceRegistrationController extends Controller {
         private readonly SolarHomeSystemDeviceService $deviceAssignmentService,
         private readonly OpenPaygoDeviceConfigurationService $configurationService,
         private readonly DeviceControlService $deviceControlService,
+        private readonly ManufacturerService $manufacturerService,
     ) {}
-
-    public function manufacturers(): JsonResponse {
-        $manufacturers = Manufacturer::query()
-            ->where('api_name', 'OpenPaygoTokenIssuer')
-            ->where('type', 'shs')
-            ->orderBy('name')
-            ->get(['id', 'name']);
-
-        return response()->json([
-            'data' => $manufacturers,
-        ]);
-    }
 
     public function store(OpenPaygoDeviceRegistrationRequest $request): JsonResponse {
         $data = $request->validated();
 
-        $manufacturer = Manufacturer::query()->findOrFail($data['manufacturer_id']);
+        // Enabling the plugin registers its manufacturer; registering it here as well keeps
+        // device registration working if that row was removed afterwards.
+        $manufacturer = $this->manufacturerService->register();
 
         $solarHomeSystem = DB::connection('tenant')->transaction(function () use ($data, $manufacturer): SolarHomeSystem {
             $device = $this->deviceService->make([

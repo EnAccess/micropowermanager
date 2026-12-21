@@ -3,9 +3,6 @@
     <md-card>
       <md-card-content>
         <p>{{ $tc("phrases.openPaygoRegistrationHelp") }}</p>
-        <p v-if="manufacturerOptionsLoaded && !manufacturers.length">
-          {{ $tc("phrases.openPaygoNoManufacturer") }}
-        </p>
         <form class="md-layout md-gutter" @submit.prevent="register">
           <div class="md-layout-item md-size-100">
             <md-field :class="{ 'md-invalid': validationErrors.serialNumber }">
@@ -22,27 +19,15 @@
           </div>
 
           <div class="md-layout-item md-size-50 md-small-size-100">
-            <md-field
-              :class="{ 'md-invalid': validationErrors.manufacturerId }"
-            >
+            <md-field>
               <label for="openpaygo-manufacturer">
                 {{ $tc("words.manufacturer") }}
               </label>
-              <md-select
+              <md-input
                 id="openpaygo-manufacturer"
-                v-model="registration.manufacturerId"
-              >
-                <md-option
-                  v-for="manufacturer in manufacturers"
-                  :key="manufacturer.id"
-                  :value="manufacturer.id"
-                >
-                  {{ manufacturer.name }}
-                </md-option>
-              </md-select>
-              <span class="md-error">
-                {{ validationErrors.manufacturerId }}
-              </span>
+                :value="manufacturerName"
+                disabled
+              />
             </md-field>
           </div>
 
@@ -139,7 +124,7 @@
       <md-card-actions>
         <md-button
           class="md-primary md-raised"
-          :disabled="loading || !appliances.length || !manufacturers.length"
+          :disabled="loading || !appliances.length"
           @click="register"
         >
           {{ $tc("words.register") }}
@@ -157,6 +142,8 @@ import { ApplianceService } from "@/services/ApplianceService.js"
 import Widget from "@/shared/Widget.vue"
 
 const SHS_APPLIANCE_TYPE_ID = 1
+// The backend registers every device under the one manufacturer the plugin installs.
+const MANUFACTURER_NAME = "OpenPAYGO-compatible Manufacturer"
 
 export default {
   name: "OpenPaygoRegistration",
@@ -167,15 +154,14 @@ export default {
       applianceService: new ApplianceService(),
       openPaygoService: new OpenPaygoService(),
       loading: false,
+      manufacturerName: MANUFACTURER_NAME,
       appliances: [],
-      manufacturers: [],
-      manufacturerOptionsLoaded: false,
       validationErrors: {},
       registration: this.emptyRegistration(),
     }
   },
   mounted() {
-    this.loadFormOptions()
+    this.loadAppliances()
   },
   beforeDestroy() {
     this.registration.secretKeyHex = ""
@@ -184,7 +170,6 @@ export default {
     emptyRegistration() {
       return {
         serialNumber: "",
-        manufacturerId: null,
         applianceId: null,
         secretKeyHex: "",
         startingCode: "",
@@ -192,11 +177,9 @@ export default {
         timeDivider: "",
       }
     },
-    async loadFormOptions() {
+    async loadAppliances() {
       this.loading = true
       try {
-        this.manufacturers = await this.openPaygoService.getManufacturers()
-        this.manufacturerOptionsLoaded = true
         await this.applianceService.getAppliances()
         this.appliances = this.applianceService.list.filter(
           (appliance) => appliance.applianceTypeId === SHS_APPLIANCE_TYPE_ID,
@@ -210,18 +193,9 @@ export default {
     validateRegistration() {
       const validationErrors = {}
       const serialNumber = this.registration.serialNumber
-      if (!serialNumber) {
+      if (serialNumber.length < 8 || serialNumber.length > 15) {
         validationErrors.serialNumber = this.$tc(
-          "phrases.openPaygoSerialRequired",
-        )
-      } else if (serialNumber.length < 8 || serialNumber.length > 15) {
-        validationErrors.serialNumber = this.$tc(
-          "phrases.openPaygoSerialLength",
-        )
-      }
-      if (!this.registration.manufacturerId) {
-        validationErrors.manufacturerId = this.$tc(
-          "phrases.openPaygoManufacturerRequired",
+          "phrases.shsSerialNumberLength",
         )
       }
       if (!this.registration.applianceId) {
@@ -236,11 +210,11 @@ export default {
       }
 
       const boundedIntegers = [
-        ["startingCode", 1, 999999999],
-        ["nextCounter", 0, 65533],
-        ["timeDivider", 1, 255],
+        ["startingCode", "phrases.openPaygoStartingCode", 1, 999999999],
+        ["nextCounter", "phrases.openPaygoNextCounter", 0, 65533],
+        ["timeDivider", "phrases.openPaygoTimeDivider", 1, 255],
       ]
-      for (const [field, minimum, maximum] of boundedIntegers) {
+      for (const [field, labelKey, minimum, maximum] of boundedIntegers) {
         const value = Number(this.registration[field])
         if (
           String(this.registration[field] ?? "").trim() === "" ||
@@ -248,8 +222,15 @@ export default {
           value < minimum ||
           value > maximum
         ) {
-          const errorKey = `phrases.openPaygo${field[0].toUpperCase()}${field.slice(1)}Invalid`
-          validationErrors[field] = this.$tc(errorKey, 1, { minimum, maximum })
+          validationErrors[field] = this.$tc(
+            "phrases.openPaygoIntegerRange",
+            1,
+            {
+              field: this.$tc(labelKey),
+              minimum,
+              maximum,
+            },
+          )
         }
       }
 

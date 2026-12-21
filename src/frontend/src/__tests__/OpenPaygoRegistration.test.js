@@ -34,7 +34,6 @@ function operatorForm() {
     loading: false,
     registration: {
       serialNumber: "MPMREGISTER01",
-      manufacturerId: 4,
       applianceId: 5,
       secretKeyHex: "0123456789abcdef0123456789abcdef",
       startingCode: "728",
@@ -81,7 +80,6 @@ describe("OpenPAYGO registration", () => {
 
   it.each([
     ["serialNumber", "short"],
-    ["manufacturerId", null],
     ["applianceId", null],
     ["secretKeyHex", "not-a-device-key"],
     ["startingCode", "0"],
