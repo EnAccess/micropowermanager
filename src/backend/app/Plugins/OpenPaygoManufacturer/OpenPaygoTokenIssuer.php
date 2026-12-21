@@ -6,16 +6,41 @@ use App\DTO\TransactionDataContainer;
 use App\Enums\DeviceType;
 use App\Enums\VendingCapability;
 use App\Exceptions\Manufacturer\ApiCallDoesNotSupportedException;
+use App\Lib\IManufacturerDeviceControl;
 use App\Lib\ITokenIssuer;
 use App\Models\Device;
 use App\Models\Token;
+use App\Plugins\OpenPaygoManufacturer\Models\OpenPaygoDeviceConfiguration;
 use App\Plugins\OpenPaygoManufacturer\Services\OpenPaygoIssuanceService;
 
-class OpenPaygoTokenIssuer implements ITokenIssuer {
+class OpenPaygoTokenIssuer implements ITokenIssuer, IManufacturerDeviceControl {
     public function __construct(private OpenPaygoIssuanceService $issuanceService) {}
 
     public function capabilities(): array {
         return [VendingCapability::AddCredit, VendingCapability::UnlockPaygo, VendingCapability::ResetCredit];
+    }
+
+    /**
+     * OpenPAYGO has no manufacturer-side registry: a device can be vended once its
+     * provisioning values are stored, so that configuration is its mapping.
+     *
+     * @return array{mapped: bool, device: array<string, mixed>|null}
+     */
+    public function getDeviceInfo(Device $device): array {
+        $configuration = OpenPaygoDeviceConfiguration::query()->where('device_id', $device->id)->first();
+
+        if ($configuration === null) {
+            return ['mapped' => false, 'device' => null];
+        }
+
+        return [
+            'mapped' => true,
+            'device' => [
+                'starting_code' => $configuration->starting_code,
+                'next_counter' => $configuration->next_counter,
+                'time_divider' => $configuration->time_divider,
+            ],
+        ];
     }
 
     public function addCredit(TransactionDataContainer $transactionContainer): array {

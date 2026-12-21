@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\ManufacturerMappingStatus;
 use App\Events\AppliancePersonCreated;
 use App\Events\NewLogEvent;
 use App\Events\TransactionSuccessfulEvent;
@@ -14,6 +15,7 @@ use App\Models\Appliance;
 use App\Models\ApplianceType;
 use App\Models\Device;
 use App\Models\Manufacturer;
+use App\Models\SolarHomeSystem;
 use App\Models\Token;
 use App\Models\Transaction\Transaction;
 use App\Plugins\OpenPaygoManufacturer\Models\OpenPaygoDeviceConfiguration;
@@ -50,6 +52,7 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
 
     public function testItRegistersAndConfiguresAnUnassignedOpenPaygoDevice(): void {
         $this->createTestData();
+        $this->activatePlugin(OpenPaygoManufacturerServiceProvider::SLUG);
         $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
             'name' => 'OpenPAYGO',
             'api_name' => 'OpenPaygoTokenIssuer',
@@ -78,6 +81,7 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
             ->firstOrFail();
 
         $this->assertNull($device->person_id);
+        $this->assertSame(ManufacturerMappingStatus::Mapped, $device->manufacturer_mapping_status);
         $this->assertNotSame($secretKey, $configuration->getRawOriginal('secret_key_hex'));
         $this->assertSame(321, $configuration->starting_code);
         $this->assertSame(0, $configuration->next_counter);
@@ -212,5 +216,44 @@ class OpenPaygoDeviceRegistrationTest extends TestCase {
         $this->assertSame(2, OpenPaygoDeviceConfiguration::query()->where('device_id', $device->id)->value('next_counter'));
         Http::assertSent(fn ($request): bool => $request['count'] === 0 && $request['value'] === 28);
         Event::assertDispatchedTimes(TransactionSuccessfulEvent::class, 1);
+    }
+
+    public function testADeviceIsMappedOnlyOnceItsOpenPaygoConfigurationIsStored(): void {
+        $this->createTestData();
+        $this->activatePlugin(OpenPaygoManufacturerServiceProvider::SLUG);
+        $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create(['api_name' => 'OpenPaygoTokenIssuer']);
+        $solarHomeSystem = SolarHomeSystem::query()->create([
+            'serial_number' => 'MPMUNMAPPED01',
+            'appliance_id' => ApplianceFactory::new()->create(['appliance_type_id' => 1])->id,
+            'manufacturer_id' => $manufacturer->id,
+        ]);
+        $device = Device::query()->create([
+            'device_type' => SolarHomeSystem::RELATION_NAME,
+            'device_id' => $solarHomeSystem->id,
+            'device_serial' => $solarHomeSystem->serial_number,
+        ]);
+
+        $this->actingAs($this->user)->getJson('/api/devices/'.$device->id.'/device-info')->assertOk()
+            ->assertJsonPath('data.supported', true)
+            ->assertJsonPath('data.mapped', false);
+        $this->assertSame(ManufacturerMappingStatus::NotMapped, $device->fresh()->manufacturer_mapping_status);
+
+        $this->postJson('/api/openpaygo-manufacturer/devices/'.$device->id.'/configuration', [
+            'secretKeyHex' => '0123456789abcdef0123456789abcdef',
+            'startingCode' => 321,
+            'nextCounter' => 4,
+            'timeDivider' => 2,
+        ])->assertCreated();
+
+        $this->assertSame(ManufacturerMappingStatus::Mapped, $device->fresh()->manufacturer_mapping_status);
+        $this->getJson('/api/devices/'.$device->id.'/device-info')->assertOk()
+            ->assertJsonPath('data.mapped', true)
+            ->assertExactJson([
+                'data' => [
+                    'supported' => true,
+                    'mapped' => true,
+                    'device' => ['starting_code' => 321, 'next_counter' => 4, 'time_divider' => 2],
+                ],
+            ]);
     }
 }

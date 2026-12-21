@@ -10,11 +10,13 @@ use App\Models\SolarHomeSystem;
 use App\Plugins\OpenPaygoManufacturer\Exceptions\OpenPaygoDeviceConfigurationException;
 use App\Plugins\OpenPaygoManufacturer\Http\Requests\OpenPaygoDeviceConfigurationRequest;
 use App\Plugins\OpenPaygoManufacturer\Services\OpenPaygoDeviceConfigurationService;
+use App\Services\DeviceControlService;
 use Illuminate\Http\JsonResponse;
 
 class OpenPaygoDeviceConfigurationController extends Controller {
     public function __construct(
         private readonly OpenPaygoDeviceConfigurationService $configurationService,
+        private readonly DeviceControlService $deviceControlService,
     ) {}
 
     public function store(
@@ -39,6 +41,7 @@ class OpenPaygoDeviceConfigurationController extends Controller {
                 ? (int) $data['timeDivider']
                 : null,
         );
+        $this->deviceControlService->refreshManufacturerMapping($device);
 
         return response()->json([
             'data' => [

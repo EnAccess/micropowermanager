@@ -21,7 +21,7 @@ export default [
           layout: "default",
           sidebar: {
             enabled: true,
-            name: "Register device",
+            name: "Register Device",
           },
         },
       },

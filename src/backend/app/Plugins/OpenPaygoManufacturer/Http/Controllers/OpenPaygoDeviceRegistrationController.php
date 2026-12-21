@@ -7,6 +7,7 @@ use App\Models\Manufacturer;
 use App\Models\SolarHomeSystem;
 use App\Plugins\OpenPaygoManufacturer\Http\Requests\OpenPaygoDeviceRegistrationRequest;
 use App\Plugins\OpenPaygoManufacturer\Services\OpenPaygoDeviceConfigurationService;
+use App\Services\DeviceControlService;
 use App\Services\DeviceService;
 use App\Services\SolarHomeSystemDeviceService;
 use App\Services\SolarHomeSystemService;
@@ -19,6 +20,7 @@ class OpenPaygoDeviceRegistrationController extends Controller {
         private readonly SolarHomeSystemService $solarHomeSystemService,
         private readonly SolarHomeSystemDeviceService $deviceAssignmentService,
         private readonly OpenPaygoDeviceConfigurationService $configurationService,
+        private readonly DeviceControlService $deviceControlService,
     ) {}
 
     public function manufacturers(): JsonResponse {
@@ -61,6 +63,7 @@ class OpenPaygoDeviceRegistrationController extends Controller {
                 nextCounter: (int) $data['nextCounter'],
                 timeDivider: (int) $data['timeDivider'],
             );
+            $this->deviceControlService->refreshManufacturerMapping($device);
 
             return $solarHomeSystem->load(['manufacturer', 'appliance', 'device.person']);
         });

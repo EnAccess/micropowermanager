@@ -46,6 +46,7 @@ There are no company-level credentials to enter; each device's secret is entered
 2. Open **OpenPAYGO** → **Register device** in the sidebar (shown once the plugin is enabled).
    Select the manufacturer and appliance, then enter the device's serial number, secret key, starting code, current counter and time divider.
    The device is registered without a customer, like any other solar home system.
+   Its **Manufacturer Control** card then shows the device as **Mapped**, meaning its provisioning values are stored and it is ready to vend; **Verify device mapping** checks that they are still recorded.
    Use the provisioning values for that particular device; the secret is a 32-character hexadecimal key and the starting code must be between `1` and `999999999`.
    The browser simulator uses a time divider of `1`; verify the divider for other firmware.
    Use counter `0` only for a fresh device that has not consumed tokens; the OpenPAYGO webserver accepts counters through `65535`.
