@@ -89,6 +89,13 @@ services:
       timeout: 10s
       retries: 5
 
+  openpaygo-webserver:
+    container_name: openpaygo-webserver
+    # Token engine for OpenPAYGO devices. It has no authentication, so it is
+    # reachable only on the Compose network (no host port) at http://openpaygo-webserver:8000.
+    image: enaccess/openpaygo-webserver:0.8.1
+    restart: unless-stopped
+
   nxt-sts:
     container_name: nxt-sts
     # Token engine for the StsMeterVend plugin. It has no authentication, so it is
