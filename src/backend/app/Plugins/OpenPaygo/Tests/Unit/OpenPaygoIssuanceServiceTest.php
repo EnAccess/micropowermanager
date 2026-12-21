@@ -568,7 +568,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
             $this->assertSame('OpenPAYGO generator URL is not configured.', $reservation->last_error);
             $this->assertNull($reservation->counter);
         }
-        config()->set('services.openpaygo_generator.url', 'http://openpaygo-python:8000');
+        config()->set('services.openpaygo_generator.url', 'http://openpaygo-webserver:8000');
         $generator->shouldReceive('generateToken')->once()->andReturn(['token' => 'verified-unlock', 'nextCounter' => 7]);
         $this->assertSame(1, $service->recoverStaleReservations());
     }

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class OpenPaygoGeneratorClientTest extends TestCase {
-    private const string BASE_URL = 'http://openpaygo-python:8000';
+    private const string BASE_URL = 'http://openpaygo-webserver:8000';
 
     protected function setUp(): void {
         parent::setUp();

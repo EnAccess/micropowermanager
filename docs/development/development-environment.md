@@ -42,28 +42,14 @@ Before proceeding, ensure you can open a terminal (Terminal app on macOS, termin
 ## Installation
 
 1. `git`-clone the repository
-2. Create the local Compose environment file once, from the repository root:
-
-   ```bash
-   cp .env.example .env
-   openssl rand -hex 32
-   ```
-
-   Paste the generated value after `OPENPAYGO_GENERATOR_API_KEY=` in `.env` for the legacy Node generator retained during the transition.
-   The Python webserver does not consume this key, and MPM does not send it to that service.
-   The populated `.env` is ignored by Git; `.env.example` documents the legacy local variable.
-
-3. Build and run all development services with `docker compose up`.
-   This includes the backend, frontend, operator dashboard, scheduler, queue worker, Python OpenPAYGO webserver, legacy Node generator, MySQL, testing MySQL and Redis.
-   No profile or `--env-file` argument is required.
-   Backend, scheduler, and queue worker call the Python service at `http://openpaygo-python:8000` over a dedicated internal network.
+2. Build and run all development services with `docker compose up`.
+   This includes the backend, frontend, operator dashboard, scheduler, queue worker, Python OpenPAYGO webserver, MySQL, testing MySQL and Redis.
+   Backend, scheduler, and queue worker call the Python service at `http://openpaygo-webserver:8000` over a dedicated internal network.
    The Python service has no authentication or TLS, so it must remain on this private network without a published host port.
-   The legacy Node service still requires the local API key but is not used as an automatic fallback.
-4. Wait for the frontend to report `Compiled successfully`, then open <http://localhost:8001/> in a web browser.
+3. Wait for the frontend to report `Compiled successfully`, then open <http://localhost:8001/> in a web browser.
 
-The Python image is pinned to DockerHub manifest digest `sha256:0a3fcb49ae7c742a0b5cf716eef06814a47eb268cbac994dc7ce7a2ba56d9ecb`.
-It is the `0.8.1` release image, whose release notes include merged webserver PR #49 and whose source tag is one commit ahead of the audited merge commit.
-Check service status with `docker compose ps openpaygo-python` and inspect the health endpoint from inside its container with `docker compose exec openpaygo-python python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health').read().decode())"`.
+The image is pinned to the `0.8.1` tag; see [OpenPAYGO Token Engine](../installation/openpaygo-token-engine.md) for details and upgrades.
+Check service status with `docker compose ps openpaygo-webserver` and inspect the health endpoint from inside its container with `docker compose exec openpaygo-webserver python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health').read().decode())"`.
 The upstream service accepts generation counters through `65535`; MPM blocks higher existing values without resetting them.
 Provisioning requires a nonzero starting code because the upstream library derives a replacement code when given zero.
 

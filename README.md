@@ -45,30 +45,6 @@ Explore MPM's capabilities by
 ## Run locally with Docker Compose
 
 Start Docker Desktop (or Docker Engine) and open a terminal in the repository root.
-On Windows, use WSL/Bash for the setup commands below.
-After setup, the Compose startup commands also work directly in PowerShell from the repository's Windows path.
-
-### One-time setup for each contributor
-
-Create `.env` only if you do not already have one:
-
-```bash
-cp .env.example .env
-openssl rand -hex 32
-```
-
-Copy the generated value into the root `.env`:
-
-```dotenv
-OPENPAYGO_GENERATOR_API_KEY=paste-your-generated-value-here
-```
-
-This key is used by the legacy local Node generator retained during the Python service transition.
-The Python webserver does not consume it, and MPM does not send it with Python requests.
-The value is not a device secret or a device credit token.
-Keep the populated `.env` private; it is ignored by Git.
-Commit `.env.example`, which contains no actual key.
-The local Compose setup still requires the key while the Node service remains available.
 
 ### Start and stop the application
 
@@ -76,8 +52,7 @@ The local Compose setup still requires the key while the Node service remains av
 docker compose up
 ```
 
-This starts all nine development services: backend, frontend, operator dashboard, scheduler, queue worker, OpenPAYGO generator, MySQL, testing MySQL and Redis.
-No `--profile` or `--env-file` argument is needed.
+This starts all development services: backend, frontend, operator dashboard, scheduler, queue worker, OpenPAYGO webserver, MySQL, testing MySQL and Redis.
 
 To run in the background and keep your terminal available:
 
@@ -114,15 +89,13 @@ See the [development environment guide](docs/development/development-environment
 
 ## Generate your own OpenPAYGO device credit token
 
-Three separate values are involved:
+Two separate values are involved:
 
-| Value                      | Source                                                     | Purpose                                      |
-| -------------------------- | ---------------------------------------------------------- | -------------------------------------------- |
-| Legacy generator service key | Generate locally during the `.env` setup above           | Authenticate requests to the retained Node generator; not used by Python |
-| Device provisioning secret | Obtain from your device or its simulator provisioning data | Generate tokens valid for that device        |
-| Device credit token        | MPM generates it after processing a payment                | Enter the token on that device's keypad      |
+| Value                      | Source                                                     | Purpose                                 |
+| -------------------------- | ---------------------------------------------------------- | --------------------------------------- |
+| Device provisioning secret | Obtain from your device or its simulator provisioning data | Generate tokens valid for that device   |
+| Device credit token        | MPM generates it after processing a payment                | Enter the token on that device's keypad |
 
-The service key must never be entered into the simulator keypad or the device registration secret field.
 Do not use another device's provisioning secret or invent a replacement; MPM and the device must use matching provisioning values.
 
 ### Prepare the company

@@ -137,7 +137,6 @@ class DeviceSaleEligibilityTest extends TestCase {
     public function testRegisteredAndSoldDeviceUsesItsConfigurationForTheFirstPaymentToken(): void {
         Queue::fake([ProcessPayment::class, TokenProcessor::class]);
         config()->set('services.openpaygo_generator.url', 'https://generator.example');
-        config()->set('services.openpaygo_generator.api_key', 'test-key');
         Http::fake(['https://generator.example/tokens/generate' => Http::response(['token' => '123456789', 'updated_count' => 2])]);
         $device = $this->registerDevice('MPMSELECT0008');
         $saleId = $this->sell($device, 'weekly')->assertOk()->json('data.appliance_person.id');

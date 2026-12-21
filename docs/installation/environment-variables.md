@@ -210,7 +210,7 @@ Find below a reference of configurations which are required if the corresponding
 
 | Environment Variable | Default | Description |
 | -------------------- | ------- | ----------- |
-| `OPENPAYGO_GENERATOR_URL` | `http://openpaygo-python:8000` | Internal URL for the stateless EnAccess OpenPAYGO Python webserver. |
+| `OPENPAYGO_GENERATOR_URL` | `http://openpaygo-webserver:8000` | Internal URL for the stateless EnAccess OpenPAYGO Python webserver. |
 | `OPENPAYGO_GENERATOR_CONNECT_TIMEOUT` | `2` | Maximum seconds Laravel waits to establish a connection to the generator. |
 | `OPENPAYGO_GENERATOR_TIMEOUT` | `8` | Maximum seconds Laravel waits for a generator response. |
 
