@@ -30,12 +30,10 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class OpenPaygoTokenProcessorTest extends TestCase {
     use MockeryPHPUnitIntegration;
-    use RefreshMultipleDatabases;
 
     public function testCompletedOpenPaygoTransactionWithRecreateDoesNotCallWebserverAgain(): void {
         $device = Device::query()->create([
@@ -83,7 +81,7 @@ class OpenPaygoTokenProcessorTest extends TestCase {
             && !array_key_exists('value', $request->data()));
         $this->assertSame(1, Token::query()->where('transaction_id', $transaction->id)->count());
         $this->assertSame(
-            Token::TYPE_UNLOCK,
+            Token::TYPE_UNLOCK_PAYGO,
             Token::query()->where('transaction_id', $transaction->id)->value('token_type'),
         );
         $this->assertSame(

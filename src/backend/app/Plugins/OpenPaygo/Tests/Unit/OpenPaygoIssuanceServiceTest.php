@@ -21,12 +21,10 @@ use Database\Factories\UserFactory;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class OpenPaygoIssuanceServiceTest extends TestCase {
     use MockeryPHPUnitIntegration;
-    use RefreshMultipleDatabases;
 
     protected function setUp(): void {
         parent::setUp();
@@ -384,7 +382,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $transaction->token()->create([
             'device_id' => $device->id,
             'token' => 'different-token',
-            'token_type' => Token::TYPE_UNLOCK,
+            'token_type' => Token::TYPE_UNLOCK_PAYGO,
             'token_unit' => null,
             'token_amount' => null,
         ]);
@@ -680,7 +678,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $blockedDevice = $this->createDevice();
         $this->saveConfiguration($blockedDevice);
         $blockedTransaction = $this->createTransaction($blockedDevice);
-        $blockedTransaction->token()->create(['device_id' => $blockedDevice->id, 'token' => 'conflict', 'token_type' => Token::TYPE_UNLOCK]);
+        $blockedTransaction->token()->create(['device_id' => $blockedDevice->id, 'token' => 'conflict', 'token_type' => Token::TYPE_UNLOCK_PAYGO]);
         $healthyDevice = $this->createDevice();
         $this->saveConfiguration($healthyDevice);
         $cashTransaction = CashTransaction::query()->create(['user_id' => UserFactory::new()->create()->id, 'status' => 1]);

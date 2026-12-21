@@ -21,12 +21,10 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class OpenPaygoDeviceControlTest extends TestCase {
     use MockeryPHPUnitIntegration;
-    use RefreshMultipleDatabases;
 
     public function testResetCreatesTokenThroughTransactionAwareIssuancePath(): void {
         $manufacturer = ManufacturerFactory::new()->create([
@@ -71,10 +69,13 @@ class OpenPaygoDeviceControlTest extends TestCase {
         ]);
         Event::fake([NewLogEvent::class]);
 
-        $token = new DeviceControlService($cashTransactionService, $appliancePaymentService)
-            ->generateResetToken($device, 1);
+        $this->app->instance(CashTransactionService::class, $cashTransactionService);
+        $this->app->instance(AppliancePaymentService::class, $appliancePaymentService);
+        $this->activatePlugin('openpaygo');
 
-        $this->assertSame(Token::TYPE_RESET, $token->token_type);
+        $token = resolve(DeviceControlService::class)->generateResetCreditToken($device, 1);
+
+        $this->assertSame(Token::TYPE_RESET_CREDIT, $token->token_type);
         $this->assertSame($transaction->id, $token->transaction_id);
         $this->assertSame(5, $configuration->fresh()->next_counter);
         Event::assertDispatched(

@@ -468,8 +468,8 @@ class OpenPaygoIssuanceService {
 
             $token = $transaction->token()->first();
             $tokenType = match ($reservation->operation) {
-                'unlock' => Token::TYPE_UNLOCK,
-                'reset' => Token::TYPE_RESET,
+                'unlock' => Token::TYPE_UNLOCK_PAYGO,
+                'reset' => Token::TYPE_RESET_CREDIT,
                 'credit' => Token::TYPE_TIME,
                 default => throw new OpenPaygoIssuanceException('OpenPAYGO issuance operation is invalid.'),
             };

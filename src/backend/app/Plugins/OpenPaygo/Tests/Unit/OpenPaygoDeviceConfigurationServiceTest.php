@@ -15,12 +15,9 @@ use App\Plugins\OpenPaygo\Models\OpenPaygoIssuanceReservation;
 use App\Plugins\OpenPaygo\Services\OpenPaygoDeviceConfigurationService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class OpenPaygoDeviceConfigurationServiceTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     public function testSecretIsEncryptedAtRestAndDecryptedForInternalUse(): void {
         $device = $this->createDevice();
         $service = new OpenPaygoDeviceConfigurationService();
