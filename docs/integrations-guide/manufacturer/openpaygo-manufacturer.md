@@ -18,7 +18,7 @@ OpenPAYGO tokens are deterministic: when generation fails the device counter doe
 ### Pre-requisites
 
 1. The OpenPAYGO token engine is set up for your installation, see [OpenPAYGO Token Engine](../../installation/openpaygo-token-engine.md).
-2. Your company must have an OpenPAYGO manufacturer registered, a PayGO-enabled solar home system appliance, and a customer.
+2. Your company has the **OpenPAYGO Manufacturer** plugin enabled, a PayGO-enabled solar home system appliance, and a customer.
 
 The backend, scheduler and queue worker call the stateless OpenPAYGO webserver over the Compose network.
 The OpenPAYGO webserver does not use an API key or TLS, so do not publish its port or attach untrusted containers to that network.
@@ -35,25 +35,9 @@ Do not use another device's provisioning secret or invent a replacement; MPM and
 
 ## Preparing the company
 
-Manufacturer setup is performed once per company, not once per device.
-Create the customer under **Customers → +** before registering the device; the registration form selects an existing customer.
-
-For a fresh seeded demo company without an OpenPAYGO manufacturer, open Tinker:
-
-```bash
-docker compose exec -u www-data backend-dev php /var/www/html/artisan tinker
-```
-
-Run these commands inside Tinker, then exit:
-
-```php
-app(App\Services\DatabaseProxyManagerService::class)->buildDatabaseConnectionDemoCompany();
-app(App\Plugins\OpenPaygo\Services\ManufacturerService::class)->register('OpenPAYGO Simulator', 'shs');
-exit
-```
-
-This targets only the seeded demo company.
-For another company, its administrator must register the manufacturer in that company's tenant instead.
+Enable the **OpenPAYGO Manufacturer** plugin under **Settings** → **Configuration** → **Plugins**.
+Enabling it registers a manufacturer called **OpenPAYGO-compatible Manufacturer**, which every OpenPAYGO device is registered under.
+There are no company-level credentials to enter; each device's secret is entered when the device is registered.
 
 ## Registering, paying and retrieving the token
 

@@ -18,9 +18,11 @@ use App\Models\Token;
 use App\Models\Transaction\Transaction;
 use App\Plugins\OpenPaygoManufacturer\Models\OpenPaygoDeviceConfiguration;
 use App\Plugins\OpenPaygoManufacturer\Providers\OpenPaygoManufacturerServiceProvider;
+use App\Services\PluginsService;
 use Database\Factories\ApplianceFactory;
 use Database\Factories\ManufacturerFactory;
 use Database\Factories\Person\PersonFactory;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -30,36 +32,20 @@ use Tests\TestCase;
 class OpenPaygoDeviceRegistrationTest extends TestCase {
     use CreateEnvironments;
 
-    public function testInstallerRegistersManufacturerWithTokenIssuerName(): void {
+    public function testEnablingThePluginRegistersItsManufacturerOnceWithoutASetupWizardStep(): void {
         $this->createTestData();
+        $pluginsService = $this->app->make(PluginsService::class);
 
-        $this->artisan('openpaygo:install', [
-            'manufacturer-name' => 'OpenPAYGO',
-            'type' => 'shs',
-        ])->assertExitCode(0);
+        $pluginsService->enablePlugin(OpenPaygoManufacturerServiceProvider::SLUG);
+        Artisan::call('openpaygo-manufacturer:install');
 
-        $this->assertSame(
-            'OpenPaygoTokenIssuer',
-            Manufacturer::query()->where('name', 'OpenPAYGO')->where('type', 'shs')->value('api_name'),
-        );
-    }
-
-    public function testInstallerUpgradesManufacturerFromLegacyApiName(): void {
-        $this->createTestData();
-        ManufacturerFactory::new()->isShsManufacturer()->create([
-            'name' => 'OpenPAYGO',
-            'api_name' => 'OpenPaygoApi',
-        ]);
-
-        $this->artisan('openpaygo:install', [
-            'manufacturer-name' => 'OpenPAYGO',
-            'type' => 'shs',
-        ])->assertExitCode(0);
-
-        $this->assertSame(
-            'OpenPaygoTokenIssuer',
-            Manufacturer::query()->where('name', 'OpenPAYGO')->where('type', 'shs')->value('api_name'),
-        );
+        $manufacturers = Manufacturer::query()->where('api_name', 'OpenPaygoTokenIssuer')->get();
+        $this->assertCount(1, $manufacturers);
+        $this->assertSame('OpenPAYGO-compatible Manufacturer', $manufacturers->first()->name);
+        $this->assertSame('shs', $manufacturers->first()->type);
+        $this->assertDatabaseMissing('registration_tail', ['component' => OpenPaygoManufacturerServiceProvider::SLUG], 'tenant');
+        $this->actingAs($this->user)->getJson('/api/openpaygo-manufacturer/manufacturers')->assertOk()
+            ->assertJsonPath('data.0.name', 'OpenPAYGO-compatible Manufacturer');
     }
 
     public function testItRegistersAndConfiguresAnUnassignedOpenPaygoDevice(): void {
