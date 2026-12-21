@@ -3,13 +3,13 @@
 namespace App\Plugins\SparkMeter\Sms\Senders;
 
 use App\Exceptions\MissingSmsReferencesException;
+use App\Messaging\Senders\MessageSender;
 use App\Plugins\SparkMeter\Sms\BodyParsers\SparkSmsMeterResetFailedFeedbackBody;
 use App\Plugins\SparkMeter\Sms\BodyParsers\SparkSmsMeterResetFeedbackBody;
-use App\Sms\Senders\SmsSender;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Log;
 
-class MeterResetFeedback extends SmsSender {
+class MeterResetFeedback extends MessageSender {
     protected mixed $data;
     public string $body = '';
     /** @var array<string, string>|null */

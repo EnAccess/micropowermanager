@@ -1,4 +1,4 @@
-import { ErrorHandler } from "@/Helpers/ErrorHandler.js"
+import { toRequestError } from "@/Helpers/ErrorHandler.js"
 import { Paginator } from "@/Helpers/Paginator.js"
 import AddressRepository from "@/repositories/AddressRepository.js"
 import { resources } from "@/resources.js"
@@ -12,7 +12,7 @@ export class Address {
     this.street = item.street !== null ? item.street : "-"
     this.city = item.city !== null ? item.city.name : "-"
     this.city_id = item.city_id
-    this.primary = item.is_primary !== 0
+    this.primary = Boolean(item.is_primary)
     this.created_at = item.created_at
     return this
   }
@@ -28,13 +28,6 @@ export class Addresses {
     )
   }
 
-  appendList(data) {
-    let address = new Address()
-    address.fromJson(data)
-    this.list.push(address)
-    return this.list
-  }
-
   updateList(data) {
     this.list = []
     for (let t in data) {
@@ -44,43 +37,42 @@ export class Addresses {
     }
   }
 
-  async updateAddress(newAddress) {
+  async saveAddress(address) {
     try {
-      let response = await this.repository.update(newAddress, this.personId)
-      if (response.status === 200 || response.status === 201) {
-        return response
-      } else {
-        return new ErrorHandler(response.error, "http", response.status)
-      }
+      const response = address.id
+        ? await this.repository.update(address, this.personId)
+        : await this.repository.create(address, this.personId)
+      const saved = new Address().fromJson(response.data.data)
+      this.applySaved(saved)
+      return saved
     } catch (e) {
-      let erorMessage = e.response.data.message
-      return new ErrorHandler(erorMessage, "http")
+      throw toRequestError(e)
     }
   }
-  async newAddress(newAddress) {
-    try {
-      let response = await this.repository.create(newAddress, this.personId)
-      if (response.status === 200 || response.status === 201) {
-        return response
-      } else {
-        return new ErrorHandler(response.error, "http", response.status)
-      }
-    } catch (e) {
-      let erorMessage = e.response.data.message
-      return new ErrorHandler(erorMessage, "http")
+
+  // The backend demotes the previous primary address, so the list must too.
+  applySaved(saved) {
+    const others = this.list
+      .filter((item) => item.id !== saved.id)
+      .map((item) => {
+        if (saved.primary) item.primary = false
+        return item
+      })
+    const index = this.list.findIndex((item) => item.id === saved.id)
+    if (index === -1) {
+      this.list = [...others, saved]
+      return
     }
+    others.splice(index, 0, saved)
+    this.list = others
   }
+
   async deleteAddress(addressId) {
     try {
-      let response = await this.repository.delete(this.personId, addressId)
-      if (response.status === 200 || response.status === 201) {
-        return response
-      } else {
-        return new ErrorHandler(response.error, "http", response.status)
-      }
+      await this.repository.delete(this.personId, addressId)
+      this.list = this.list.filter((item) => item.id !== addressId)
     } catch (e) {
-      let erorMessage = e.response.data.message
-      return new ErrorHandler(erorMessage, "http")
+      throw toRequestError(e)
     }
   }
 }

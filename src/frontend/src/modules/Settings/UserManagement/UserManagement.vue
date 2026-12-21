@@ -9,8 +9,8 @@
     <edit-user
       @editUserClosed="showEditUser = false"
       :showEditUser="showEditUser"
-      :user="userService.user"
-      @updateUser="updateUser"
+      :user-service="userService"
+      @userUpdated="onUserUpdated"
     />
     <widget
       :title="$tc('phrases.userManagement')"
@@ -41,9 +41,6 @@
                   {{ $tc("words.role") }}
                 </md-table-head>
                 <md-table-head>
-                  {{ $tc("words.phone") }}
-                </md-table-head>
-                <md-table-head>
                   {{ $tc("words.actions") }}
                 </md-table-head>
               </md-table-row>
@@ -66,7 +63,6 @@
                     {{ role }}
                   </md-chip>
                 </md-table-cell>
-                <md-table-cell>{{ user.phone }}</md-table-cell>
                 <md-table-cell>
                   <md-button
                     v-if="canDeleteUser(user)"
@@ -103,7 +99,6 @@ export default {
       subscriber: "user-management",
       sending: false,
       showEditUser: false,
-      selectedCity: 0,
       userService: new UserService(),
       userId: 0,
       showNewUser: false,
@@ -137,24 +132,9 @@ export default {
         this.alertNotify("error", error.message)
       }
     },
-    async updateUser(user) {
-      this.sending = true
-      if (user.cityId !== 0) {
-        this.userService.user.cityId = user.cityId
-      }
-      // Set roles if provided
-      if (user.roles) {
-        this.userService.user.roles = user.roles
-      }
-      try {
-        await this.userService.update()
-        this.alertNotify("success", this.$tc("words.profile", 2))
-        this.showEditUser = false
-        this.resetKey++
-      } catch (error) {
-        this.alertNotify("error", error.message)
-      }
-      this.sending = false
+    onUserUpdated() {
+      this.showEditUser = false
+      this.resetKey++
     },
     async createUser(payload) {
       this.sending = true

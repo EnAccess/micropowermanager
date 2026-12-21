@@ -231,7 +231,6 @@
               ref="miniGridEditMapRef"
               :mapping-service="editMappingService"
               :marker="true"
-              map-container-id="mini-grid-edit-map"
               @locationSet="editLocationSet"
             />
           </div>
@@ -298,6 +297,7 @@ export default {
         lon: null,
       },
       miniGridData: {},
+      miniGrids: [],
       miniGridId: null,
       chartOptions: {
         isStacked: true,
@@ -380,13 +380,22 @@ export default {
     async getMiniGridData() {
       this.loading = true
       EventBus.$emit("miniGridCachedDataLoading", this.loading)
-      await this.$store.dispatch("miniGridDashboard/update")
+      this.loadMiniGridList()
+      // Only the site that is shown is recalculated. Recalculating every site on each page
+      // load takes long on a company with many sites.
+      await this.$store.dispatch("miniGridDashboard/update", this.miniGridId)
       this.$store.dispatch("miniGridDashboard/get", this.miniGridId)
       this.miniGridData =
         this.$store.getters["miniGridDashboard/getMiniGridData"]
       this.setDashboardData()
       this.loading = false
       EventBus.$emit("miniGridCachedDataLoading", this.loading)
+    },
+    async loadMiniGridList() {
+      const miniGrids = await this.miniGridService.getMiniGrids()
+      if (Array.isArray(miniGrids)) {
+        this.miniGrids = miniGrids
+      }
     },
     async onPeriodChange() {
       let validator = await this.$validator.validateAll()
@@ -409,6 +418,7 @@ export default {
       await this.$store.dispatch("miniGridDashboard/updateByPeriod", {
         from,
         to,
+        miniGridId: this.miniGridId,
       })
       this.$store.dispatch("miniGridDashboard/get", this.miniGridId)
       this.miniGridData =
@@ -557,8 +567,6 @@ export default {
           this.trendChartData.base[0].push(tariffNames)
           this.trendChartData.compare[0].push(tariffNames)
         }
-        this.trendChartData.base[0].push(i18n.tc("words.total"))
-        this.trendChartData.compare[0].push(i18n.tc("words.total"))
         if (tab !== "weekly") {
           break
         }
@@ -566,12 +574,9 @@ export default {
 
       for (let x in this.miniGridData.period) {
         let tmpChartData = [x]
-        let totalRev = 0
         for (let d in this.miniGridData.period[x]) {
           tmpChartData.push(this.miniGridData.period[x][d].revenue)
-          totalRev += this.miniGridData.period[x][d].revenue
         }
-        tmpChartData.push(totalRev)
         this.trendChartData.base.push(tmpChartData)
         this.trendChartData.base.splice(50)
       }
@@ -608,7 +613,7 @@ export default {
         await this.$nextTick()
         const editMap = this.$refs.miniGridEditMapRef
         if (!editMap) return
-        editMap.map.invalidateSize()
+        editMap.resize()
         if (!clusterFeature) {
           this.alertNotify("error", this.$tc("phrases.clusterHasNoGeoData"))
           return
@@ -719,24 +724,18 @@ export default {
   },
   computed: {
     miniGridList() {
-      return this.$store.getters["miniGridDashboard/getMiniGridsData"].map(
-        (miniGrid) => {
-          return {
-            id: miniGrid.id,
-            name: miniGrid.name,
-          }
-        },
-      )
+      return this.miniGrids.map((miniGrid) => {
+        return {
+          id: miniGrid.id,
+          name: miniGrid.name,
+        }
+      })
     },
   },
 }
 </script>
 
 <style scoped lang="scss">
-.map-area {
-  z-index: 1 !important;
-}
-
 .mini-grid-edit-dialog {
   ::v-deep .md-dialog-container {
     width: 70%;

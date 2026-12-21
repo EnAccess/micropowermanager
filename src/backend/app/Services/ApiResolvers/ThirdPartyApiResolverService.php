@@ -21,7 +21,7 @@ class ThirdPartyApiResolverService {
     public const SWIFTA_PAYMENT_API = 'api/swifta/';
     public const REPORT_DOWNLOADING_API = 'api/report-downloading';
     public const DATA_EXPORTING_API = 'api/export';
-    public const ODYSSEY_PAYMENTS_API = 'api/odyssey';
+    public const ODYSSEY_PAYMENTS_API = 'api/odyssey/payments';
     public const AFRICAS_TALKING_API = 'api/africas-talking/callback';
     public const VODACOM_MZ_PAYMENT_PROVIDER = 'api/vodacom_mz/transactions/';
     public const PAYSTACK_API = 'api/paystack/';
@@ -31,6 +31,7 @@ class ThirdPartyApiResolverService {
     public const TEXTBEE_SMS_GATEWAY_API = 'api/textbee-sms-gateway/callback';
     public const SAFARICOM_KE_PAYMENT_PROVIDER = 'api/safaricom/';
     public const EXTERNAL_TRANSACTIONS_API = 'api/appliances/payment/third-party';
+    public const AIRTEL_PAYMENT_PROVIDER_API = 'api/airtel-payment-provider/callback/';
 
     /**
      * @var array<string, class-string<IApiResolver>>
@@ -52,6 +53,7 @@ class ThirdPartyApiResolverService {
         self::TEXTBEE_SMS_GATEWAY_API => TextbeeSmsGatewayApiResolver::class,
         self::SAFARICOM_KE_PAYMENT_PROVIDER => SafaricomKeApiResolver::class,
         self::EXTERNAL_TRANSACTIONS_API => ExternalTransactionApiResolver::class,
+        self::AIRTEL_PAYMENT_PROVIDER_API => AirtelPaymentProviderApiResolver::class,
     ];
 
     public function matches(string $requestPath): bool {

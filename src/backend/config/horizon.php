@@ -3,7 +3,7 @@
 $queues = [
     'payment',
     'sms_gateway',
-    'sms',
+    'messages',
     'token',
     'transaction_appliance',
     'transaction_energy',
@@ -11,6 +11,7 @@ $queues = [
     'emails',
     'import',
     'steama_meter',
+    'spark_meter',
     'device',
     'operator_dashboard',
 ];

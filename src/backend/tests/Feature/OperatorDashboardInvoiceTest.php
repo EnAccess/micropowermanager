@@ -8,14 +8,10 @@ use App\Models\Device;
 use Database\Factories\Person\PersonFactory;
 use Database\Factories\TransactionFactory;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Testing\TestResponse;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class OperatorDashboardInvoiceTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private const string USERNAME = 'operator';
     private const string PASSWORD = 'operator-secret';
     private const string BILLING_MONTH = '2026-08';
@@ -25,7 +21,6 @@ class OperatorDashboardInvoiceTest extends TestCase {
 
         config()->set('micropowermanager.operator_dashboard.basic_auth.username', self::USERNAME);
         config()->set('micropowermanager.operator_dashboard.basic_auth.password', self::PASSWORD);
-        Cache::flush();
         Carbon::setTestNow('2026-09-15 12:00:00');
     }
 

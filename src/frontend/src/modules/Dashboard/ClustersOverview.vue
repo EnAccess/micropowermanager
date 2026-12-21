@@ -128,6 +128,11 @@ export default {
       this.loading = false
     },
     setClustersMapData() {
+      // The cluster list loads asynchronously; if the user has already left the
+      // dashboard, the map is gone and there is nothing to draw.
+      const dashboardMap = this.$refs.dashboardMapRef
+      if (!dashboardMap) return
+
       const markingInfos = []
       const clustersGeoData = []
       this.clustersData.map((data) => {
@@ -175,6 +180,7 @@ export default {
             markingInfos.push({
               id: miniGrid.id,
               name: miniGrid.name,
+              siteName: miniGrid.name,
               serialNumber: null,
               lat: lat,
               lon: lon,
@@ -188,8 +194,8 @@ export default {
       })
       this.mappingService.setGeoData(clustersGeoData)
       this.mappingService.setMarkingInfos(markingInfos)
-      this.$refs.dashboardMapRef.drawClusters()
-      this.$refs.dashboardMapRef.setMiniGridMarkers()
+      dashboardMap.drawClusters()
+      dashboardMap.setMiniGridMarkers()
     },
     financialOverviewPeriodChanged(fromDate, toDate) {
       const cachedData = this.$store.getters["clusterDashboard/getClustersData"]

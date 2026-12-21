@@ -14,9 +14,13 @@ use App\Models\Meter\MeterType;
 use App\Models\Person\Person;
 use App\Models\Tariff;
 use App\Services\DatabaseProxyManagerService;
+use App\Utils\DemoCompany;
 use Illuminate\Database\Seeder;
 
 class MeterSeeder extends Seeder {
+    private const METERS_PER_CUSTOMER = 1.0;
+    private const UNSOLD_METERS_PER_CUSTOMER = 0.06;
+
     public function __construct(
         private DatabaseProxyManagerService $databaseProxyManagerService,
     ) {
@@ -68,8 +72,7 @@ class MeterSeeder extends Seeder {
 
         // Meter Types
         $clusters = MeterType::factory()
-            ->count(3)
-            ->sequence(
+            ->forEachSequence(
                 [
                     'online' => 0,
                     'phase' => '1',
@@ -90,10 +93,8 @@ class MeterSeeder extends Seeder {
 
         // Actual Meters
 
-        // Get available customers
-        $persons = Person::all();
+        $persons = Person::all()->random(DemoCompany::perCustomer(self::METERS_PER_CUSTOMER));
 
-        // Assign one meter to each customer
         foreach ($persons as $person) {
             $meter = Meter::factory()
                 ->for(ConnectionType::all()->random())
@@ -123,12 +124,11 @@ class MeterSeeder extends Seeder {
             $this->generateMeterConsumptionData($meter);
         }
 
-        foreach (MeterType::all() as $meterType) {
+        for ($i = 1; $i <= DemoCompany::perCustomer(self::UNSOLD_METERS_PER_CUSTOMER); ++$i) {
             Meter::factory()
-                ->count(5)
                 ->for(ConnectionType::all()->random())
                 ->for(ConnectionGroup::all()->random())
-                ->for($meterType)
+                ->for(MeterType::all()->random())
                 ->for($demoMeterManufacturer)
                 ->for(Tariff::all()->random(), 'tariff')
                 ->create(['in_use' => 0]);

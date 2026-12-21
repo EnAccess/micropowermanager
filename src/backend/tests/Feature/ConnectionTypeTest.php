@@ -6,11 +6,9 @@ use App\Models\ConnectionType;
 use Database\Factories\ConnectionTypeFactory;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class ConnectionTypeTest extends TestCase {
-    use RefreshMultipleDatabases;
     use WithFaker;
 
     private $user;

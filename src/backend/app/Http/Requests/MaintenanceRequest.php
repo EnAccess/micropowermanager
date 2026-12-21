@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\InternationalPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class MaintenanceRequest extends FormRequest {
@@ -28,7 +29,7 @@ class MaintenanceRequest extends FormRequest {
             'city_id' => ['sometimes', 'exists:tenant.cities,id'],
             'street' => ['sometimes', 'string', 'min:3'],
             'email' => ['sometimes', 'email'],
-            'phone' => ['required', 'min:11', 'regex:(^\+)'],
+            'phone' => ['required', new InternationalPhoneNumber()],
             'nationality' => ['sometimes', 'exists:tenant.countries,country_code'],
         ];
     }

@@ -17,6 +17,7 @@ class CountryFactory extends Factory {
     public function definition(): array {
         return [
             'country_code' => $this->faker->countryCode(),
+            'currency_code' => $this->faker->currencyCode(),
             'country_name' => $this->faker->country(),
         ];
     }

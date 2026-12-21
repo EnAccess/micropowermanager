@@ -40,8 +40,9 @@ use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\WithFaker;
 
 trait CreateEnvironments {
-    use RefreshMultipleDatabases;
     use WithFaker;
+    private const string FAKE_VENDING_PLUGIN = 'test_vending_plugin';
+    private const string FAKE_MANUFACTURER_PLUGIN = 'test_manufacturer_plugin';
 
     private $user;
     private $city;
@@ -266,6 +267,32 @@ trait CreateEnvironments {
         if (count($this->manufacturers) > 0) {
             $this->manufacturer = $this->manufacturers[0];
         }
+    }
+
+    /**
+     * Laravel keeps one provider per class, so a test can register only one fake
+     * vending plugin. Tests that need more use real plugins for the others.
+     */
+    protected function createVendingPlugin(string $tokenIssuer, bool $active = true): string {
+        return $this->registerFakePlugin(new FakeVendingPluginProvider($this->app, self::FAKE_VENDING_PLUGIN, $tokenIssuer), $active);
+    }
+
+    /**
+     * Registers a fake manufacturer plugin whose token issuer is the container
+     * binding named after the manufacturer's api_name.
+     */
+    protected function createManufacturerPlugin(string $apiName, bool $active = true): string {
+        return $this->registerFakePlugin(new FakeManufacturerPluginProvider($this->app, self::FAKE_MANUFACTURER_PLUGIN, $apiName), $active);
+    }
+
+    private function registerFakePlugin(FakeVendingPluginProvider $provider, bool $active): string {
+        $this->app->register($provider);
+
+        if ($active) {
+            $this->activatePlugin($provider->slug());
+        }
+
+        return $provider->slug();
     }
 
     protected function createMeterTariff($meterTariffCount = 1, $withTimeOfUsage = false): void {

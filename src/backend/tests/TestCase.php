@@ -3,14 +3,16 @@
 namespace Tests;
 
 use App\Models\Agent;
+use App\Models\MainSettings;
+use App\Models\Plugins;
 use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
-use Illuminate\Support\Facades\DB;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
 abstract class TestCase extends BaseTestCase {
     use CreateTenantCompany;
+    use RefreshMpmDatabases;
 
     /**
      * generates an jwt for the given user
@@ -57,15 +59,16 @@ abstract class TestCase extends BaseTestCase {
         }
     }
 
-    protected function setUp(): void {
-        parent::setUp();
+    protected function activatePlugin(string $mpmPlugin): void {
+        Plugins::query()->updateOrCreate(['mpm_plugin_slug' => $mpmPlugin], ['status' => Plugins::ACTIVE]);
+    }
 
-        $this->setUpCreateTenantCompany();
-        DB::connection('tenant')->beginTransaction();
+    protected function configureMessagingGateway(string $messagingPluginSlug): void {
+        MainSettings::query()->firstOrFail()->update(['messaging_plugin_slug_primary' => $messagingPluginSlug]);
+        $this->activatePlugin($messagingPluginSlug);
     }
 
     protected function tearDown(): void {
-        DB::connection('tenant')->rollBack();
         parent::tearDown();
 
         // Each test boots a fresh application whose object graph (application <->

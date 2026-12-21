@@ -7,11 +7,9 @@ use Database\Factories\Person\PersonFactory;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\CreateEnvironments;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class AddressTest extends TestCase {
-    use RefreshMultipleDatabases;
     use WithFaker;
     use CreateEnvironments;
 
@@ -61,7 +59,9 @@ class AddressTest extends TestCase {
         ]);
 
         $response->assertStatus(422);
-        $response->assertJsonValidationErrors('phone');
+        $response->assertJsonValidationErrors([
+            'phone' => 'The phone number must start with + and the country code, e.g. +255 712 345 678.',
+        ]);
     }
 
     public function testUserUpdatesAndAddressOfCustomerForOwnCompany(): void {

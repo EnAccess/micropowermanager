@@ -6,7 +6,6 @@ use App\Events\UserCreatedEvent;
 use App\Models\User;
 use App\Utils\DemoCompany;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Facades\Hash;
 
 /** @extends Factory<User> */
 class UserFactory extends Factory {
@@ -33,7 +32,7 @@ class UserFactory extends Factory {
             'name' => $this->faker->name,
             'company_id' => DemoCompany::DEMO_COMPANY_ID,
             'email' => $this->faker->unique()->safeEmail,
-            'password' => Hash::make($this->faker->password()),
+            'password' => $this->faker->password(),
             'remember_token' => str_random(10),
         ];
     }

@@ -131,6 +131,31 @@ window.onclick = function (e) {
  */
 Vue.use(VueMaterial)
 
+// vue-material's MdTabs sets up its MutationObserver twice (in mounted and again in a 100ms timeout)
+// but disconnects only the last one, and the timeout still runs when the tabs are destroyed before it fires.
+// A leaked observer then calls into the destroyed component, whose $refs are gone, and throws
+// "Cannot read properties of undefined (reading 'querySelectorAll')" in calculateTabPos.
+const MdTabs = Vue.options.components.MdTabs
+const skipWhenDestroyed = (methodName) =>
+  function (...args) {
+    if (this._isDestroyed) return
+    return MdTabs.options.methods[methodName].apply(this, args)
+  }
+Vue.component(
+  "MdTabs",
+  MdTabs.extend({
+    methods: {
+      setActiveButtonEl: skipWhenDestroyed("setActiveButtonEl"),
+      callResizeFunctions: skipWhenDestroyed("callResizeFunctions"),
+      setupObservers() {
+        if (this._isDestroyed) return
+        if (this.resizeObserver) this.resizeObserver.disconnect()
+        MdTabs.options.methods.setupObservers.call(this)
+      },
+    },
+  }),
+)
+
 /**
  * SidebarComponent
  */

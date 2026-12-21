@@ -3,11 +3,12 @@
 namespace App\Plugins\SunKingSHS\Modules\Api;
 
 use App\DTO\TransactionDataContainer;
-use App\Enums\ManufacturerCapability;
+use App\Enums\VendingCapability;
 use App\Events\NewLogEvent;
 use App\Exceptions\Manufacturer\ApiCallDoesNotSupportedException;
-use App\Lib\IManufacturerAPI;
 use App\Lib\IManufacturerDeviceControl;
+use App\Lib\ITokenIssuer;
+use App\Models\AppliancePerson;
 use App\Models\Device;
 use App\Models\Token;
 use App\Plugins\SunKingSHS\Exceptions\SunKingApiResponseException;
@@ -18,7 +19,7 @@ use App\Plugins\SunKingSHS\Services\SunKingCredentialService;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 
-class SunKingSHSApi implements IManufacturerAPI, IManufacturerDeviceControl {
+class SunKingSHSApi implements ITokenIssuer, IManufacturerDeviceControl {
     public const API_CALL_TOKEN_GENERATION = '/token';
     public const API_CALL_DEVICE_DETAILS = '/device_details/';
     public const COMMAND_ADD_CREDIT = 'add_credit';
@@ -31,19 +32,19 @@ class SunKingSHSApi implements IManufacturerAPI, IManufacturerDeviceControl {
     ) {}
 
     /**
-     * @return list<ManufacturerCapability>
+     * @return list<VendingCapability>
      */
     public function capabilities(): array {
         return [
-            ManufacturerCapability::CreditToken,
-            ManufacturerCapability::UnlockToken,
+            VendingCapability::AddCredit,
+            VendingCapability::UnlockPaygo,
         ];
     }
 
     /**
      * @return array{token: string, token_type: string, token_unit: string, token_amount: float}
      */
-    public function chargeDevice(TransactionDataContainer $transactionContainer): array {
+    public function addCredit(TransactionDataContainer $transactionContainer): array {
         $transactionContainer->chargeAmount = $transactionContainer->creditDays();
         $transactionContainer->chargeUnit = Token::UNIT_DAYS;
         $transactionContainer->chargeType = Token::TYPE_TIME;
@@ -70,7 +71,7 @@ class SunKingSHSApi implements IManufacturerAPI, IManufacturerDeviceControl {
     /**
      * @return array{token: string, token_type: string, token_unit: null, token_amount: null}
      */
-    public function unlockDevice(TransactionDataContainer $transactionContainer): array {
+    public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
         $params = [
             'device' => $transactionContainer->device->device_serial,
             'command' => self::COMMAND_UNLOCK_DEVICE,
@@ -83,7 +84,7 @@ class SunKingSHSApi implements IManufacturerAPI, IManufacturerDeviceControl {
 
         return [
             'token' => $response['token'],
-            'token_type' => Token::TYPE_UNLOCK,
+            'token_type' => Token::TYPE_UNLOCK_PAYGO,
             'token_unit' => null,
             'token_amount' => null,
         ];
@@ -130,6 +131,11 @@ class SunKingSHSApi implements IManufacturerAPI, IManufacturerDeviceControl {
     }
 
     private function logAction(TransactionDataContainer $transactionContainer, string $action): void {
+        // Tokens for unsold devices come from device control, which logs them against the device.
+        if (!$transactionContainer->appliancePerson instanceof AppliancePerson) {
+            return;
+        }
+
         event(new NewLogEvent([
             'user_id' => -1,
             'affected' => $transactionContainer->appliancePerson,
@@ -138,12 +144,21 @@ class SunKingSHSApi implements IManufacturerAPI, IManufacturerDeviceControl {
     }
 
     /**
-     * @return array<string,mixed>|null
+     * @return array<string, mixed>
      *
      * @throws ApiCallDoesNotSupportedException
      */
-    public function clearDevice(Device $device): ?array {
-        throw new ApiCallDoesNotSupportedException('This api call does not supported');
+    public function resetCredit(Device $device): array {
+        throw new ApiCallDoesNotSupportedException('SunKing does not support resetting device credit.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws ApiCallDoesNotSupportedException
+     */
+    public function clearCredit(Device $device): array {
+        throw new ApiCallDoesNotSupportedException('SunKing does not support clearing meter credit.');
     }
 
     /**

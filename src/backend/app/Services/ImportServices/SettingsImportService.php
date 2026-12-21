@@ -33,7 +33,8 @@ class SettingsImportService extends AbstractImportService {
                     'vat_energy' => $item->vatEnergy ?? 0,
                     'vat_appliance' => $item->vatAppliance ?? 0,
                     'usage_type' => $item->usageType,
-                    'sms_gateway_id' => $item->smsGatewayId,
+                    'messaging_plugin_slug_primary' => $item->messagingPluginSlugPrimary,
+                    'messaging_plugin_slug_secondary' => $item->messagingPluginSlugSecondary,
                     'transaction_sms_enabled' => $item->transactionSmsEnabled ?? true,
                     'down_payment_max_token_days' => $item->downPaymentMaxTokenDays,
                 ]);
@@ -53,8 +54,12 @@ class SettingsImportService extends AbstractImportService {
                     $updateData['usage_type'] = $item->usageType === '' ? null : $item->usageType;
                 }
 
-                if ($item->smsGatewayId !== null) {
-                    $updateData['sms_gateway_id'] = $item->smsGatewayId === '' ? null : $item->smsGatewayId;
+                if ($item->messagingPluginSlugPrimary !== null) {
+                    $updateData['messaging_plugin_slug_primary'] = $item->messagingPluginSlugPrimary;
+                }
+
+                if ($item->messagingPluginSlugSecondary !== null) {
+                    $updateData['messaging_plugin_slug_secondary'] = $item->messagingPluginSlugSecondary;
                 }
 
                 if ($item->transactionSmsEnabled !== null) {

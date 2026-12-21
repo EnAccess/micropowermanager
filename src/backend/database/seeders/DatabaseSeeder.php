@@ -32,7 +32,7 @@ class DatabaseSeeder extends Seeder {
                 AgentSeeder::class,
                 TicketSeeder::class,
                 TransactionSeeder::class,
-                SmsSeeder::class,
+                MessageSeeder::class,
                 TargetSeeder::class,
                 AgentApplianceSalesSeeder::class,
                 OutstandingDebtsSeeder::class,

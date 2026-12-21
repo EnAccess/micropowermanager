@@ -4,14 +4,10 @@ namespace Tests\Feature;
 
 use App\Jobs\OperatorDashboardRebuildJob;
 use App\Services\OperatorDashboardService;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class OperatorDashboardEndpointTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private const string USERNAME = 'operator';
     private const string PASSWORD = 'operator-secret';
 
@@ -20,8 +16,6 @@ class OperatorDashboardEndpointTest extends TestCase {
 
         config()->set('micropowermanager.operator_dashboard.basic_auth.username', self::USERNAME);
         config()->set('micropowermanager.operator_dashboard.basic_auth.password', self::PASSWORD);
-
-        Cache::flush();
     }
 
     /**

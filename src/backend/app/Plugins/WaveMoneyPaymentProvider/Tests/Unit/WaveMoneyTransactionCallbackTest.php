@@ -9,12 +9,9 @@ use App\Plugins\WaveMoneyPaymentProvider\Models\WaveMoneyTransaction;
 use App\Plugins\WaveMoneyPaymentProvider\Modules\Api\Data\TransactionCallbackData;
 use App\Plugins\WaveMoneyPaymentProvider\Modules\Transaction\WaveMoneyTransactionService;
 use Illuminate\Support\Facades\Bus;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class WaveMoneyTransactionCallbackTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private const int COMPANY_ID = 42;
 
     private function makeService(): WaveMoneyTransactionService {

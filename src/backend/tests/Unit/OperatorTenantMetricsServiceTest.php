@@ -8,7 +8,6 @@ use App\Models\AppliancePerson;
 use App\Models\ApplianceType;
 use App\Models\Company;
 use App\Models\Device;
-use App\Models\MpmPlugin;
 use App\Models\UsageType;
 use App\Services\OperatorTenantMetricsService;
 use Database\Factories\ApplianceFactory;
@@ -17,12 +16,9 @@ use Database\Factories\Person\PersonFactory;
 use Database\Factories\TransactionFactory;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class OperatorTenantMetricsServiceTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private OperatorTenantMetricsService $operatorTenantMetricsService;
     private Company $company;
 
@@ -182,9 +178,8 @@ class OperatorTenantMetricsServiceTest extends TestCase {
 
     private function collect(): OperatorTenantSnapshot {
         $usageTypeNames = UsageType::query()->pluck('name', 'value')->all();
-        $pluginNames = MpmPlugin::query()->pluck('name', 'id')->all();
 
-        return $this->operatorTenantMetricsService->collect($this->company, $pluginNames, $usageTypeNames);
+        return $this->operatorTenantMetricsService->collect($this->company, $usageTypeNames);
     }
 
     private function createAppliance(int $applianceTypeId, string $applianceTypeName): int {

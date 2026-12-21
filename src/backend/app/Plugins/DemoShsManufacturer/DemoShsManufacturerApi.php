@@ -3,10 +3,12 @@
 namespace App\Plugins\DemoShsManufacturer;
 
 use App\DTO\TransactionDataContainer;
-use App\Enums\ManufacturerCapability;
+use App\Enums\VendingCapability;
 use App\Events\NewLogEvent;
-use App\Lib\IManufacturerAPI;
+use App\Exceptions\Manufacturer\ApiCallDoesNotSupportedException;
 use App\Lib\IManufacturerDeviceControl;
+use App\Lib\ITokenIssuer;
+use App\Models\AppliancePerson;
 use App\Models\Device;
 use App\Models\Token;
 use App\Plugins\DemoShsManufacturer\Models\DemoShsTransaction;
@@ -15,23 +17,23 @@ use App\Plugins\DemoShsManufacturer\Models\DemoShsTransaction;
  * Demo SHS Manufacturer API for demo purposes.
  * Returns random tokens for device charging operations without making real API calls.
  */
-class DemoShsManufacturerApi implements IManufacturerAPI, IManufacturerDeviceControl {
+class DemoShsManufacturerApi implements ITokenIssuer, IManufacturerDeviceControl {
     public function __construct(
         private DemoShsTransaction $demoShsTransaction,
     ) {}
 
     /**
-     * @return list<ManufacturerCapability>
+     * @return list<VendingCapability>
      */
     public function capabilities(): array {
         return [
-            ManufacturerCapability::CreditToken,
-            ManufacturerCapability::UnlockToken,
-            ManufacturerCapability::ResetToken,
+            VendingCapability::AddCredit,
+            VendingCapability::UnlockPaygo,
+            VendingCapability::ResetCredit,
         ];
     }
 
-    public function chargeDevice(TransactionDataContainer $transactionContainer): array {
+    public function addCredit(TransactionDataContainer $transactionContainer): array {
         $transactionContainer->chargeAmount = $transactionContainer->creditDays();
         $transactionContainer->chargeUnit = Token::UNIT_DAYS;
         $transactionContainer->chargeType = Token::TYPE_TIME;
@@ -51,7 +53,7 @@ class DemoShsManufacturerApi implements IManufacturerAPI, IManufacturerDeviceCon
         ];
     }
 
-    public function unlockDevice(TransactionDataContainer $transactionContainer): array {
+    public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
         $randomToken = $this->generateRandomToken();
 
         $this->recordTransaction($transactionContainer);
@@ -59,7 +61,7 @@ class DemoShsManufacturerApi implements IManufacturerAPI, IManufacturerDeviceCon
 
         return [
             'token' => $randomToken,
-            'token_type' => Token::TYPE_UNLOCK,
+            'token_type' => Token::TYPE_UNLOCK_PAYGO,
             'token_unit' => null,
             'token_amount' => null,
         ];
@@ -68,13 +70,17 @@ class DemoShsManufacturerApi implements IManufacturerAPI, IManufacturerDeviceCon
     /**
      * @return array{token: string, token_type: string, token_unit: null, token_amount: null}
      */
-    public function clearDevice(Device $device): ?array {
+    public function resetCredit(Device $device): array {
         return [
             'token' => $this->generateRandomToken(),
-            'token_type' => Token::TYPE_RESET,
+            'token_type' => Token::TYPE_RESET_CREDIT,
             'token_unit' => null,
             'token_amount' => null,
         ];
+    }
+
+    public function clearCredit(Device $device): array {
+        throw new ApiCallDoesNotSupportedException('Demo SHS manufacturer does not support clearing meter credit.');
     }
 
     /**
@@ -122,6 +128,11 @@ class DemoShsManufacturerApi implements IManufacturerAPI, IManufacturerDeviceCon
     }
 
     private function logAction(TransactionDataContainer $transactionContainer, string $action): void {
+        // Tokens for unsold devices come from device control, which logs them against the device.
+        if (!$transactionContainer->appliancePerson instanceof AppliancePerson) {
+            return;
+        }
+
         event(new NewLogEvent([
             'user_id' => -1,
             'affected' => $transactionContainer->appliancePerson,

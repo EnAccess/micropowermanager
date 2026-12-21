@@ -41,11 +41,12 @@ For more details see the corresponding plugin's documentation.
 
 These environment variables control how the MicroPowerManager behaves as an application.
 
-| Environment Variable | Default      | Description                                                                                                                                                                                        |
-| -------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MPM_FRONTEND_URL`   | **Required** | The URL where MicroPowerManager frontend is located, this is **required** for email password reset and other related functionality that requires Knowledge of the frontend.                        |
-| `MPM_LOAD_DEMO_DATA` | `false`      | Whether or not the demo data should be loaded when the MicroPowerManager starts for the first time. Recommended for local development and demo environments. Optional for production environments. |
-| `MPM_FORCE_OPTIMIZE` | `false`      | Force Laravel optimization (`php artisan optimize`) on container startup even when not in production mode. Set to `true` to enable. Optimization runs automatically when `APP_ENV=production`.     |
+| Environment Variable      | Default      | Description                                                                                                                                                                                                                                 |
+| ------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MPM_FRONTEND_URL`        | **Required** | The URL where MicroPowerManager frontend is located, this is **required** for email password reset and other related functionality that requires Knowledge of the frontend.                                                                 |
+| `MPM_LOAD_DEMO_DATA`      | `false`      | Whether or not the demo data should be loaded when the MicroPowerManager starts for the first time. Recommended for local development and demo environments. Optional for production environments.                                          |
+| `MPM_DEMO_DATA_CUSTOMERS` | `250`        | Number of customers generated for the demo data. Devices, tickets, transactions, SMS and outstanding debts are generated as a ratio per customer, defined as constants in the demo seeders. Only used when `MPM_LOAD_DEMO_DATA` is enabled. |
+| `MPM_FORCE_OPTIMIZE`      | `false`      | Force Laravel optimization (`php artisan optimize`) on container startup even when not in production mode. Set to `true` to enable. Optimization runs automatically when `APP_ENV=production`.                                              |
 
 ### JSON Web Token Authentication (jwt-auth)
 
@@ -221,6 +222,14 @@ For detailed information see [WaveMoney Developer Documentation](https://partner
 | Environment Variable | Default                            | Description                                                                 |
 | -------------------- | ---------------------------------- | --------------------------------------------------------------------------- |
 | `WAVEMONEY_API_URL`  | **Required** (when plugin is used) | WaveMoney API URL. For example `https://preprodpayments.wavemoney.io:8107`. |
+
+#### StsMeterVend
+
+For detailed information see [STS Token Engine (nxt-sts)](sts-token-engine.md)
+
+| Environment Variable | Default                            | Description                                                                                                                         |
+| -------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `STS_API_URL`        | **Required** (when plugin is used) | URL of the nxt-sts token engine on the private network, for example `http://nxt-sts:8080`. Set it for the backend and queue worker. |
 
 #### Paystack
 

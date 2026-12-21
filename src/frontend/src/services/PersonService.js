@@ -1,6 +1,6 @@
 import moment from "moment"
 
-import { ErrorHandler } from "@/Helpers/ErrorHandler.js"
+import { ErrorHandler, toRequestError } from "@/Helpers/ErrorHandler.js"
 import { Paginator } from "@/Helpers/Paginator.js"
 import { convertObjectKeysToSnakeCase } from "@/Helpers/Utils.js"
 import Client from "@/repositories/Client/AxiosClient.js"
@@ -23,6 +23,7 @@ export class Person {
     this.city = null
     this.devices = []
     this.is_active = null
+    this.type = null
   }
 
   initialize(personData) {
@@ -40,6 +41,7 @@ export class Person {
     this.addresses = personData.addresses
     this.devices = personData.devices
     this.is_active = personData.is_active
+    this.type = personData.type
     this.agent_sold_appliance = personData.agent_sold_appliance
 
     return this
@@ -72,6 +74,7 @@ export class Person {
     this.lastUpdate = data.updated_at
     this.devices = data.devices
     this.is_active = data.is_active
+    this.type = data.type
     this.agent_sold_appliance = data.agent_sold_appliance
 
     return this
@@ -164,14 +167,10 @@ export class PersonService {
   async createPerson(personData) {
     try {
       const params = convertObjectKeysToSnakeCase(personData)
-      const { data, status, error } = await this.repository.create(params)
-      if (status !== 200 && status !== 201)
-        return new ErrorHandler(error, "http", status)
-
+      const { data } = await this.repository.create(params)
       return data.data
     } catch (e) {
-      const errorMessage = e.response.data.message
-      return new ErrorHandler(errorMessage, "http")
+      throw toRequestError(e)
     }
   }
 
@@ -195,6 +194,8 @@ export class PersonService {
         addresses: personData.addresses,
         devices: personData.devices,
         is_active: personData.is_active,
+        type: personData.type,
+        agentId: personData.agent?.id ?? null,
         onboardingJson: personData.onboarding_json ?? {},
       }
 

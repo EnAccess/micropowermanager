@@ -5,14 +5,12 @@
  */
 
 require("./bootstrap.js")
-import "leaflet/dist/leaflet.css"
 
 import App from "./App.vue"
 import i18n from "./i18n.js"
 import Default from "./layouts/Default.vue"
 import router from "./routes.js"
 import { MainSettingsService } from "./services/MainSettingsService.js"
-import { MapSettingsService } from "./services/MapSettingsService.js"
 import store from "./store/store.js"
 
 import {
@@ -21,6 +19,8 @@ import {
 } from "@/Helpers/PermissionGuard.js"
 import AgentTransactionDetail from "@/modules/Agent/AgentTransactionDetail.vue"
 import Settings from "@/modules/Settings/Configuration/MainSettings.vue"
+import PluginsTailStep from "@/modules/Settings/Configuration/PluginsTailStep.vue"
+import AirtelTransactionDetail from "@/modules/Transactions/AirtelTransactionDetail.vue"
 import FlutterwaveTransactionDetail from "@/modules/Transactions/FlutterwaveTransactionDetail.vue"
 import MesombTransactionDetail from "@/modules/Transactions/MesombTransactionDetail.vue"
 import PaystackTransactionDetail from "@/modules/Transactions/PaystackTransactionDetail.vue"
@@ -33,11 +33,16 @@ import VodacomMzTransactionDetail from "@/modules/Transactions/VodacomMzTransact
 import WaveComTransactionDetail from "@/modules/Transactions/WaveComTransactionDetail.vue"
 import WaveMoneyTransactionDetail from "@/modules/Transactions/WaveMoneyTransactionDetail.vue"
 import AfricasTalking from "@/plugins/africas-talking/modules/Overview/Credential.vue"
+import AirtelPaymentProvider from "@/plugins/airtel-payment-provider/modules/Overview/Credential.vue"
+import AirtelSmsGatewayOverview from "@/plugins/airtel-sms-gateway/modules/Overview/Overview.vue"
 import Angaza from "@/plugins/angaza-shs/modules/Overview/Credential.vue"
+import BuyiMeter from "@/plugins/buyi-meter/modules/Overview/Credential.vue"
 import Calin from "@/plugins/calin-meter/modules/Overview/Credential.vue"
+import CalinMeterV2 from "@/plugins/calin-meter-v2/modules/Overview/Credential.vue"
 import CalinSmart from "@/plugins/calin-smart-meter/modules/Overview/Credential.vue"
 import ChintMeter from "@/plugins/chint-meter/modules/Overview/Credential.vue"
 import DalyBms from "@/plugins/daly-bms/modules/Overview/Credential.vue"
+import EgoSmsGatewayOverview from "@/plugins/ego-sms-gateway/modules/Overview/Overview.vue"
 import FlutterwavePaymentProvider from "@/plugins/flutterwave-payment-provider/Component.vue"
 import GomeLong from "@/plugins/gome-long-meter/modules/Overview/Credential.vue"
 import Kelin from "@/plugins/kelin-meter/modules/Overview/Credential.vue"
@@ -62,48 +67,54 @@ import Snackbar from "@/shared/Snackbar.vue"
 Vue.component("default", Default)
 Vue.component("Snackbar", Snackbar)
 
-Vue.component("WaveComTransaction", WaveComTransaction)
-Vue.component("WaveComTransactionDetail", WaveComTransactionDetail)
-Vue.component("SwiftaTransactionDetail", SwiftaTransactionDetail)
-Vue.component("ThirdPartyTransactionDetail", ThirdPartyTransactionDetail)
-Vue.component("VodacomMzTransactionDetail", VodacomMzTransactionDetail)
-Vue.component("WaveMoneyTransactionDetail", WaveMoneyTransactionDetail)
+Vue.component("AgentTransactionDetail", AgentTransactionDetail)
+Vue.component("AirtelTransactionDetail", AirtelTransactionDetail)
+Vue.component("FlutterwaveTransactionDetail", FlutterwaveTransactionDetail)
+Vue.component("MesombTransactionDetail", MesombTransactionDetail)
 Vue.component("PaystackTransactionDetail", PaystackTransactionDetail)
 Vue.component("PesapalTransactionDetail", PesapalTransactionDetail)
 Vue.component("SafaricomTransactionDetail", SafaricomTransactionDetail)
-Vue.component("MesombTransactionDetail", MesombTransactionDetail)
-Vue.component("FlutterwaveTransactionDetail", FlutterwaveTransactionDetail)
-Vue.component("AgentTransactionDetail", AgentTransactionDetail)
 Vue.component("SmsTransactionDetail", SmsTransactionDetail)
+Vue.component("SwiftaTransactionDetail", SwiftaTransactionDetail)
+Vue.component("ThirdPartyTransactionDetail", ThirdPartyTransactionDetail)
+Vue.component("VodacomMzTransactionDetail", VodacomMzTransactionDetail)
+Vue.component("WaveComTransaction", WaveComTransaction)
+Vue.component("WaveComTransactionDetail", WaveComTransactionDetail)
+Vue.component("WaveMoneyTransactionDetail", WaveMoneyTransactionDetail)
 
 // Registration tail components. The registration tail keys each step on the
-// plugin's name (MpmPlugin.name), so these must be registered under that exact
-// name. A plugin without a registration step simply has no entry here.
+// plugin's slug (MpmPlugin value), so these must be registered under that exact
+// slug. A plugin without a registration step simply has no entry here.
 Vue.component("Settings", Settings)
-Vue.component("SparkMeter", Spark)
-Vue.component("SteamaMeter", Steamaco)
-Vue.component("CalinMeter", Calin)
-Vue.component("CalinSmartMeter", CalinSmart)
-Vue.component("KelinMeter", Kelin)
-Vue.component("StronMeter", Stron)
-Vue.component("ViberMessaging", Viber)
-Vue.component("WaveMoneyPayment", WaveMoney)
-Vue.component("MicroStarMeter", MicroStar)
-Vue.component("SunKingSHS", SunKing)
-Vue.component("GomeLongMeter", GomeLong)
-Vue.component("AngazaSHS", Angaza)
-Vue.component("DalyBms", DalyBms)
-Vue.component("PaystackPaymentProvider", PaystackPaymentProvider)
-Vue.component("PesapalPaymentProvider", PesapalPaymentProvider)
-Vue.component("AfricasTalking", AfricasTalking)
-Vue.component("ChintMeter", ChintMeter)
-Vue.component("Prospect", Prospect)
-Vue.component("TextbeeSmsGateway", TextbeeSmsGateway)
-Vue.component("SparkShs", SparkShs)
-Vue.component("SmsTransactionParser", SmsTransactionParserSetup)
-Vue.component("VodacomMzPaymentProvider", VodacomMzPaymentProvider)
-Vue.component("FlutterwavePaymentProvider", FlutterwavePaymentProvider)
-// NEW PLUGIN PLACEHOLDER (DO NOT REMOVE THIS LINE)
+Vue.component("Plugins", PluginsTailStep)
+Vue.component("africas_talking", AfricasTalking)
+Vue.component("airtel_payment_provider", AirtelPaymentProvider)
+Vue.component("airtel_sms_gateway", AirtelSmsGatewayOverview)
+Vue.component("angaza_shs", Angaza)
+Vue.component("buyi_meter", BuyiMeter)
+Vue.component("calin_meter", Calin)
+Vue.component("calin_meter_v2", CalinMeterV2)
+Vue.component("calin_smart_meter", CalinSmart)
+Vue.component("chint_meter", ChintMeter)
+Vue.component("daly_bms", DalyBms)
+Vue.component("ego_sms_gateway", EgoSmsGatewayOverview)
+Vue.component("flutterwave_payment_provider", FlutterwavePaymentProvider)
+Vue.component("gome_long_meter", GomeLong)
+Vue.component("kelin_meter", Kelin)
+Vue.component("micro_star_meter", MicroStar)
+Vue.component("paystack_payment_provider", PaystackPaymentProvider)
+Vue.component("pesapal_payment_provider", PesapalPaymentProvider)
+Vue.component("prospect", Prospect)
+Vue.component("sms_transaction_parser", SmsTransactionParserSetup)
+Vue.component("spark_meter", Spark)
+Vue.component("spark_shs", SparkShs)
+Vue.component("steama_meter", Steamaco)
+Vue.component("stron_meter", Stron)
+Vue.component("sun_king_shs", SunKing)
+Vue.component("textbee_sms_gateway", TextbeeSmsGateway)
+Vue.component("viber_messaging", Viber)
+Vue.component("vodacom_mz_payment_provider", VodacomMzPaymentProvider)
+Vue.component("wave_money_payment_provider", WaveMoney)
 
 const toArray = (value) => {
   if (!value) {
@@ -173,7 +184,6 @@ const app = new Vue({
   data() {
     return {
       mainSettingsService: new MainSettingsService(),
-      mapSettingService: new MapSettingsService(),
       resolution: {
         width: window.innerWidth,
         height: window.innerHeight,

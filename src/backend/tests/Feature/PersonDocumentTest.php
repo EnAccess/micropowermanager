@@ -9,11 +9,9 @@ use Database\Factories\UserFactory;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\CreateEnvironments;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class PersonDocumentTest extends TestCase {
-    use RefreshMultipleDatabases;
     use CreateEnvironments;
 
     public function testItUploadsAPdfDocumentForACustomer(): void {

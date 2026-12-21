@@ -213,9 +213,6 @@ class ClusterRevenueService {
             if (!isset($revenueAnalysis[$connectionType->name])) {
                 $revenueAnalysis[$connectionType->name] = $periods;
             }
-            if (!isset($revenueAnalysis['Total'])) {
-                $revenueAnalysis['Total'] = $periods;
-            }
 
             if ($period === 'weekly' || $period === 'weekMonth') {
                 $revenues = $this->getTransactionsForWeeklyPeriod($cluster->id, [$startDate, $endDate], $connectionType->id);
@@ -231,13 +228,10 @@ class ClusterRevenueService {
                 $revenueData = $revenue->toArray();
                 if ($period === 'monthly') {
                     $revenueAnalysis[$connectionType->name][$revenueData['period']] += $revenueData['revenue'];
-                    $revenueAnalysis['Total'][$revenueData['period']] += $revenueData['revenue'];
                 } elseif ($period === 'weekly') {
                     $revenueAnalysis[$connectionType->name][$revenueData['week']] += $revenueData['revenue'];
-                    $revenueAnalysis['Total'][$revenueData['week']] += $revenueData['revenue'];
                 } elseif ($period === 'weekMonth') {
                     $revenueAnalysis[$connectionType->name][$revenueData['period']][$revenueData['week']] += $revenueData['revenue'];
-                    $revenueAnalysis['Total'][$revenueData['period']][$revenueData['week']] += $revenueData['revenue'];
                 }
             }
         }
@@ -267,17 +261,12 @@ class ClusterRevenueService {
                 $revenueAnalysis[$connectionType->name] = $periods;
             }
 
-            if (!isset($revenueAnalysis['Total'])) {
-                $revenueAnalysis['Total'] = $periods;
-            }
-
             $revenues =
                 $this->getTransactionsForMonthlyPeriodById($clusterId, [$startDate, $endDate], $connectionType->id);
 
             foreach ($revenues as $revenue) {
                 $revenueData = $revenue->toArray();
                 $revenueAnalysis[$connectionType->name][$revenueData['period']] += $revenueData['revenue'];
-                $revenueAnalysis['Total'][$revenueData['period']] += $revenueData['revenue'];
             }
         }
         asort($revenueAnalysis);

@@ -350,7 +350,6 @@
 </template>
 
 <script>
-import defaultMarker from "leaflet/dist/images/marker-icon.png"
 import moment from "moment"
 
 import { computeRateAmount } from "@/Helpers/applianceRates.js"
@@ -461,7 +460,10 @@ export default {
         finalAmount: finalAmount === amount ? null : finalAmount,
         lastDueDate: this.sale.firstPaymentDate
           ? moment(this.sale.firstPaymentDate)
-              .add(count, this.sale.rateType === "weekly" ? "weeks" : "months")
+              .add(
+                count - 1,
+                this.sale.rateType === "weekly" ? "weeks" : "months",
+              )
               .format("DD MMM YYYY")
           : null,
       }
@@ -476,7 +478,7 @@ export default {
         case APPLIANCE_TYPE_E_BIKE_ID:
           return ICONS.E_BIKE
         default:
-          return defaultMarker
+          return null
       }
     },
     fallbackDeviceLocation() {

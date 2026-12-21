@@ -1,14 +1,14 @@
 <template>
   <div class="row">
     <widget :title="$tc('words.profile')">
-      <form class="md-layout" data-vv-scope="address">
+      <form class="md-layout" :data-vv-scope="formScope">
         <md-card class="md-layout-item md-size-100">
           <md-card-content>
             <div class="md-layout md-gutter">
               <div class="md-layout-item md-size-50 md-small-size-100">
                 <md-field
                   :class="{
-                    'md-invalid': errors.has('address.' + $tc('words.name')),
+                    'md-invalid': errors.has('profile.' + $tc('words.name')),
                   }"
                 >
                   <label>{{ $tc("words.name") }}</label>
@@ -20,7 +20,7 @@
                   />
                   <md-icon>create</md-icon>
                   <span class="md-error">
-                    {{ errors.first("address." + $tc("words.name")) }}
+                    {{ errors.first("profile." + $tc("words.name")) }}
                   </span>
                 </md-field>
               </div>
@@ -36,51 +36,6 @@
                   />
                   <md-icon>sms</md-icon>
                 </md-field>
-              </div>
-              <div class="md-layout-item md-size-50 md-small-size-100">
-                <template>
-                  <vue-tel-input
-                    id="phone"
-                    :key="`phone-${userService.user.id}-${refreshKey}`"
-                    :validCharactersOnly="true"
-                    mode="international"
-                    invalidMsg="invalid phone number"
-                    :disabledFetchingCountry="false"
-                    :disabledFormatting="false"
-                    placeholder="Enter a phone number"
-                    :required="true"
-                    :preferredCountries="['TZ', 'CM', 'KE', 'NG', 'UG']"
-                    autocomplete="off"
-                    :name="$tc('words.phone')"
-                    enabledCountryCode="true"
-                    v-model="userService.user.phone"
-                    @validate="validatePhone"
-                    @input="onPhoneInput"
-                  ></vue-tel-input>
-                  <span
-                    v-if="!phone.valid && firstStepClicked"
-                    style="color: red"
-                    class="md-error"
-                  >
-                    invalid phone number
-                  </span>
-                </template>
-              </div>
-              <div class="md-layout-item md-size-50 md-small-size-100">
-                <md-field>
-                  <label>{{ $tc("words.street") }}</label>
-                  <md-input v-model="userService.user.street" />
-                  <md-icon>contacts</md-icon>
-                </md-field>
-              </div>
-
-              <div class="md-layout-item md-size-50 md-small-size-100">
-                <city-autocomplete
-                  v-model="selectedCity"
-                  :name="$tc('words.city')"
-                  required
-                  :error="errors.first('address.' + $tc('words.city'))"
-                />
               </div>
               <div class="md-layout-item md-size-100">
                 <md-button
@@ -174,82 +129,43 @@
 import { notify } from "@/mixins/notify.js"
 import { UserPasswordService } from "@/services/UserPasswordService.js"
 import { UserService } from "@/services/UserService.js"
-import CityAutocomplete from "@/shared/CityAutocomplete.vue"
 import Widget from "@/shared/Widget.vue"
 
 export default {
   name: "Profile",
   mixins: [notify],
-  components: { CityAutocomplete, Widget },
+  components: { Widget },
   data() {
     return {
+      formScope: "profile",
       sending: false,
       modalVisibility: false,
-      selectedCity: null,
-      firstStepClicked: false,
-      refreshKey: 0,
       userService: new UserService(),
       passwordService: new UserPasswordService(),
-      phone: {
-        valid: true,
-      },
     }
-  },
-  computed: {
-    phoneInput: {
-      get() {
-        return typeof this.userService.user.phone === "string"
-          ? this.userService.user.phone
-          : ""
-      },
-      set(val) {
-        this.userService.user.phone = val
-      },
-    },
   },
   async mounted() {
     await this.getUser()
-    if (
-      !this.userService.user.phone ||
-      typeof this.userService.user.phone !== "string"
-    ) {
-      this.userService.user.phone = ""
-    }
   },
   methods: {
-    validatePhone(phone) {
-      this.phone = phone
-    },
-    onPhoneInput(_, phone) {
-      this.phone = phone
-    },
     async getUser() {
       try {
         await this.userService.get(
           this.$store.getters["auth/authenticationService"].authenticateUser.id,
         )
-        if (
-          !this.userService.user.phone ||
-          typeof this.userService.user.phone !== "string"
-        ) {
-          this.userService.user.phone = ""
-        }
-        this.selectedCity = this.userService.user.cityId ?? null
+        // Filling the fields counts as input to vee-validate; errors should
+        // only appear once the user edits or saves.
+        await this.$nextTick()
+        this.$validator.reset(this.formScope)
       } catch (error) {
         this.alertNotify("error", error.message)
       }
     },
     async updateDetails() {
-      this.firstStepClicked = true
+      const validation = await this.$validator.validateAll(this.formScope)
+      if (!validation) return
+
       this.sending = true
-      let validation = await this.$validator.validateAll("address")
-      if (!validation || !this.phone.valid) {
-        this.sending = false
-        return
-      }
-      if (this.selectedCity !== undefined) {
-        this.userService.user.cityId = this.selectedCity
-      }
       try {
         await this.userService.update()
         this.alertNotify("success", this.$tc("words.profile", 2))
@@ -257,8 +173,9 @@ export default {
         await this.getUser()
       } catch (error) {
         this.alertNotify("error", error.message)
+      } finally {
+        this.sending = false
       }
-      this.sending = false
     },
     async changePassword() {
       this.sending = true

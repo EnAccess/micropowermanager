@@ -31,6 +31,7 @@ src/frontend
   The `index.vue` file under a page folder represents the listing page of the page, while the `_id.vue` file represents the detail page.
   Since we are not using nuxt.js, routes need to be defined manually.
   You can find the routes in the `src/frontend/src/ExportedRoutes.js` file.
+  Plugin routes live in each plugin's own `src/frontend/src/plugins/<plugin>/routes.js`.
 
 ```sh
 src/frontend

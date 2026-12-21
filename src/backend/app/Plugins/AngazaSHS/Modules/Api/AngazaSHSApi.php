@@ -3,9 +3,11 @@
 namespace App\Plugins\AngazaSHS\Modules\Api;
 
 use App\DTO\TransactionDataContainer;
-use App\Enums\ManufacturerCapability;
+use App\Enums\VendingCapability;
 use App\Events\NewLogEvent;
-use App\Lib\IManufacturerAPI;
+use App\Exceptions\Manufacturer\ApiCallDoesNotSupportedException;
+use App\Lib\ITokenIssuer;
+use App\Models\AppliancePerson;
 use App\Models\Device;
 use App\Models\Token;
 use App\Plugins\AngazaSHS\Exceptions\AngazaApiResponseException;
@@ -15,7 +17,7 @@ use App\Plugins\AngazaSHS\Services\AngazaCredentialService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
-class AngazaSHSApi implements IManufacturerAPI {
+class AngazaSHSApi implements ITokenIssuer {
     public const API_CALL_UNIT_CREDIT = '/unit_credit';
 
     public function __construct(
@@ -25,17 +27,17 @@ class AngazaSHSApi implements IManufacturerAPI {
     ) {}
 
     /**
-     * @return list<ManufacturerCapability>
+     * @return list<VendingCapability>
      */
     public function capabilities(): array {
         return [
-            ManufacturerCapability::CreditToken,
-            ManufacturerCapability::UnlockToken,
-            ManufacturerCapability::ResetToken,
+            VendingCapability::AddCredit,
+            VendingCapability::UnlockPaygo,
+            VendingCapability::ResetCredit,
         ];
     }
 
-    public function chargeDevice(TransactionDataContainer $transactionContainer): array {
+    public function addCredit(TransactionDataContainer $transactionContainer): array {
         $transactionContainer->chargeAmount = $transactionContainer->creditDays();
         $transactionContainer->chargeUnit = Token::UNIT_DAYS;
         $transactionContainer->chargeType = Token::TYPE_TIME;
@@ -72,7 +74,7 @@ class AngazaSHSApi implements IManufacturerAPI {
     /**
      * @return array{token: string, token_type: string, token_unit: null, token_amount: null}
      */
-    public function unlockDevice(TransactionDataContainer $transactionContainer): array {
+    public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
         $device = $transactionContainer->device;
 
         $params = [
@@ -93,7 +95,7 @@ class AngazaSHSApi implements IManufacturerAPI {
 
         return [
             'token' => $token,
-            'token_type' => Token::TYPE_UNLOCK,
+            'token_type' => Token::TYPE_UNLOCK_PAYGO,
             'token_unit' => null,
             'token_amount' => null,
         ];
@@ -122,6 +124,11 @@ class AngazaSHSApi implements IManufacturerAPI {
     }
 
     private function logAction(TransactionDataContainer $transactionContainer, string $action): void {
+        // Tokens for unsold devices come from device control, which logs them against the device.
+        if (!$transactionContainer->appliancePerson instanceof AppliancePerson) {
+            return;
+        }
+
         event(new NewLogEvent([
             'user_id' => -1,
             'affected' => $transactionContainer->appliancePerson,
@@ -132,11 +139,11 @@ class AngazaSHSApi implements IManufacturerAPI {
     /**
      * Angaza credit is an absolute expiry rather than a running balance, so credit
      * until now leaves the unit with zero days. `credit_until_dt` takes either that
-     * timestamp or one of the sentinels {@see self::unlockDevice()} uses.
+     * timestamp or one of the sentinels {@see self::unlockPaygo()} uses.
      *
      * @return array{token: string, token_type: string, token_unit: null, token_amount: null}
      */
-    public function clearDevice(Device $device): ?array {
+    public function resetCredit(Device $device): array {
         $params = [
             'unit_number' => $device->device_serial,
             'state' => [
@@ -150,9 +157,13 @@ class AngazaSHSApi implements IManufacturerAPI {
 
         return [
             'token' => $response['_embedded']['latest_keycode']['keycode'],
-            'token_type' => Token::TYPE_RESET,
+            'token_type' => Token::TYPE_RESET_CREDIT,
             'token_unit' => null,
             'token_amount' => null,
         ];
+    }
+
+    public function clearCredit(Device $device): array {
+        throw new ApiCallDoesNotSupportedException('Angaza does not support clearing meter credit.');
     }
 }

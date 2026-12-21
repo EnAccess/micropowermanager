@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\InternationalPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CompanyRegistrationRequest extends FormRequest {
@@ -14,7 +15,7 @@ class CompanyRegistrationRequest extends FormRequest {
         return [
             'name' => ['required'],
             'address' => ['required'],
-            'phone' => ['required'],
+            'phone' => ['required', new InternationalPhoneNumber()],
             'email' => ['required', 'unique:database_proxies'],
         ];
     }

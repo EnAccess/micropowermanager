@@ -348,7 +348,7 @@ class TransactionService implements IAssociative, IBaseService {
             'token',
             'originalTransaction',
             'originalTransaction.conflicts',
-            'sms',
+            'triggeredMessage',
             'paymentHistories',
             'paymentHistories.paidFor',
             'device' => fn ($q) => $q->whereHas('person')->with(['device', 'person']),
@@ -374,6 +374,21 @@ class TransactionService implements IAssociative, IBaseService {
         }
 
         return $transaction;
+    }
+
+    /**
+     * The transactions whose token went to the device, which are exactly the ones
+     * the device's revenue is summed from.
+     *
+     * @return LengthAwarePaginator<int, Transaction>
+     */
+    public function getByDeviceSerial(string $serialNumber, int $perPage): LengthAwarePaginator {
+        return $this->transaction->newQuery()
+            ->with('token')
+            ->whereHas('token.device', fn ($query) => $query->where('device_serial', $serialNumber))
+            ->latest()
+            ->latest('id')
+            ->paginate($perPage);
     }
 
     /**

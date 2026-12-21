@@ -1,4 +1,4 @@
-import { ErrorHandler } from "@/Helpers/ErrorHandler.js"
+import { ErrorHandler, toRequestError } from "@/Helpers/ErrorHandler.js"
 import { Paginator } from "@/Helpers/Paginator.js"
 import UserRepository from "@/repositories/UserRepository.js"
 
@@ -12,9 +12,6 @@ export class UserService {
       id: null,
       name: null,
       email: null,
-      phone: null,
-      street: null,
-      cityId: null,
       roles: [],
     }
   }
@@ -23,12 +20,6 @@ export class UserService {
       id: user.id,
       name: user.name,
       email: user.email,
-      phone: user.address_details ? user.address_details.phone : null,
-      street: user.address_details ? user.address_details.street : null,
-      cityId:
-        user.address_details && user.address_details.city
-          ? user.address_details.city.id
-          : null,
       roles: user.roles,
     }
     return this.user
@@ -89,32 +80,10 @@ export class UserService {
       userDataPm.roles = this.user.roles
     }
 
-    // Update user basic info
     try {
-      const { status, error } = await this.repository.put(userDataPm)
-      if (status !== 200) {
-        return new ErrorHandler(error, "http", status)
-      }
+      await this.repository.put(userDataPm)
     } catch (e) {
-      let errorMessage = e.response?.data?.message || e.message
-      return new ErrorHandler(errorMessage, "http")
-    }
-
-    // Update address separately if needed
-    if (this.user.phone || this.user.street || this.user.cityId) {
-      const addressData = {
-        id: this.user.id,
-        name: this.user.name,
-        phone: this.user.phone,
-        street: this.user.street,
-        city_id: this.user.cityId,
-      }
-      try {
-        await this.repository.putAddress(addressData)
-      } catch (e) {
-        let errorMessage = e.response?.data?.message || e.message
-        return new ErrorHandler(errorMessage, "http")
-      }
+      throw toRequestError(e)
     }
 
     this.resetUser()
@@ -137,9 +106,6 @@ export class UserService {
       id: null,
       name: null,
       email: null,
-      phone: null,
-      street: null,
-      cityId: null,
     }
   }
 }

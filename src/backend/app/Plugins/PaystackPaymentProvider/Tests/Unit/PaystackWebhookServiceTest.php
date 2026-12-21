@@ -9,12 +9,9 @@ use App\Plugins\PaystackPaymentProvider\Models\PaystackTransaction;
 use App\Plugins\PaystackPaymentProvider\Services\PaystackWebhookService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class PaystackWebhookServiceTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private const int COMPANY_ID = 42;
 
     private function makeService(): PaystackWebhookService {

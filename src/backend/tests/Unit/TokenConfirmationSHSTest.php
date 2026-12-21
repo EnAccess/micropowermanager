@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Messaging\BodyParsers\TokenConfirmationSHS;
 use App\Models\Device;
 use App\Models\Person\Person;
 use App\Models\Token;
 use App\Models\Transaction\Transaction;
-use App\Sms\BodyParsers\TokenConfirmationSHS;
 use Tests\TestCase;
 
 class TokenConfirmationSHSTest extends TestCase {

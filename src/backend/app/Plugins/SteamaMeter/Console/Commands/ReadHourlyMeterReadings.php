@@ -3,23 +3,33 @@
 namespace App\Plugins\SteamaMeter\Console\Commands;
 
 use App\Console\Commands\AbstractSharedCommand;
+use App\Plugins\SteamaMeter\Providers\SteamaMeterServiceProvider;
+use App\Plugins\SteamaMeter\Services\SteamaCredentialService;
 use App\Plugins\SteamaMeter\Services\SteamaMeterReadingService;
 use App\Traits\ScheduledPluginCommand;
 use Carbon\Carbon;
 
 class ReadHourlyMeterReadings extends AbstractSharedCommand {
     use ScheduledPluginCommand;
-    public const MPM_PLUGIN_ID = 2;
 
     protected $signature = 'steama-meter:hourlyReadings';
     protected $description = 'Reads hourly meter readings.';
 
-    public function __construct(private SteamaMeterReadingService $steamaMeterReadingService) {
+    public function __construct(
+        private SteamaMeterReadingService $steamaMeterReadingService,
+        private SteamaCredentialService $steamaCredentialService,
+    ) {
         parent::__construct();
     }
 
     public function handle(): void {
-        if (!$this->checkForPluginStatusIsActive(self::MPM_PLUGIN_ID)) {
+        if (!$this->checkForPluginStatusIsActive(SteamaMeterServiceProvider::SLUG)) {
+            return;
+        }
+
+        if (!$this->steamaCredentialService->isAuthenticated()) {
+            $this->info('# Steama credentials not authenticated #');
+
             return;
         }
 

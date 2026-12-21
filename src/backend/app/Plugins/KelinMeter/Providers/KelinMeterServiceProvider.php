@@ -2,16 +2,14 @@
 
 namespace App\Plugins\KelinMeter\Providers;
 
+use App\Lib\IManufacturerPluginProvider;
 use App\Plugins\KelinMeter\Console\Commands\AccessTokenRefresher;
 use App\Plugins\KelinMeter\Console\Commands\DataSynchronizer;
 use App\Plugins\KelinMeter\Console\Commands\InstallPackage;
 use App\Plugins\KelinMeter\Console\Commands\ReadDailyMeterConsumptions;
 use App\Plugins\KelinMeter\Console\Commands\ReadMinutelyMeterConsumptions;
 use App\Plugins\KelinMeter\Console\Commands\UpdatePackage;
-use App\Plugins\KelinMeter\Http\Clients\KelinMeterApiClient;
 use App\Plugins\KelinMeter\KelinMeterApi;
-use App\Plugins\KelinMeter\Models\KelinCustomer;
-use App\Plugins\KelinMeter\Models\KelinMeter;
 use App\Plugins\KelinMeter\Models\KelinSyncSetting;
 use App\Plugins\KelinMeter\Models\KelinTransaction;
 use Illuminate\Console\Scheduling\Schedule;
@@ -19,7 +17,29 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\ServiceProvider;
 
-class KelinMeterServiceProvider extends ServiceProvider {
+class KelinMeterServiceProvider extends ServiceProvider implements IManufacturerPluginProvider {
+    public const string SLUG = 'kelin_meter';
+
+    public function slug(): string {
+        return self::SLUG;
+    }
+
+    public function displayName(): string {
+        return 'Kelin Meter';
+    }
+
+    public function description(): string {
+        return 'This plugin integrates Kelim meters to Micropowermanager. It uses username & password for creating tokens for energy.';
+    }
+
+    public function usageType(): string {
+        return 'mini-grid';
+    }
+
+    public function tokenIssuer(): string {
+        return KelinMeterApi::class;
+    }
+
     public function boot(Filesystem $filesystem): void {
         $this->app->register(RouteServiceProvider::class);
         $this->commands([
@@ -51,11 +71,5 @@ class KelinMeterServiceProvider extends ServiceProvider {
     public function register(): void {
         $this->app->register(EventServiceProvider::class);
         $this->app->register(ObserverServiceProvider::class);
-        $this->app->bind(KelinMeterApi::class, fn ($app): KelinMeterApi => new KelinMeterApi(
-            $app->make(KelinMeter::class),
-            $app->make(KelinCustomer::class),
-            $app->make(KelinMeterApiClient::class),
-        ));
-        $this->app->alias('KelinMeterApi', KelinMeterApi::class);
     }
 }

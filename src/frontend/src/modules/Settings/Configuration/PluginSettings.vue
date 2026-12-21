@@ -9,10 +9,10 @@
     <div class="md-layout md-gutter" v-if="visiblePlugins.length">
       <div
         v-for="plugin in visiblePlugins"
-        :key="plugin.id"
+        :key="plugin.slug"
         class="box md-layout-item md-size-25 md-small-size-50 md-xsmall-size-100"
       >
-        <div class="header-text">{{ plugin.name }}</div>
+        <div class="header-text">{{ plugin.label }}</div>
         <div
           class="usage-type-warning"
           v-if="plugin.checked && !plugin.plugin_for_usage_type"
@@ -41,6 +41,7 @@
 
 <script>
 import { notify } from "@/mixins/notify.js"
+import { MpmPluginService } from "@/services/MpmPluginService.js"
 import { PluginService } from "@/services/PluginService.js"
 
 export default {
@@ -49,25 +50,21 @@ export default {
   data() {
     return {
       pluginService: new PluginService(),
+      mpmPluginService: new MpmPluginService(),
+      plugins: [],
       progressing: false,
       searchTerm: "",
       switching: false,
     }
   },
-  props: {
-    plugins: {
-      type: Array,
-      required: true,
-    },
-    mainSettings: {
-      type: Object,
-      required: true,
-    },
-  },
   async created() {
     await this.$store.dispatch("settings/fetchPlugins")
+    await this.getPlugins()
   },
   computed: {
+    usageType() {
+      return this.$store.getters["settings/getMainSettings"].usageType ?? ""
+    },
     visiblePlugins: function () {
       const term = this.searchTerm.trim().toLowerCase()
 
@@ -76,18 +73,29 @@ export default {
           ...plugin,
           plugin_for_usage_type: this.validUsageType(
             plugin.usage_type,
-            this.mainSettings.usageType,
+            this.usageType,
           ),
         }))
         .filter((plugin) => plugin.plugin_for_usage_type || plugin.checked)
         .filter(
           (plugin) =>
             !term ||
-            `${plugin.name} ${plugin.description}`.toLowerCase().includes(term),
+            `${plugin.label} ${plugin.description}`
+              .toLowerCase()
+              .includes(term),
         )
     },
   },
   methods: {
+    async getPlugins() {
+      const mpmPlugins = await this.mpmPluginService.getMpmPlugins()
+      const enabledPlugins = this.$store.getters["settings/getEnabledPlugins"]
+
+      this.plugins = mpmPlugins.map((plugin) => ({
+        ...plugin,
+        checked: enabledPlugins.includes(plugin.slug),
+      }))
+    },
     async onSwitchChange(event, plugin) {
       this.switching = true
       this.progressing = true

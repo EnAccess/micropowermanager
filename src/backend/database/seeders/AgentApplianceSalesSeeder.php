@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Agent;
 use App\Models\AgentAssignedAppliances;
-use App\Models\AgentSoldAppliance;
 use App\Models\Appliance;
 use App\Models\ApplianceType;
 use App\Models\Device;
@@ -15,6 +14,8 @@ use App\Services\AgentSoldApplianceService;
 use Illuminate\Database\Seeder;
 
 class AgentApplianceSalesSeeder extends Seeder {
+    private const APPLIANCES_PER_AGENT = 2;
+
     /**
      * Run the database seeds.
      *
@@ -46,9 +47,8 @@ class AgentApplianceSalesSeeder extends Seeder {
             return;
         }
 
-        // Assign 2 unique Appliances to each Agent
         $assignedAppliances = $agents->flatMap(function ($agent) use ($appliances, $customers) {
-            return collect($appliances->shuffle()->take(2))->map(function ($appliance) use ($agent, $customers) {
+            return collect($appliances->shuffle()->take(self::APPLIANCES_PER_AGENT))->map(function ($appliance) use ($agent, $customers) {
                 return AgentAssignedAppliances::factory()->create([
                     'agent_id' => $agent->id,
                     'appliance_id' => $appliance->id,
@@ -58,12 +58,9 @@ class AgentApplianceSalesSeeder extends Seeder {
         });
 
         // Simulate Sales
-        $assignedAppliances->each(function ($assignedAppliance) use ($customers, $appliances) {
-            $soldAppliance = AgentSoldAppliance::factory()->create([
-                'agent_assigned_appliance_id' => $assignedAppliance->id,
-                'person_id' => $customers->random()->id,
-            ]);
+        $agentSoldApplianceService = app()->make(AgentSoldApplianceService::class);
 
+        $assignedAppliances->each(function ($assignedAppliance) use ($customers, $appliances, $agentSoldApplianceService) {
             $solarHomeSystem = SolarHomeSystem::factory()
                 ->for($appliances->random(), 'appliance')
                 ->for(Manufacturer::where('type', 'shs')->get()->random())
@@ -74,10 +71,9 @@ class AgentApplianceSalesSeeder extends Seeder {
                 ->create([
                     'device_serial' => $solarHomeSystem->serial_number,
                 ]);
-            // proccess sales
-            $agentSoldApplianceService = app()->make(AgentSoldApplianceService::class);
-            $agentSoldApplianceService->processSaleFromRequest($soldAppliance, [
+            $agentSoldApplianceService->sell([
                 'person_id' => $customers->random()->id,
+                'agent_assigned_appliance_id' => $assignedAppliance->id,
                 'first_payment_date' => now(),
                 'tenure' => 12,
                 'down_payment' => 1000,

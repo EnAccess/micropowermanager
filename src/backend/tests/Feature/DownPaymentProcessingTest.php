@@ -17,6 +17,7 @@ use App\Models\PaymentHistory;
 use App\Models\SolarHomeSystem;
 use App\Models\Token;
 use App\Models\Transaction\Transaction;
+use App\Plugins\DemoShsManufacturer\Providers\DemoShsManufacturerServiceProvider;
 use App\Services\AppliancePaymentService;
 use App\Services\CashTransactionService;
 use Carbon\Carbon;
@@ -112,6 +113,46 @@ class DownPaymentProcessingTest extends TestCase {
         );
     }
 
+    public function testInstallmentsPaidWithTheDepositBuyDaysBeyondTheLimit(): void {
+        $this->createTestData();
+        Queue::fake();
+        Event::fake([TransactionSuccessfulEvent::class]);
+
+        $device = $this->seedPaygoShs();
+        $appliancePersonId = $this->sell($device, ['cost' => 10000, 'rate' => 5, 'rate_type' => 'monthly', 'down_payment' => 5000]);
+
+        $transaction = $this->processDownPayment($device, 7000);
+
+        $rates = ApplianceRate::query()->where('appliance_person_id', $appliancePersonId)->oldest('due_date')->get();
+        $this->assertSame([0, 0, 0, 1000, 1000, 1000], $rates->pluck('remaining')->all());
+        $this->assertSame(Transaction::TYPE_DOWN_PAYMENT, $transaction->refresh()->type);
+        $this->assertSame(
+            AppliancePaymentService::DEFAULT_DOWN_PAYMENT_MAX_TOKEN_DAYS + 2 * $this->installmentPeriodInDays($rates),
+            (float) $this->vendToken()->token_amount,
+        );
+    }
+
+    public function testAnEnergyServicePaymentAboveTheDepositBuysDaysBeyondTheLimit(): void {
+        $this->createTestData();
+        Queue::fake();
+        Event::fake([TransactionSuccessfulEvent::class]);
+
+        $device = $this->seedPaygoShs();
+        $this->sell($device, [
+            'payment_type' => 'energy_service',
+            'down_payment' => 5000,
+            'price_per_day' => 100,
+            'minimum_payable_amount' => 100,
+        ]);
+
+        $this->processDownPayment($device, 6000);
+
+        $this->assertSame(
+            AppliancePaymentService::DEFAULT_DOWN_PAYMENT_MAX_TOKEN_DAYS + 10.0,
+            (float) $this->vendToken()->token_amount,
+        );
+    }
+
     public function testOnlyADepositCarriesTheTokenLimit(): void {
         $this->createTestData();
         Queue::fake();
@@ -165,7 +206,7 @@ class DownPaymentProcessingTest extends TestCase {
         $token = $this->vendToken();
 
         $this->assertSame(0, ApplianceRate::query()->where('appliance_person_id', $appliancePersonId)->sum('remaining'));
-        $this->assertSame(Token::TYPE_UNLOCK, $token->token_type);
+        $this->assertSame(Token::TYPE_UNLOCK_PAYGO, $token->token_type);
     }
 
     public function testAPaymentBelowTheDownPaymentIsRejected(): void {
@@ -213,6 +254,7 @@ class DownPaymentProcessingTest extends TestCase {
     }
 
     private function seedPaygoShs(): Device {
+        $this->activatePlugin(DemoShsManufacturerServiceProvider::SLUG);
         $manufacturer = ManufacturerFactory::new()->create(['type' => 'shs', 'api_name' => 'DemoShsManufacturerApi']);
         $appliance = ApplianceFactory::new()->create([
             'price' => 1000,

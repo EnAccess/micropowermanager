@@ -3,10 +3,12 @@
 namespace App\Plugins\SparkShs\Modules\Api;
 
 use App\DTO\TransactionDataContainer;
-use App\Enums\ManufacturerCapability;
+use App\Enums\VendingCapability;
 use App\Events\NewLogEvent;
-use App\Lib\IManufacturerAPI;
+use App\Exceptions\Manufacturer\ApiCallDoesNotSupportedException;
 use App\Lib\IManufacturerDeviceControl;
+use App\Lib\ITokenIssuer;
+use App\Models\AppliancePerson;
 use App\Models\Device;
 use App\Models\Token;
 use App\Plugins\SparkShs\Exceptions\SparkShsApiResponseException;
@@ -15,27 +17,27 @@ use App\Plugins\SparkShs\Models\SparkShsTransaction;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 
-class SparkShsApi implements IManufacturerAPI, IManufacturerDeviceControl {
+class SparkShsApi implements ITokenIssuer, IManufacturerDeviceControl {
     public function __construct(
         private SparkShsTransaction $sparkShsTransaction,
         private SparkShsApiClient $apiClient,
     ) {}
 
     /**
-     * @return list<ManufacturerCapability>
+     * @return list<VendingCapability>
      */
     public function capabilities(): array {
         return [
-            ManufacturerCapability::CreditToken,
-            ManufacturerCapability::UnlockToken,
-            ManufacturerCapability::ResetToken,
+            VendingCapability::AddCredit,
+            VendingCapability::UnlockPaygo,
+            VendingCapability::ResetCredit,
         ];
     }
 
     /**
      * @return array{token: string, token_type: string, token_unit: string, token_amount: float}
      */
-    public function chargeDevice(TransactionDataContainer $transactionContainer): array {
+    public function addCredit(TransactionDataContainer $transactionContainer): array {
         $transactionContainer->chargeAmount = $transactionContainer->creditDays();
         $transactionContainer->chargeUnit = Token::UNIT_DAYS;
         $transactionContainer->chargeType = Token::TYPE_TIME;
@@ -70,7 +72,7 @@ class SparkShsApi implements IManufacturerAPI, IManufacturerDeviceControl {
     /**
      * @return array{token: string, token_type: string, token_unit: null, token_amount: null}
      */
-    public function unlockDevice(TransactionDataContainer $transactionContainer): array {
+    public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
         $deviceSerial = $transactionContainer->device->device_serial;
 
         $payload = [
@@ -87,7 +89,7 @@ class SparkShsApi implements IManufacturerAPI, IManufacturerDeviceControl {
 
         return [
             'token' => $response['token'],
-            'token_type' => Token::TYPE_UNLOCK,
+            'token_type' => Token::TYPE_UNLOCK_PAYGO,
             'token_unit' => null,
             'token_amount' => null,
         ];
@@ -103,6 +105,11 @@ class SparkShsApi implements IManufacturerAPI, IManufacturerDeviceControl {
     }
 
     private function logAction(TransactionDataContainer $transactionContainer, string $action): void {
+        // Tokens for unsold devices come from device control, which logs them against the device.
+        if (!$transactionContainer->appliancePerson instanceof AppliancePerson) {
+            return;
+        }
+
         event(new NewLogEvent([
             'user_id' => -1,
             'affected' => $transactionContainer->appliancePerson,
@@ -115,7 +122,7 @@ class SparkShsApi implements IManufacturerAPI, IManufacturerDeviceControl {
      *
      * @return array{token: string, token_type: string, token_unit: null, token_amount: null}
      */
-    public function clearDevice(Device $device): ?array {
+    public function resetCredit(Device $device): array {
         $response = $this->apiClient->post(
             "products/kits/{$device->device_serial}/tokens",
             ['type' => 'reset']
@@ -129,10 +136,14 @@ class SparkShsApi implements IManufacturerAPI, IManufacturerDeviceControl {
 
         return [
             'token' => $response['token'],
-            'token_type' => Token::TYPE_RESET,
+            'token_type' => Token::TYPE_RESET_CREDIT,
             'token_unit' => null,
             'token_amount' => null,
         ];
+    }
+
+    public function clearCredit(Device $device): array {
+        throw new ApiCallDoesNotSupportedException('Spark SHS does not support clearing meter credit.');
     }
 
     /**

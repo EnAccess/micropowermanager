@@ -65,7 +65,7 @@ class ViberContactService implements IBaseService {
         return $this->viberContact->newQuery()->where('registered_meter_serial_number', $meterSerialNumber)->first();
     }
 
-    public function getByViberId(int $viberId): ?ViberContact {
+    public function getByViberId(string $viberId): ?ViberContact {
         return $this->viberContact->newQuery()->where('viber_id', $viberId)->first();
     }
 }

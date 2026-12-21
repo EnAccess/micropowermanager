@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\RateType;
 use App\Events\PaymentSuccessEvent;
 use App\Models\Appliance;
 use App\Models\AppliancePerson;
@@ -14,10 +15,13 @@ use App\Models\Transaction\CashTransaction;
 use App\Models\Transaction\Transaction;
 use App\Models\User;
 use App\Services\DatabaseProxyManagerService;
+use App\Utils\DemoCompany;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
 class OutstandingDebtsSeeder extends Seeder {
+    private const OUTSTANDING_DEBTS_PER_CUSTOMER = 0.08;
+
     public function __construct(
         private DatabaseProxyManagerService $databaseProxyManagerService,
     ) {
@@ -44,7 +48,7 @@ class OutstandingDebtsSeeder extends Seeder {
         }
 
         $demoUser = User::first();
-        $count = rand(15, 25);
+        $count = DemoCompany::perCustomer(self::OUTSTANDING_DEBTS_PER_CUSTOMER);
 
         for ($i = 0; $i < $count; ++$i) {
             $device = $devices->random();
@@ -151,6 +155,7 @@ class OutstandingDebtsSeeder extends Seeder {
             'device_serial' => $device->device_serial,
             'total_cost' => $appliance->price,
             'rate_count' => $rateCount,
+            'rate_type' => RateType::Monthly,
             'down_payment' => 0,
             'first_payment_date' => Carbon::now()->subMonths($monthsAgo),
             'creator_type' => 'user',

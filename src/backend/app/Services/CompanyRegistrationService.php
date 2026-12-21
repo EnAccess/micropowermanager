@@ -16,10 +16,8 @@ class CompanyRegistrationService {
     public function __construct(
         private CompanyService $companyService,
         private CompanyDatabaseService $companyDatabaseService,
-        private PluginsService $pluginsService,
         private UserService $userService,
         private DatabaseProxyManagerService $databaseProxyManagerService,
-        private MpmPluginService $mpmPluginService,
         private RegistrationTailService $registrationTailService,
         private MainSettingsService $mainSettingsService,
         private DatabaseProxy $databaseProxy,
@@ -30,7 +28,6 @@ class CompanyRegistrationService {
      *
      * @param array{name: string, address: string, phone: string, email: string, country_id: int} $companyData
      * @param array{name: string, password: string, email: string}                                $adminData
-     * @param array<array{id: int}>                                                               $plugins
      *
      * @throws CompanyAlreadyExistsException
      * @throws OwnerEmailAlreadyExistsException
@@ -39,8 +36,6 @@ class CompanyRegistrationService {
     public function register(
         array $companyData,
         array $adminData,
-        array $plugins,
-        string $usageType,
     ): Company {
         // Pre-validation: Check if owner email already exists before any database operations
         $this->validateOwnerEmailDoesNotExist($adminData['email']);
@@ -69,7 +64,7 @@ class CompanyRegistrationService {
 
             // Step 4: Setup tenant data in a transaction
             DB::connection('micro_power_manager')->beginTransaction();
-            $this->setupTenantData($company, $adminData, $plugins, $usageType);
+            $this->setupTenantData($company, $adminData);
             DB::connection('micro_power_manager')->commit();
 
             return $company;
@@ -162,20 +157,14 @@ class CompanyRegistrationService {
     }
 
     /**
-     * Setup all tenant data (roles, users, settings, plugins) within a transaction.
+     * Setup all tenant data (roles, users, settings, registration tail) within a transaction.
      *
      * @param array{name: string, password: string, email: string} $adminData
-     * @param array<array{id: int}>                                $plugins
      */
-    private function setupTenantData(
-        Company $company,
-        array $adminData,
-        array $plugins,
-        string $usageType,
-    ): void {
+    private function setupTenantData(Company $company, array $adminData): void {
         $this->databaseProxyManagerService->runForCompany(
             $company->id,
-            function () use ($company, $adminData, $plugins, $usageType) {
+            function () use ($company, $adminData) {
                 DB::connection('tenant')->beginTransaction();
 
                 try {
@@ -197,10 +186,10 @@ class CompanyRegistrationService {
                     $mainSettings = $this->mainSettingsService->getAll()->first();
                     $this->mainSettingsService->update(
                         $mainSettings,
-                        ['company_name' => $company->name, 'usage_type' => $usageType]
+                        ['company_name' => $company->name]
                     );
 
-                    $this->setupPluginsAndRegistrationTail($plugins);
+                    $this->setupRegistrationTail();
 
                     DB::connection('tenant')->commit();
                 } catch (\Exception $e) {
@@ -212,23 +201,11 @@ class CompanyRegistrationService {
     }
 
     /**
-     * Setup plugins and registration tail.
-     *
-     * @param array<array{id: int}> $plugins
+     * The usage type (part of `Settings`) narrows the plugins offered in `Plugins`, so it comes first.
      */
-    private function setupPluginsAndRegistrationTail(array $plugins): void {
-        $this->registrationTailService->create(['component' => 'Settings', 'adjusted' => false]);
-
-        foreach ($plugins as $plugin) {
-            $pluginData = [
-                'mpm_plugin_id' => $plugin['id'],
-                'status' => 1,
-            ];
-            $this->pluginsService->create($pluginData);
-
-            $mpmPlugin = $this->mpmPluginService->getById($plugin['id']);
-            $this->registrationTailService->create($mpmPlugin->toRegistrationTailEntry());
-            Artisan::call($mpmPlugin->installation_command);
+    private function setupRegistrationTail(): void {
+        foreach (['Settings', 'Plugins'] as $component) {
+            $this->registrationTailService->create(['component' => $component, 'adjusted' => false]);
         }
     }
 

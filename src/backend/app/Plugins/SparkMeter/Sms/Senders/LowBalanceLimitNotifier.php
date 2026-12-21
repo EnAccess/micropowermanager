@@ -2,9 +2,9 @@
 
 namespace App\Plugins\SparkMeter\Sms\Senders;
 
-use App\Sms\Senders\SmsSender;
+use App\Messaging\Senders\MessageSender;
 
-class LowBalanceLimitNotifier extends SmsSender {
+class LowBalanceLimitNotifier extends MessageSender {
     /** @var array<string, string>|null */
     protected ?array $references = [
         'header' => 'SparkSmsLowBalanceHeader',

@@ -3,10 +3,10 @@
 namespace App\Plugins\DalyBms\Modules\Api;
 
 use App\DTO\TransactionDataContainer;
-use App\Enums\ManufacturerCapability;
+use App\Enums\VendingCapability;
 use App\Events\NewLogEvent;
 use App\Exceptions\Manufacturer\ApiCallDoesNotSupportedException;
-use App\Lib\IManufacturerAPI;
+use App\Lib\ITokenIssuer;
 use App\Models\Device;
 use App\Models\EBike;
 use App\Models\Token;
@@ -17,7 +17,7 @@ use App\Plugins\DalyBms\Services\DalyBmsCredentialService;
 use App\Services\EBikeService;
 use Illuminate\Support\Facades\Log;
 
-class DalyBmsApi implements IManufacturerAPI {
+class DalyBmsApi implements ITokenIssuer {
     // works with query params
     public const COMMAND_DEVICES_LIST = '/Monitor/Refresh';
     // works with query params
@@ -123,15 +123,15 @@ class DalyBmsApi implements IManufacturerAPI {
     }
 
     /**
-     * @return list<ManufacturerCapability>
+     * @return list<VendingCapability>
      */
     public function capabilities(): array {
         return [
-            ManufacturerCapability::CreditToken,
+            VendingCapability::AddCredit,
         ];
     }
 
-    public function chargeDevice(TransactionDataContainer $transactionContainer): array {
+    public function addCredit(TransactionDataContainer $transactionContainer): array {
         $transactionId = $transactionContainer->transaction->id;
         $transactionContainer->chargeAmount = $transactionContainer->creditDays();
         $transactionContainer->chargeUnit = Token::UNIT_DAYS;
@@ -172,16 +172,25 @@ class DalyBmsApi implements IManufacturerAPI {
      *
      * @throws ApiCallDoesNotSupportedException
      */
-    public function unlockDevice(TransactionDataContainer $transactionContainer): array {
+    public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
         throw new ApiCallDoesNotSupportedException('This api call does not supported');
     }
 
     /**
-     * @return array<string,mixed>|null
+     * @return array<string, mixed>
      *
      * @throws ApiCallDoesNotSupportedException
      */
-    public function clearDevice(Device $device): ?array {
+    public function resetCredit(Device $device): array {
+        throw new ApiCallDoesNotSupportedException('This api call does not supported');
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws ApiCallDoesNotSupportedException
+     */
+    public function clearCredit(Device $device): array {
         throw new ApiCallDoesNotSupportedException('This api call does not supported');
     }
 }

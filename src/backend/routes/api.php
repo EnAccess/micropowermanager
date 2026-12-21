@@ -33,7 +33,7 @@ use App\Http\Controllers\ImportStatusController;
 use App\Http\Controllers\MainSettingsController;
 use App\Http\Controllers\MaintenanceUserController;
 use App\Http\Controllers\ManufacturerController;
-use App\Http\Controllers\MapSettingsController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MeterGeographicalInformationController;
 use App\Http\Controllers\MiniGridController;
 use App\Http\Controllers\MiniGridDashboardCacheController;
@@ -56,7 +56,6 @@ use App\Http\Controllers\SettingsExportController;
 use App\Http\Controllers\SettingsImportController;
 use App\Http\Controllers\SmsApplianceRemindRateController;
 use App\Http\Controllers\SmsBodyController;
-use App\Http\Controllers\SmsController;
 use App\Http\Controllers\SmsResendInformationKeyController;
 use App\Http\Controllers\SmsVariableDefaultValueController;
 use App\Http\Controllers\SolarHomeSystemController;
@@ -68,7 +67,6 @@ use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransactionExportController;
 use App\Http\Controllers\TransactionImportController;
 use App\Http\Controllers\UsageTypeController;
-use App\Http\Controllers\UserAddressController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserPasswordController;
 use App\Http\Controllers\UserPermissionExportController;
@@ -118,11 +116,6 @@ Route::group(['prefix' => 'users', 'middleware' => 'auth:api'], static function 
     Route::get('/{user}', [UserController::class, 'show'])->middleware('can:view,user');
     Route::get('/', [UserController::class, 'index'])->middleware('permission:users');
 
-    Route::group(['prefix' => '/{user}/addresses'], static function () {
-        Route::post('/', [UserAddressController::class, 'store'])->middleware('permission:users');
-        Route::put('/', [UserAddressController::class, 'update'])->middleware('can:update,user');
-        Route::get('/', [UserAddressController::class, 'show'])->middleware('can:view,user');
-    });
     Route::group(['prefix' => '/password'], static function () {
         Route::put('/{user}', [UserPasswordController::class, 'update'])->middleware('permission:users');
     });
@@ -274,13 +267,6 @@ Route::group(['prefix' => 'person-documents', 'middleware' => 'auth:api'], stati
     Route::get('/{personDocument}/download', [PersonDocumentController::class, 'show'])->middleware('permission:customers');
     Route::delete('/{personDocument}', [PersonDocumentController::class, 'destroy'])->middleware('permission:customers');
 });
-// Map Settings
-Route::group(['prefix' => 'map-settings'], static function () {
-    Route::get('/', [MapSettingsController::class, 'index']);
-    Route::get('/key/{key}', [MapSettingsController::class, 'checkBingApiKey']);
-    Route::put('/{mapSettings}', [MapSettingsController::class, 'update'])
-        ->middleware('auth:api');
-});
 
 // Settings
 Route::group(['prefix' => 'settings'], static function () {
@@ -288,7 +274,7 @@ Route::group(['prefix' => 'settings'], static function () {
     // update requires auth and permission
     Route::put('/main/{mainSettings}', [MainSettingsController::class, 'update'])
         ->middleware(['auth:api', 'permission:settings']);
-    Route::get('/sms-gateways', [MainSettingsController::class, 'getAvailableSmsGateways'])
+    Route::get('/messaging-providers', [MainSettingsController::class, 'messagingProviders'])
         ->middleware('permission:settings');
     Route::get('/currency-list', [CurrencyController::class, 'index']);
 });
@@ -329,16 +315,16 @@ Route::group(['prefix' => 'revenue', 'middleware' => 'auth:api'], static functio
     Route::post('/trends/{id}', [RevenueController::class, 'trending']);
     Route::get('/tickets/{id}', [RevenueController::class, 'ticketData']);
 });
-// Sms
-Route::group(['prefix' => 'sms', 'middleware' => 'auth:api'], static function () {
-    Route::get('/{number}', [SmsController::class, 'show']);
-    Route::get('/phone/{number}', [SmsController::class, 'byPhone']);
+// Messages
+Route::group(['prefix' => 'messages', 'middleware' => 'auth:api'], static function () {
+    Route::get('/{number}', [MessageController::class, 'show']);
+    Route::get('/phone/{number}', [MessageController::class, 'byPhone']);
 
-    Route::get('/', [SmsController::class, 'index']);
-    Route::get('search/{search}', [SmsController::class, 'search']);
-    Route::post('/storeandsend', [SmsController::class, 'storeAndSend']);
-    Route::post('/', [SmsController::class, 'store']);
-    Route::post('/bulk', [SmsController::class, 'storeBulk']);
+    Route::get('/', [MessageController::class, 'index']);
+    Route::get('search/{search}', [MessageController::class, 'search']);
+    Route::post('/storeandsend', [MessageController::class, 'storeAndSend']);
+    Route::post('/', [MessageController::class, 'store']);
+    Route::post('/bulk', [MessageController::class, 'storeBulk']);
 });
 
 // Sub-Connection-Types
@@ -389,7 +375,7 @@ Route::group(['prefix' => 'registration-tails'], static function () {
 });
 Route::group(['prefix' => 'plugins'], static function () {
     Route::get('/', [PluginController::class, 'index'])->middleware('permission:plugins');
-    Route::put('/{mpmPluginId}', [PluginController::class, 'update'])->middleware('permission:plugins');
+    Route::put('/{mpmPlugin}', [PluginController::class, 'update'])->middleware('permission:plugins');
 });
 
 // API Keys management (requires web client auth token and admin permission)
@@ -411,6 +397,8 @@ Route::group(['prefix' => 'devices', 'middleware' => 'auth:api'], static functio
     Route::get('/{device}/device-info', [DeviceController::class, 'deviceInfo']);
     Route::get('/{device}/capabilities', [DeviceController::class, 'capabilities'])->middleware('permission:transactions');
     Route::post('/{device}/token', [DeviceController::class, 'generateToken'])->middleware('permission:transactions');
+    Route::get('/{device}/vending-plugins', [DeviceController::class, 'vendingPlugins'])->middleware('permission:transactions');
+    Route::put('/{device}/vending-plugin', [DeviceController::class, 'updateVendingPlugin'])->middleware('permission:transactions');
     Route::post('/geoinformation/', [DeviceController::class, 'updateGeoInformation']);
 });
 Route::group(['prefix' => 'solar-home-systems', 'middleware' => 'auth:api'], static function () {
@@ -419,6 +407,7 @@ Route::group(['prefix' => 'solar-home-systems', 'middleware' => 'auth:api'], sta
     Route::get('/search', [SolarHomeSystemController::class, 'search']);
     Route::get('/{id}', [SolarHomeSystemController::class, 'show']);
     Route::put('/{id}', [SolarHomeSystemController::class, 'update']);
+    Route::delete('/{id}', [SolarHomeSystemController::class, 'destroy']);
     Route::get('/{id}/transactions', [SolarHomeSystemController::class, 'transactions']);
 });
 Route::group(['prefix' => 'e-bikes', 'middleware' => 'auth:api'], static function () {

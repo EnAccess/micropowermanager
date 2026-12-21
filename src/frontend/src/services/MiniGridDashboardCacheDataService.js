@@ -15,9 +15,9 @@ export class MiniGridDashboardCacheDataService {
     }
   }
 
-  async update(from = null, to = null) {
+  async update(from = null, to = null, miniGridId = null) {
     try {
-      const response = await this.repository.update(from, to)
+      const response = await this.repository.update(from, to, miniGridId)
       return this.responseValidator(response)
     } catch (e) {
       return new ErrorHandler(e.response.data.message, "http")

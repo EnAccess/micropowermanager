@@ -2,8 +2,8 @@
 
 namespace App\Plugins\SteamaMeter\Sms\BodyParsers;
 
+use App\Messaging\BodyParsers\SmsBodyParser;
 use App\Plugins\SteamaMeter\Models\SteamaCustomer;
-use App\Sms\BodyParsers\SmsBodyParser;
 
 class SteamaSmsBalanceFeedbackHeader extends SmsBodyParser {
     protected $variables = ['name', 'surname'];

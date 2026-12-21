@@ -48,33 +48,22 @@ class AgentSoldApplianceController extends Controller {
     /**
      * Sell an appliance to a customer.
      *
-     * `payment_provider` is one of the IDs returned by the payment providers endpoint;
-     * omit it (or send `0`) to record the down payment as cash the agent collected.
+     * `payment_provider` is one of the slugs returned by the payment providers endpoint;
+     * omit it (or send `cash`) to record the down payment as cash the agent collected.
      * A provider payment that the provider rejects rolls the whole sale back.
+     * A `device_serial` already assigned to a customer is rejected.
      *
      * The down payment is collected asynchronously; `transaction_id` is what the field app polls
      * the token for.
      */
     public function store(CreateAgentSoldApplianceRequest $request): JsonResponse {
-        $soldApplianceData = $request->only(['person_id', 'agent_assigned_appliance_id']);
-
-        try {
-            DB::connection('tenant')->beginTransaction();
-
-            $soldAppliance = $this->agentSoldApplianceService->create($soldApplianceData);
-            $result = $this->agentSoldApplianceService->processSaleFromRequest($soldAppliance, $request->all());
-
-            DB::connection('tenant')->commit();
-        } catch (\Exception $e) {
-            DB::connection('tenant')->rollBack();
-            throw $e;
-        }
+        $result = $this->agentSoldApplianceService->sell($request->all());
 
         $this->dispatchWhenImmediate($request, $result);
 
         return ApiResource::make(array_merge(
             [
-                'appliance_person' => $soldAppliance,
+                'appliance_person' => $result['sold_appliance'],
                 'transaction_id' => $result['transaction']?->id,
             ],
             $result['provider_data'],
@@ -84,14 +73,14 @@ class AgentSoldApplianceController extends Controller {
     /**
      * Pay an installment of an appliance sold to a customer.
      *
-     * `payment_provider` is one of the IDs returned by the payment providers endpoint;
-     * omit it (or send `0`) to record cash the agent collected. Poll the transaction status
+     * `payment_provider` is one of the slugs returned by the payment providers endpoint;
+     * omit it (or send `cash`) to record cash the agent collected. Poll the transaction status
      * endpoint with the returned `transaction_id` for the outcome of a provider payment.
      */
     public function storePayment(int $appliancePersonId, AgentAppliancePaymentRequest $request): ApiResource {
         $agent = $this->agentService->getByAuthenticatedUser();
         $appliancePerson = $this->agentSoldApplianceService->findForAgent($agent, $appliancePersonId);
-        $providerId = $request->integer('payment_provider');
+        $provider = PaymentInitiationProvider::fromRequestValue($request->input('payment_provider'));
         $amount = $request->float('amount');
 
         try {
@@ -99,12 +88,12 @@ class AgentSoldApplianceController extends Controller {
 
             $applianceDetail = $this->appliancePersonService->getSoldApplianceDetails($appliancePerson->id);
 
-            $result = $providerId === PaymentInitiationProvider::Cash->value
+            $result = $provider === PaymentInitiationProvider::Cash
                 ? $this->collectCashInstallment($agent, $applianceDetail, $amount)
                 : $this->appliancePaymentService->initiateInstallmentPayment(
                     $applianceDetail,
                     $amount,
-                    $providerId,
+                    $provider,
                     $request->has('payer_phone') ? $request->string('payer_phone')->toString() : null,
                     $agent->id,
                 );

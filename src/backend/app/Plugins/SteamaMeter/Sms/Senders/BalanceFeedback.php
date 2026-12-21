@@ -2,9 +2,9 @@
 
 namespace App\Plugins\SteamaMeter\Sms\Senders;
 
-use App\Sms\Senders\SmsSender;
+use App\Messaging\Senders\MessageSender;
 
-class BalanceFeedback extends SmsSender {
+class BalanceFeedback extends MessageSender {
     /** @var array<string, string>|null */
     protected ?array $references = [
         'header' => 'SteamaSmsBalanceFeedbackHeader',

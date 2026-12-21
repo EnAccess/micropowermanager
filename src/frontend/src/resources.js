@@ -1,12 +1,6 @@
 export let resources = {
-  sms: {
-    list: "/api/sms",
-    byPhone: "/api/sms/phone",
-    search: "/api/sms/search/",
-    groups: "/api/connection-groups",
-    types: "/api/connection-types",
-    send: "/api/sms/storeandsend",
-    bulk: "/api/sms/bulk",
+  messages: {
+    list: "/api/messages",
   },
   reports: {
     weekly: {

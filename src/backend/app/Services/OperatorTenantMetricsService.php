@@ -23,18 +23,11 @@ use Propaganistas\LaravelPhone\PhoneNumber;
  * assumes the `tenant` connection is already bound to the company being read.
  */
 class OperatorTenantMetricsService {
-    private const string COUNTRY_NAMES_PATH = 'data/countries.json';
-
-    /** @var array<string, string>|null */
-    private ?array $countryNames = null;
-
     /**
-     * @param array<int, string>    $pluginNamesByMpmPluginId
      * @param array<string, string> $usageTypeNamesByValue
      */
     public function collect(
         Company $company,
-        array $pluginNamesByMpmPluginId,
         array $usageTypeNamesByValue,
     ): OperatorTenantSnapshot {
         $periods = OperatorPlatformSnapshot::periods();
@@ -73,7 +66,7 @@ class OperatorTenantMetricsService {
             transactionsLastMonth: $monthlyTransactions[$previousPeriod] ?? 0,
             volumeThisMonth: $transactions['volume_per_period'][$currentPeriod] ?? 0.0,
             currency: $settings['currency'],
-            plugins: $this->pluginNames($pluginNamesByMpmPluginId),
+            plugins: $this->pluginNames(),
             activity: $this->activity($transactionsThisMonth, $customers['new_this_month'], $shsSales['this_month']),
         );
     }
@@ -241,26 +234,17 @@ class OperatorTenantMetricsService {
     }
 
     /**
-     * @param array<int, string> $pluginNamesByMpmPluginId
-     *
      * @return list<string>
      */
-    private function pluginNames(array $pluginNamesByMpmPluginId): array {
-        $enabledIds = DB::connection('tenant')->table('plugins')
+    private function pluginNames(): array {
+        return DB::connection('tenant')->table('plugins')
             ->where('status', 1)
-            ->pluck('mpm_plugin_id')
+            ->pluck('mpm_plugin_slug')
+            ->map(fn (string $slug): ?string => resolve(MpmPluginCatalog::class)->find($slug)?->displayName())
+            ->filter()
+            ->sort()
+            ->values()
             ->all();
-
-        $names = [];
-        foreach ($enabledIds as $id) {
-            if (isset($pluginNamesByMpmPluginId[(int) $id])) {
-                $names[] = $pluginNamesByMpmPluginId[(int) $id];
-            }
-        }
-
-        sort($names);
-
-        return $names;
     }
 
     /**
@@ -298,19 +282,17 @@ class OperatorTenantMetricsService {
     }
 
     private function countryName(string $countryCode): ?string {
-        if ($this->countryNames === null) {
-            $contents = file_get_contents(resource_path(self::COUNTRY_NAMES_PATH));
-            $decoded = $contents === false ? null : json_decode($contents, true);
-            $this->countryNames = is_array($decoded) ? $decoded : [];
-        }
+        $countryName = DB::connection('tenant')->table('countries')
+            ->where('country_code', $countryCode)
+            ->value('country_name');
 
-        return $this->countryNames[$countryCode] ?? null;
+        return $countryName === null ? null : (string) $countryName;
     }
 
     /** @return list<array{type: string, at: string|null, count: int|null, detail: string|null}> */
     private function activity(int $transactionsThisMonth, int $newCustomersThisMonth, int $shsSoldThisMonth): array {
         $lastTariffChangeAt = DB::connection('tenant')->table('tariffs')->max('updated_at');
-        $lastSmsSentAt = DB::connection('tenant')->table('sms')->where('direction', 1)->max('created_at');
+        $lastSmsSentAt = DB::connection('tenant')->table('messages')->where('direction', 1)->max('created_at');
 
         $entries = [
             [

@@ -9,12 +9,9 @@ use App\Plugins\FlutterwavePaymentProvider\Models\FlutterwaveTransaction;
 use App\Plugins\FlutterwavePaymentProvider\Services\FlutterwaveWebhookService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class FlutterwaveWebhookServiceTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private const int COMPANY_ID = 42;
 
     private function makeService(): FlutterwaveWebhookService {

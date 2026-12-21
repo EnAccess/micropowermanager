@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  *
  * @property      int                   $id
  * @property      string                $country_code
+ * @property      string|null           $currency_code
  * @property      string                $country_name
  * @property      Carbon|null           $created_at
  * @property      Carbon|null           $updated_at

@@ -48,6 +48,7 @@ export default {
   background-color: #f44336 !important;
 }
 .close-button {
+  flex-shrink: 0;
   font-size: 16px;
   padding: 8px 16px;
   background-color: white !important;

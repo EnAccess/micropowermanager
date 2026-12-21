@@ -12,19 +12,15 @@ use Database\Factories\TransactionFactory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 use Tests\TestCompany;
 
 class OperatorDashboardRebuildTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     private OperatorDashboardService $operatorDashboardService;
 
     protected function setUp(): void {
         parent::setUp();
 
-        Cache::flush();
         $this->operatorDashboardService = resolve(OperatorDashboardService::class);
     }
 
@@ -209,7 +205,7 @@ class OperatorDashboardRebuildTest extends TestCase {
 
             CompanyDatabase::query()->create([
                 'company_id' => $company->id,
-                'database_name' => TestCompany::TEST_COMPANY_DATABASE_NAME,
+                'database_name' => TestCompany::databaseName(),
             ]);
         }
     }

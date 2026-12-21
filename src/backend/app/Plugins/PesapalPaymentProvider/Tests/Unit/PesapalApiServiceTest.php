@@ -12,12 +12,9 @@ use App\Plugins\PesapalPaymentProvider\Modules\Api\Resources\AbstractApiResource
 use App\Plugins\PesapalPaymentProvider\Modules\Api\Resources\SubmitOrderRequestResource;
 use App\Plugins\PesapalPaymentProvider\Services\PesapalCredentialService;
 use App\Plugins\PesapalPaymentProvider\Services\PesapalTokenService;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class PesapalApiServiceTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     public function testUsesSandboxEndpointForTestCredentials(): void {
         $this->assertStatusEndpoint('test', 'https://sandbox.example.test');
     }

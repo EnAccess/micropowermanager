@@ -8,12 +8,9 @@ use App\Models\Transaction\Transaction;
 use App\Plugins\FlutterwavePaymentProvider\Models\FlutterwaveTransaction;
 use App\Plugins\FlutterwavePaymentProvider\Modules\Api\FlutterwaveApiService;
 use App\Plugins\FlutterwavePaymentProvider\Services\FlutterwaveTransactionService;
-use Tests\RefreshMultipleDatabases;
 use Tests\TestCase;
 
 class FlutterwaveTransactionServiceInitiatePaymentTest extends TestCase {
-    use RefreshMultipleDatabases;
-
     /**
      * @param array<string, mixed> $apiResponse
      */

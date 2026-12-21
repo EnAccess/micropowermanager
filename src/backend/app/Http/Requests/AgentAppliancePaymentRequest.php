@@ -3,8 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Enums\PaymentInitiationProvider;
+use App\Rules\InternationalPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class AgentAppliancePaymentRequest extends FormRequest {
     public function authorize(): bool {
@@ -17,8 +17,8 @@ class AgentAppliancePaymentRequest extends FormRequest {
     public function rules(): array {
         return [
             'amount' => ['required', 'numeric'],
-            'payment_provider' => ['sometimes', 'integer', Rule::enum(PaymentInitiationProvider::class)],
-            'payer_phone' => ['sometimes', 'string', 'phone:INTERNATIONAL'],
+            'payment_provider' => ['sometimes', 'nullable', PaymentInitiationProvider::validationRule()],
+            'payer_phone' => ['sometimes', 'string', new InternationalPhoneNumber()],
         ];
     }
 }
