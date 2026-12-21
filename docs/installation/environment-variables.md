@@ -206,15 +206,15 @@ By default Telescope will be disabled. Configure the below environment variables
 Certain MicroPowerManager plugins require configuration before they can be used.
 Find below a reference of configurations which are required if the corresponding plugin is used.
 
-#### OpenPAYGO Python generator
+#### OpenPAYGO webserver
 
 | Environment Variable | Default | Description |
 | -------------------- | ------- | ----------- |
-| `OPENPAYGO_GENERATOR_URL` | `http://openpaygo-webserver:8000` | Internal URL for the stateless EnAccess OpenPAYGO Python webserver. |
-| `OPENPAYGO_GENERATOR_CONNECT_TIMEOUT` | `2` | Maximum seconds Laravel waits to establish a connection to the generator. |
-| `OPENPAYGO_GENERATOR_TIMEOUT` | `8` | Maximum seconds Laravel waits for a generator response. |
+| `OPENPAYGO_WEBSERVER_URL` | `http://openpaygo-webserver:8000` | Internal URL for the stateless EnAccess OpenPAYGO webserver. |
+| `OPENPAYGO_WEBSERVER_CONNECT_TIMEOUT` | `2` | Maximum seconds Laravel waits to establish a connection to the webserver. |
+| `OPENPAYGO_WEBSERVER_TIMEOUT` | `8` | Maximum seconds Laravel waits for a webserver response. |
 
-The Python service does not implement authentication or TLS.
+The OpenPAYGO webserver does not implement authentication or TLS.
 Keep it on the private Compose network with no published host port.
 The upstream API accepts input counters from `0` through `65535`; MPM preserves and blocks existing configurations above that limit rather than changing their counters.
 

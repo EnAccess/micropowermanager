@@ -9,9 +9,9 @@ use App\Models\Token;
 use App\Models\Transaction\BasePaymentProviderTransaction;
 use App\Models\Transaction\Transaction;
 use App\Plugins\OpenPaygo\Exceptions\OpenPaygoDeviceConfigurationException;
-use App\Plugins\OpenPaygo\Exceptions\OpenPaygoGeneratorException;
+use App\Plugins\OpenPaygo\Exceptions\OpenPaygoWebserverException;
 use App\Plugins\OpenPaygo\Exceptions\OpenPaygoIssuanceException;
-use App\Plugins\OpenPaygo\Http\Clients\OpenPaygoGeneratorClient;
+use App\Plugins\OpenPaygo\Http\Clients\OpenPaygoWebserverClient;
 use App\Plugins\OpenPaygo\Models\OpenPaygoDeviceConfiguration;
 use App\Plugins\OpenPaygo\Models\OpenPaygoIssuanceReservation;
 use Illuminate\Support\Facades\Crypt;
@@ -23,7 +23,7 @@ class OpenPaygoIssuanceService {
 
     private const int MAXIMUM_RETURNED_COUNTER = 65537;
 
-    public function __construct(private OpenPaygoGeneratorClient $generatorClient) {}
+    public function __construct(private OpenPaygoWebserverClient $webserverClient) {}
 
     public function issue(Transaction $transaction, Device $device, string $operation, ?float $creditDays = null): Token {
         if (!in_array($operation, ['credit', 'unlock', 'reset'], true)) {
@@ -55,14 +55,14 @@ class OpenPaygoIssuanceService {
 
         $compatibilityError = $this->reservationCompatibilityError($reservation);
         if ($compatibilityError !== null) {
-            $this->blockBeforeGeneratorRequest($reservation->id, $compatibilityError);
+            $this->blockBeforeWebserverRequest($reservation->id, $compatibilityError);
             throw new OpenPaygoIssuanceException($compatibilityError);
         }
 
         try {
-            $this->generatorClient->assertConfigured();
-        } catch (OpenPaygoGeneratorException $exception) {
-            $this->blockBeforeGeneratorRequest($reservation->id, $exception->getMessage());
+            $this->webserverClient->assertConfigured();
+        } catch (OpenPaygoWebserverException $exception) {
+            $this->blockBeforeWebserverRequest($reservation->id, $exception->getMessage());
             throw new OpenPaygoIssuanceException($exception->getMessage(), previous: $exception);
         }
 
@@ -70,7 +70,7 @@ class OpenPaygoIssuanceService {
             $secretKeyHex = Crypt::decryptString($reservation->secret_key_ciphertext);
         } catch (\Throwable $exception) {
             $message = 'OpenPAYGO secret could not be decrypted.';
-            $this->blockBeforeGeneratorRequest($reservation->id, $message);
+            $this->blockBeforeWebserverRequest($reservation->id, $message);
             throw new OpenPaygoIssuanceException($message, previous: $exception);
         }
 
@@ -87,17 +87,17 @@ class OpenPaygoIssuanceService {
 
         $reservation = $this->markRequesting($reservation->id);
         try {
-            $generated = $this->generatorClient->generateToken($payload);
+            $generated = $this->webserverClient->generateToken($payload);
         } catch (\Throwable $exception) {
             $this->markUncertain($reservation->id);
 
-            throw new OpenPaygoIssuanceException('OpenPAYGO generator outcome is uncertain; automatic retry is blocked.', $exception->getCode(), previous: $exception);
+            throw new OpenPaygoIssuanceException('OpenPAYGO webserver outcome is uncertain; automatic retry is blocked.', $exception->getCode(), previous: $exception);
         }
 
         if ($generated['nextCounter'] !== $this->expectedNextCounter($reservation->counter, $reservation->generator_operation)) {
             $this->markUncertain($reservation->id);
 
-            throw new OpenPaygoIssuanceException('OpenPAYGO generator returned an invalid next counter.');
+            throw new OpenPaygoIssuanceException('OpenPAYGO webserver returned an invalid next counter.');
         }
 
         try {
@@ -119,7 +119,7 @@ class OpenPaygoIssuanceService {
         } catch (\Throwable $exception) {
             $this->markUncertain($reservation->id);
 
-            throw new OpenPaygoIssuanceException('Generator response could not be stored; issuance is uncertain and automatic retry is blocked.', $exception->getCode(), previous: $exception);
+            throw new OpenPaygoIssuanceException('Webserver response could not be stored; issuance is uncertain and automatic retry is blocked.', $exception->getCode(), previous: $exception);
         }
 
         return $this->persistStoredResult($reservation->id);
@@ -290,10 +290,10 @@ class OpenPaygoIssuanceService {
                 throw new OpenPaygoDeviceConfigurationException('OpenPAYGO configuration is missing for this device.');
             }
             if ($configuration->starting_code < 1 || $configuration->starting_code > 999999999) {
-                throw new OpenPaygoDeviceConfigurationException('OpenPAYGO starting code is incompatible with the Python generator; verify the device starting code before reconfiguring it.');
+                throw new OpenPaygoDeviceConfigurationException('OpenPAYGO starting code is incompatible with the OpenPAYGO webserver; verify the device starting code before reconfiguring it.');
             }
             if ($configuration->next_counter > self::MAXIMUM_INPUT_COUNTER) {
-                throw new OpenPaygoIssuanceException('OpenPAYGO counter exceeds the Python generator limit of 65535; verify the device state before taking further action.');
+                throw new OpenPaygoIssuanceException('OpenPAYGO counter exceeds the OpenPAYGO webserver limit of 65535; verify the device state before taking further action.');
             }
             $reservation->generator_value = match ($reservation->operation) {
                 'unlock' => null,
@@ -301,13 +301,13 @@ class OpenPaygoIssuanceService {
                 'credit' => $this->creditValue($reservation->credit_days, $configuration->time_divider),
                 default => throw new OpenPaygoIssuanceException('OpenPAYGO issuance operation is invalid.'),
             };
-            $this->generatorClient->assertConfigured();
+            $this->webserverClient->assertConfigured();
             try {
                 Crypt::decryptString($configuration->getRawOriginal('secret_key_hex'));
             } catch (\Throwable) {
                 throw new OpenPaygoDeviceConfigurationException('OpenPAYGO secret could not be decrypted.');
             }
-        } catch (OpenPaygoDeviceConfigurationException|OpenPaygoIssuanceException|ApiCallDoesNotSupportedException|OpenPaygoGeneratorException $exception) {
+        } catch (OpenPaygoDeviceConfigurationException|OpenPaygoIssuanceException|ApiCallDoesNotSupportedException|OpenPaygoWebserverException $exception) {
             $reservation->state = OpenPaygoIssuanceReservation::STATE_BLOCKED;
             $reservation->last_error = $exception->getMessage();
             $reservation->save();
@@ -328,10 +328,10 @@ class OpenPaygoIssuanceService {
 
     private function reservationCompatibilityError(OpenPaygoIssuanceReservation $reservation): ?string {
         if ($reservation->counter === null || $reservation->counter < 0 || $reservation->counter > self::MAXIMUM_INPUT_COUNTER) {
-            return 'OpenPAYGO reservation counter exceeds the Python generator limit of 65535; verify the device state before taking further action.';
+            return 'OpenPAYGO reservation counter exceeds the OpenPAYGO webserver limit of 65535; verify the device state before taking further action.';
         }
         if ($reservation->starting_code === null || $reservation->starting_code < 1 || $reservation->starting_code > 999999999) {
-            return 'OpenPAYGO reservation starting code is incompatible with the Python generator; verify the device starting code before reconfiguring it.';
+            return 'OpenPAYGO reservation starting code is incompatible with the OpenPAYGO webserver; verify the device starting code before reconfiguring it.';
         }
         if ($this->expectedNextCounter($reservation->counter, $reservation->generator_operation) > self::MAXIMUM_INPUT_COUNTER) {
             return 'OpenPAYGO counter is exhausted for this token type; no token was generated. Verify the device state before taking further action.';
@@ -350,11 +350,11 @@ class OpenPaygoIssuanceService {
         };
     }
 
-    private function blockBeforeGeneratorRequest(int $reservationId, string $message): void {
+    private function blockBeforeWebserverRequest(int $reservationId, string $message): void {
         DB::connection('tenant')->transaction(function () use ($reservationId, $message): void {
             $reservation = OpenPaygoIssuanceReservation::query()->whereKey($reservationId)->lockForUpdate()->firstOrFail();
             if ($reservation->state !== OpenPaygoIssuanceReservation::STATE_RESERVED) {
-                throw new OpenPaygoIssuanceException('OpenPAYGO reservation state changed before generator request.');
+                throw new OpenPaygoIssuanceException('OpenPAYGO reservation state changed before webserver request.');
             }
 
             $reservation->state = OpenPaygoIssuanceReservation::STATE_BLOCKED;
@@ -454,7 +454,7 @@ class OpenPaygoIssuanceService {
                 || $reservation->token === null
                 || $reservation->next_counter === null
                 || (int) $reservation->active_device_id !== (int) $reservation->device_id) {
-                throw new OpenPaygoIssuanceException('OpenPAYGO generator result is not available for recovery.');
+                throw new OpenPaygoIssuanceException('OpenPAYGO webserver result is not available for recovery.');
             }
 
             $configuration = OpenPaygoDeviceConfiguration::query()
@@ -491,7 +491,7 @@ class OpenPaygoIssuanceService {
                 || $token->token_unit !== $tokenUnit
                 || ($tokenAmount !== null && (float) $token->token_amount !== (float) $tokenAmount)
                 || ($tokenAmount === null && $token->token_amount !== null)) {
-                throw new OpenPaygoIssuanceException('Stored OpenPAYGO token does not match its generator result.');
+                throw new OpenPaygoIssuanceException('Stored OpenPAYGO token does not match its webserver result.');
             }
 
             $configuration->next_counter = $reservation->next_counter;
@@ -517,7 +517,7 @@ class OpenPaygoIssuanceService {
             try {
                 OpenPaygoIssuanceReservation::query()->whereKey($reservationId)
                     ->where('state', OpenPaygoIssuanceReservation::STATE_GENERATED)
-                    ->update(['last_error' => 'Stored OpenPAYGO generator result requires recovery; no new token will be generated.']);
+                    ->update(['last_error' => 'Stored OpenPAYGO webserver result requires recovery; no new token will be generated.']);
             } catch (\Throwable) {
                 Log::warning('OpenPAYGO recovery status could not be stored.', ['reservation_id' => $reservationId]);
             }
@@ -525,7 +525,7 @@ class OpenPaygoIssuanceService {
                 throw $exception;
             }
 
-            throw new OpenPaygoIssuanceException('Stored OpenPAYGO generator result requires recovery; payment rollback is blocked.', $exception->getCode(), previous: $exception);
+            throw new OpenPaygoIssuanceException('Stored OpenPAYGO webserver result requires recovery; payment rollback is blocked.', $exception->getCode(), previous: $exception);
         }
     }
 }

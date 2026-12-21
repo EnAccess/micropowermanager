@@ -24,9 +24,9 @@ class OpenPaygoPaymentStatusTest extends TestCase {
 
     public function testGeneratedResultPersistenceFailureRequiresRecovery(): void {
         $transaction = $this->transaction(OpenPaygoIssuanceReservation::STATE_GENERATED);
-        $transaction->openPaygoIssuance->last_error = 'Stored generator result requires recovery.';
+        $transaction->openPaygoIssuance->last_error = 'Stored webserver result requires recovery.';
         $this->assertSame([
-            'status' => 'blocked', 'message' => 'Stored generator result requires recovery.',
+            'status' => 'blocked', 'message' => 'Stored webserver result requires recovery.',
         ], $transaction->token_issuance);
     }
 

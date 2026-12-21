@@ -14,15 +14,15 @@ SHS devices can be registered via the Customer Registration App (see "Android Ap
 ## Registering and testing an OpenPAYGO device
 
 Your company must have an OpenPAYGO manufacturer registered, a PayGO-enabled solar home system appliance, and a customer.
-The backend, scheduler and queue worker call the stateless Python OpenPAYGO service over an internal Docker network.
-The Python service does not use an API key or TLS, so do not publish its port or attach untrusted containers to that network.
+The backend, scheduler and queue worker call the stateless OpenPAYGO webserver over an internal Docker network.
+The OpenPAYGO webserver does not use an API key or TLS, so do not publish its port or attach untrusted containers to that network.
 Open MPM at `http://localhost:8001/` when using the development Compose setup.
 
 1. Open **Solar Home Systems** and choose **Register OpenPAYGO Device**.
    Select the manufacturer, appliance and customer, then enter the device's serial number, secret key, starting code, current counter and time divider.
    Use the provisioning values for that particular device; the secret is a 32-character hexadecimal key and the starting code must be between `1` and `999999999`.
    The browser simulator uses a time divider of `1`; verify the divider for other firmware.
-   Use counter `0` only for a fresh device that has not consumed tokens; the Python generator accepts counters through `65535`.
+   Use counter `0` only for a fresh device that has not consumed tokens; the OpenPAYGO webserver accepts counters through `65535`.
    Existing configurations above that counter limit are blocked without resetting or changing the stored counter and require verified device-state review.
 2. Open the selected customer's detail page and use the **+** under **Sold Appliances**.
    Choose the same appliance and serial number to create its payment plan.
@@ -63,5 +63,5 @@ The explicit configuration bypasses the repository's missing `setupTests.js` fil
 npm test -- --runInBand --config '{"setupFiles":[],"moduleNameMapper":{"^@/(.*)$":"<rootDir>/src/$1"}}' src/__tests__/OpenPaygoRegistration.test.js src/__tests__/AppliancePaymentService.test.js
 ```
 
-Backend integration tests fake the generator response to verify registration, credit conversion, persistence and status reporting.
+Backend integration tests fake the webserver response to verify registration, credit conversion, persistence and status reporting.
 Acceptance by a real device or simulator must also be checked with the screen workflow above.

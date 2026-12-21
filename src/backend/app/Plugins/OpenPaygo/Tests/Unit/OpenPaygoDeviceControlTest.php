@@ -62,9 +62,9 @@ class OpenPaygoDeviceControlTest extends TestCase {
         $cashTransactionService = \Mockery::mock(CashTransactionService::class);
         $cashTransactionService->shouldReceive('createTransaction')->once()->andReturn($transaction);
         $appliancePaymentService = \Mockery::mock(AppliancePaymentService::class);
-        config()->set('services.openpaygo_generator.url', 'https://generator.example');
+        config()->set('services.openpaygo_webserver.url', 'https://webserver.example');
         Http::fake([
-            'https://generator.example/tokens/generate' => Http::response([
+            'https://webserver.example/tokens/generate' => Http::response([
                 'token' => '123456789',
                 'updated_count' => 5,
             ]),

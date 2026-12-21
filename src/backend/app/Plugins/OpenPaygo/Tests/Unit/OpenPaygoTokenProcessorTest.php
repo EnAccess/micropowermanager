@@ -20,8 +20,8 @@ use App\Models\Token;
 use App\Models\Transaction\BasePaymentProviderTransaction;
 use App\Models\Transaction\CashTransaction;
 use App\Models\Transaction\Transaction;
-use App\Plugins\OpenPaygo\Exceptions\OpenPaygoGeneratorException;
-use App\Plugins\OpenPaygo\Http\Clients\OpenPaygoGeneratorClient;
+use App\Plugins\OpenPaygo\Exceptions\OpenPaygoWebserverException;
+use App\Plugins\OpenPaygo\Http\Clients\OpenPaygoWebserverClient;
 use App\Plugins\OpenPaygo\Models\OpenPaygoIssuanceReservation;
 use App\Plugins\OpenPaygo\Services\OpenPaygoDeviceConfigurationService;
 use Database\Factories\Person\PersonFactory;
@@ -37,7 +37,7 @@ class OpenPaygoTokenProcessorTest extends TestCase {
     use MockeryPHPUnitIntegration;
     use RefreshMultipleDatabases;
 
-    public function testCompletedOpenPaygoTransactionWithRecreateDoesNotCallGeneratorAgain(): void {
+    public function testCompletedOpenPaygoTransactionWithRecreateDoesNotCallWebserverAgain(): void {
         $device = Device::query()->create([
             'person_id' => null,
             'device_type' => DeviceType::SolarHomeSystem->value,
@@ -65,9 +65,9 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         $container->appliancePerson = null;
         $container->applianceInstallmentsFullFilled = true;
         $container->paidRates = [];
-        config()->set('services.openpaygo_generator.url', 'https://generator.example');
+        config()->set('services.openpaygo_webserver.url', 'https://webserver.example');
         Http::fake([
-            'https://generator.example/tokens/generate' => Http::response([
+            'https://webserver.example/tokens/generate' => Http::response([
                 'token' => '123456789',
                 'updated_count' => 5,
             ]),
@@ -78,7 +78,7 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         new TokenProcessor(1, $container, true)->executeJob();
 
         Http::assertSentCount(1);
-        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://generator.example/tokens/generate'
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://webserver.example/tokens/generate'
             && $request->data()['token_type'] === 'DISABLE_PAYG'
             && !array_key_exists('value', $request->data()));
         $this->assertSame(1, Token::query()->where('transaction_id', $transaction->id)->count());
@@ -124,9 +124,9 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         $container->dayDifferenceBetweenTwoInstallments = 30;
         $container->applianceInstallmentsFullFilled = false;
         $container->paidRates = [];
-        config()->set('services.openpaygo_generator.url', 'https://generator.example');
+        config()->set('services.openpaygo_webserver.url', 'https://webserver.example');
         Http::fake([
-            'https://generator.example/tokens/generate' => Http::response([
+            'https://webserver.example/tokens/generate' => Http::response([
                 'token' => '123456789',
                 'updated_count' => 6,
             ]),
@@ -150,7 +150,7 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         );
     }
 
-    public function testUncertainGeneratorOutcomeDoesNotQueueAnAutomaticRetry(): void {
+    public function testUncertainWebserverOutcomeDoesNotQueueAnAutomaticRetry(): void {
         $device = Device::query()->create([
             'person_id' => null,
             'device_type' => DeviceType::SolarHomeSystem->value,
@@ -178,10 +178,10 @@ class OpenPaygoTokenProcessorTest extends TestCase {
         $container->appliancePerson = null;
         $container->applianceInstallmentsFullFilled = true;
         $container->paidRates = [];
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class);
-        $generator->shouldReceive('assertConfigured')->once();
-        $generator->shouldReceive('generateToken')->once()->andThrow(new OpenPaygoGeneratorException('timeout'));
-        $this->app->instance(OpenPaygoGeneratorClient::class, $generator);
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class);
+        $webserver->shouldReceive('assertConfigured')->once();
+        $webserver->shouldReceive('generateToken')->once()->andThrow(new OpenPaygoWebserverException('timeout'));
+        $this->app->instance(OpenPaygoWebserverClient::class, $webserver);
         Queue::fake();
         Event::fake([TransactionSuccessfulEvent::class]);
 
@@ -221,8 +221,8 @@ class OpenPaygoTokenProcessorTest extends TestCase {
             'amount' => 20, 'type' => Transaction::TYPE_EAAS_RATE, 'message' => $serial, 'sender' => '',
         ]);
         new OpenPaygoDeviceConfigurationService()->saveForDevice($device, '0123456789abcdef0123456789abcdef', 123, 0, 1);
-        config()->set('services.openpaygo_generator.url', 'https://generator.example');
-        Http::fake(['https://generator.example/tokens/generate' => Http::response(['token' => '123456789', 'updated_count' => 2])]);
+        config()->set('services.openpaygo_webserver.url', 'https://webserver.example');
+        Http::fake(['https://webserver.example/tokens/generate' => Http::response(['token' => '123456789', 'updated_count' => 2])]);
 
         new ApplianceTransactionProcessor($this->companyId, $transaction->id)->executeJob();
         new ApplianceTransactionProcessor($this->companyId, $transaction->id)->executeJob();

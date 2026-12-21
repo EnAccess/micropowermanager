@@ -4,23 +4,23 @@ declare(strict_types=1);
 
 namespace App\Plugins\OpenPaygo\Tests\Unit;
 
-use App\Plugins\OpenPaygo\Exceptions\OpenPaygoGeneratorException;
-use App\Plugins\OpenPaygo\Http\Clients\OpenPaygoGeneratorClient;
+use App\Plugins\OpenPaygo\Exceptions\OpenPaygoWebserverException;
+use App\Plugins\OpenPaygo\Http\Clients\OpenPaygoWebserverClient;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-class OpenPaygoGeneratorClientTest extends TestCase {
+class OpenPaygoWebserverClientTest extends TestCase {
     private const string BASE_URL = 'http://openpaygo-webserver:8000';
 
     protected function setUp(): void {
         parent::setUp();
 
-        config()->set('services.openpaygo_generator.url', self::BASE_URL);
-        config()->set('services.openpaygo_generator.connect_timeout', 2);
-        config()->set('services.openpaygo_generator.timeout', 8);
+        config()->set('services.openpaygo_webserver.url', self::BASE_URL);
+        config()->set('services.openpaygo_webserver.connect_timeout', 2);
+        config()->set('services.openpaygo_webserver.timeout', 8);
     }
 
     public function testItSendsThePythonJsonRequestAndMapsTheReturnedCount(): void {
@@ -39,7 +39,7 @@ class OpenPaygoGeneratorClientTest extends TestCase {
             ]),
         ]);
 
-        $result = new OpenPaygoGeneratorClient()->generateToken($payload);
+        $result = new OpenPaygoWebserverClient()->generateToken($payload);
 
         $this->assertSame(['token' => '588224011', 'nextCounter' => 2], $result);
         Http::assertSent(fn (Request $request): bool => $request->url() === self::BASE_URL.'/tokens/generate'
@@ -67,7 +67,7 @@ class OpenPaygoGeneratorClientTest extends TestCase {
             ]),
         ]);
 
-        new OpenPaygoGeneratorClient()->generateToken([
+        new OpenPaygoWebserverClient()->generateToken([
             'secretKeyHex' => str_repeat('b', 32),
             'startingCode' => 516959010,
             'counter' => 1,
@@ -94,7 +94,7 @@ class OpenPaygoGeneratorClientTest extends TestCase {
             ]),
         ]);
 
-        $result = new OpenPaygoGeneratorClient()->generateToken([
+        $result = new OpenPaygoWebserverClient()->generateToken([
             'secretKeyHex' => 'bc41ec9530f6dac86b1a29ab82edc5fb',
             'startingCode' => 516959010,
             'counter' => 6,
@@ -117,7 +117,7 @@ class OpenPaygoGeneratorClientTest extends TestCase {
             ]),
         ]);
 
-        new OpenPaygoGeneratorClient()->generateToken([
+        new OpenPaygoWebserverClient()->generateToken([
             'secretKeyHex' => 'bc41ec9530f6dac86b1a29ab82edc5fb',
             'startingCode' => 516959010,
             'counter' => 6,
@@ -131,16 +131,16 @@ class OpenPaygoGeneratorClientTest extends TestCase {
             && $request->data()['value_divider'] === 1);
     }
 
-    public function testItMapsGeneratorValidationErrorsWithoutReturningTheResponseBody(): void {
+    public function testItMapsWebserverValidationErrorsWithoutReturningTheResponseBody(): void {
         Http::fake([
             self::BASE_URL.'/tokens/generate' => Http::response(['detail' => 'secret-bearing validation detail'], 422),
         ]);
 
         try {
-            new OpenPaygoGeneratorClient()->generateToken(['secretKeyHex' => str_repeat('b', 32)]);
-            $this->fail('Expected the generator validation response to fail.');
-        } catch (OpenPaygoGeneratorException $exception) {
-            $this->assertSame('OpenPAYGO generator returned HTTP 422.', $exception->getMessage());
+            new OpenPaygoWebserverClient()->generateToken(['secretKeyHex' => str_repeat('b', 32)]);
+            $this->fail('Expected the webserver validation response to fail.');
+        } catch (OpenPaygoWebserverException $exception) {
+            $this->assertSame('OpenPAYGO webserver returned HTTP 422.', $exception->getMessage());
             $this->assertSame(502, $exception->render(HttpRequest::create('/'))->getStatusCode());
             $this->assertStringNotContainsString('secret-bearing', $exception->getMessage());
         }
@@ -152,10 +152,10 @@ class OpenPaygoGeneratorClientTest extends TestCase {
         ]);
 
         try {
-            new OpenPaygoGeneratorClient()->generateToken([]);
-            $this->fail('Expected the generator server response to fail.');
-        } catch (OpenPaygoGeneratorException $exception) {
-            $this->assertSame('OpenPAYGO generator returned HTTP 503.', $exception->getMessage());
+            new OpenPaygoWebserverClient()->generateToken([]);
+            $this->fail('Expected the webserver server response to fail.');
+        } catch (OpenPaygoWebserverException $exception) {
+            $this->assertSame('OpenPAYGO webserver returned HTTP 503.', $exception->getMessage());
             $this->assertStringNotContainsString('internal details', $exception->getMessage());
         }
     }
@@ -166,10 +166,10 @@ class OpenPaygoGeneratorClientTest extends TestCase {
         });
 
         try {
-            new OpenPaygoGeneratorClient()->generateToken(['secretKeyHex' => str_repeat('c', 32)]);
+            new OpenPaygoWebserverClient()->generateToken(['secretKeyHex' => str_repeat('c', 32)]);
             $this->fail('Expected the connection failure to be mapped.');
-        } catch (OpenPaygoGeneratorException $exception) {
-            $this->assertSame('OpenPAYGO generator request failed.', $exception->getMessage());
+        } catch (OpenPaygoWebserverException $exception) {
+            $this->assertSame('OpenPAYGO webserver request failed.', $exception->getMessage());
             $this->assertStringNotContainsString(str_repeat('c', 32), $exception->getMessage());
         }
     }
@@ -180,10 +180,10 @@ class OpenPaygoGeneratorClientTest extends TestCase {
         });
 
         try {
-            new OpenPaygoGeneratorClient()->generateToken(['secretKeyHex' => str_repeat('d', 32)]);
+            new OpenPaygoWebserverClient()->generateToken(['secretKeyHex' => str_repeat('d', 32)]);
             $this->fail('Expected the timeout to be mapped.');
-        } catch (OpenPaygoGeneratorException $exception) {
-            $this->assertSame('OpenPAYGO generator request failed.', $exception->getMessage());
+        } catch (OpenPaygoWebserverException $exception) {
+            $this->assertSame('OpenPAYGO webserver request failed.', $exception->getMessage());
             $this->assertStringNotContainsString(str_repeat('d', 32), $exception->getMessage());
         }
     }
@@ -193,10 +193,10 @@ class OpenPaygoGeneratorClientTest extends TestCase {
             self::BASE_URL.'/tokens/generate' => Http::response('{invalid-json', 200),
         ]);
 
-        $this->expectException(OpenPaygoGeneratorException::class);
-        $this->expectExceptionMessage('OpenPAYGO generator returned invalid JSON.');
+        $this->expectException(OpenPaygoWebserverException::class);
+        $this->expectExceptionMessage('OpenPAYGO webserver returned invalid JSON.');
 
-        new OpenPaygoGeneratorClient()->generateToken([]);
+        new OpenPaygoWebserverClient()->generateToken([]);
     }
 
     public function testItRejectsMissingOrIncorrectResponseFields(): void {
@@ -208,10 +208,10 @@ class OpenPaygoGeneratorClientTest extends TestCase {
 
         foreach (range(1, 4) as $_) {
             try {
-                new OpenPaygoGeneratorClient()->generateToken([]);
-                $this->fail('Expected malformed generator response fields to fail.');
-            } catch (OpenPaygoGeneratorException $exception) {
-                $this->assertSame('OpenPAYGO generator returned an invalid response.', $exception->getMessage());
+                new OpenPaygoWebserverClient()->generateToken([]);
+                $this->fail('Expected malformed webserver response fields to fail.');
+            } catch (OpenPaygoWebserverException $exception) {
+                $this->assertSame('OpenPAYGO webserver returned an invalid response.', $exception->getMessage());
             }
         }
     }
@@ -224,7 +224,7 @@ class OpenPaygoGeneratorClientTest extends TestCase {
             ]),
         ]);
 
-        $this->expectExceptionMessage('OpenPAYGO generator returned an invalid response.');
-        new OpenPaygoGeneratorClient()->generateToken([]);
+        $this->expectExceptionMessage('OpenPAYGO webserver returned an invalid response.');
+        new OpenPaygoWebserverClient()->generateToken([]);
     }
 }

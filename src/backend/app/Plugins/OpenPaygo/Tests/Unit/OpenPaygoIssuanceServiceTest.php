@@ -12,7 +12,7 @@ use App\Models\Token;
 use App\Models\Transaction\CashTransaction;
 use App\Models\Transaction\Transaction;
 use App\Plugins\OpenPaygo\Exceptions\OpenPaygoIssuanceException;
-use App\Plugins\OpenPaygo\Http\Clients\OpenPaygoGeneratorClient;
+use App\Plugins\OpenPaygo\Http\Clients\OpenPaygoWebserverClient;
 use App\Plugins\OpenPaygo\Models\OpenPaygoDeviceConfiguration;
 use App\Plugins\OpenPaygo\Models\OpenPaygoIssuanceReservation;
 use App\Plugins\OpenPaygo\Services\OpenPaygoDeviceConfigurationService;
@@ -31,7 +31,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         Event::fake([TransactionSuccessfulEvent::class]);
-        config()->set('services.openpaygo_generator.url', 'https://generator.example');
+        config()->set('services.openpaygo_webserver.url', 'https://webserver.example');
     }
 
     public function testASecondTransactionCannotIssueWhileTheDeviceHasAnUncertainReservation(): void {
@@ -39,15 +39,15 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $this->saveConfiguration($device);
         $firstTransaction = $this->createTransaction($device);
         $secondTransaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldReceive('generateToken')->once()->with([
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldReceive('generateToken')->once()->with([
             'secretKeyHex' => '0123456789abcdef0123456789abcdef',
             'startingCode' => 123,
             'counter' => 6,
             'tokenType' => 'DISABLE_PAYG',
             'restrictedDigitSet' => false,
         ])->andThrow(new \RuntimeException('timeout'));
-        $service = new OpenPaygoIssuanceService($generator);
+        $service = new OpenPaygoIssuanceService($webserver);
 
         try {
             $service->issue($firstTransaction, $device, 'unlock');
@@ -69,16 +69,16 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $this->assertNull($waiting->counter);
     }
 
-    public function testRepeatedCompletedTransactionReturnsStoredTokenWithoutAnotherGeneratorCall(): void {
+    public function testRepeatedCompletedTransactionReturnsStoredTokenWithoutAnotherWebserverCall(): void {
         $device = $this->createDevice();
         $this->saveConfiguration($device);
         $transaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldReceive('generateToken')->once()->andReturn([
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldReceive('generateToken')->once()->andReturn([
             'token' => '123456789',
             'nextCounter' => 7,
         ]);
-        $service = new OpenPaygoIssuanceService($generator);
+        $service = new OpenPaygoIssuanceService($webserver);
 
         $firstToken = $service->issue($transaction, $device, 'unlock');
         $secondToken = $service->issue($transaction, $device, 'unlock');
@@ -95,8 +95,8 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $device = $this->createDevice();
         $this->saveConfiguration($device, 6, 4);
         $transaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldReceive('generateToken')->once()->with([
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldReceive('generateToken')->once()->with([
             'secretKeyHex' => '0123456789abcdef0123456789abcdef',
             'startingCode' => 123,
             'counter' => 6,
@@ -108,7 +108,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
             'nextCounter' => 8,
         ]);
 
-        $token = new OpenPaygoIssuanceService($generator)->issue($transaction, $device, 'credit', 15);
+        $token = new OpenPaygoIssuanceService($webserver)->issue($transaction, $device, 'credit', 15);
 
         $this->assertSame(Token::TYPE_TIME, $token->token_type);
         $this->assertSame(Token::UNIT_DAYS, $token->token_unit);
@@ -124,13 +124,13 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         );
     }
 
-    public function testCreditConversionAcceptsMinimumAndMaximumGeneratorValues(): void {
+    public function testCreditConversionAcceptsMinimumAndMaximumWebserverValues(): void {
         foreach ([[1, 1], [995, 995]] as [$days, $expectedValue]) {
             $device = $this->createDevice();
             $this->saveConfiguration($device, 6, 1);
             $transaction = $this->createTransaction($device);
-            $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-            $generator->shouldReceive('generateToken')->once()->withArgs(
+            $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+            $webserver->shouldReceive('generateToken')->once()->withArgs(
                 fn (array $payload): bool => $payload['tokenType'] === 'ADD_TIME'
                     && $payload['value'] === $expectedValue
             )->andReturn([
@@ -138,7 +138,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
                 'nextCounter' => 8,
             ]);
 
-            new OpenPaygoIssuanceService($generator)->issue($transaction, $device, 'credit', (float) $days);
+            new OpenPaygoIssuanceService($webserver)->issue($transaction, $device, 'credit', (float) $days);
         }
     }
 
@@ -147,18 +147,18 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $this->saveConfiguration($device, 6, 4);
         $firstTransaction = $this->createTransaction($device);
         $secondTransaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldReceive('generateToken')->once()->withArgs(
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldReceive('generateToken')->once()->withArgs(
             fn (array $payload): bool => $payload['counter'] === 6
                 && $payload['tokenType'] === 'ADD_TIME'
                 && $payload['value'] === 60
         )->andReturn(['token' => 'first-credit', 'nextCounter' => 8]);
-        $generator->shouldReceive('generateToken')->once()->withArgs(
+        $webserver->shouldReceive('generateToken')->once()->withArgs(
             fn (array $payload): bool => $payload['counter'] === 8
                 && $payload['tokenType'] === 'ADD_TIME'
                 && $payload['value'] === 120
         )->andReturn(['token' => 'second-credit', 'nextCounter' => 10]);
-        $service = new OpenPaygoIssuanceService($generator);
+        $service = new OpenPaygoIssuanceService($webserver);
 
         $firstToken = $service->issue($firstTransaction, $device, 'credit', 15);
         $secondToken = $service->issue($secondTransaction, $device, 'credit', 30);
@@ -170,38 +170,38 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $this->assertSame(30, (int) $secondToken->token_amount);
     }
 
-    public function testMissingLegacyDividerBlocksCreditBeforeGeneratorCall(): void {
+    public function testMissingLegacyDividerBlocksCreditBeforeWebserverCall(): void {
         $device = $this->createDevice();
         $this->saveConfiguration($device);
         $transaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldNotReceive('generateToken');
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldNotReceive('generateToken');
 
         $this->expectExceptionMessage('time divider is missing or invalid');
-        new OpenPaygoIssuanceService($generator)->issue($transaction, $device, 'credit', 1);
+        new OpenPaygoIssuanceService($webserver)->issue($transaction, $device, 'credit', 1);
     }
 
     public function testMissingDeviceConfigurationBlocksCredit(): void {
         $device = $this->createDevice();
         $transaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldNotReceive('generateToken');
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldNotReceive('generateToken');
 
         $this->expectException(OpenPaygoIssuanceException::class);
         $this->expectExceptionMessage('configuration is missing');
-        new OpenPaygoIssuanceService($generator)->issue($transaction, $device, 'credit', 1);
+        new OpenPaygoIssuanceService($webserver)->issue($transaction, $device, 'credit', 1);
     }
 
-    public function testInvalidAndOutOfRangeCreditIsBlockedBeforeGeneratorCall(): void {
+    public function testInvalidAndOutOfRangeCreditIsBlockedBeforeWebserverCall(): void {
         foreach ([[0.0, 1], [-1.0, 1], [1.5, 1], [996.0, 1], [249.0, 4]] as [$creditDays, $timeDivider]) {
             $device = $this->createDevice();
             $this->saveConfiguration($device, 6, $timeDivider);
             $transaction = $this->createTransaction($device);
-            $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-            $generator->shouldNotReceive('generateToken');
+            $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+            $webserver->shouldNotReceive('generateToken');
 
             try {
-                new OpenPaygoIssuanceService($generator)->issue($transaction, $device, 'credit', $creditDays);
+                new OpenPaygoIssuanceService($webserver)->issue($transaction, $device, 'credit', $creditDays);
                 $this->fail('Expected invalid credit conversion to fail.');
             } catch (ApiCallDoesNotSupportedException|OpenPaygoIssuanceException) {
                 $this->assertSame(
@@ -229,11 +229,11 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
             $device = $this->createDevice();
             $this->saveConfiguration($device, $counter, $operation === 'credit' ? 1 : null);
             $transaction = $this->createTransaction($device);
-            $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-            $service = new OpenPaygoIssuanceService($generator);
+            $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+            $service = new OpenPaygoIssuanceService($webserver);
 
             if ($expectedCounter === null) {
-                $generator->shouldNotReceive('generateToken');
+                $webserver->shouldNotReceive('generateToken');
                 try {
                     $service->issue($transaction, $device, $operation, $operation === 'credit' ? 1 : null);
                     $this->fail('Unsafe counter advancement must be rejected before generation.');
@@ -249,7 +249,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
                 continue;
             }
 
-            $generator->shouldReceive('generateToken')->once()->withArgs(
+            $webserver->shouldReceive('generateToken')->once()->withArgs(
                 fn (array $payload): bool => $payload['counter'] === $counter && $payload['tokenType'] === $tokenType,
             )->andReturn(['token' => 'boundary-token-'.$operation.'-'.$counter, 'nextCounter' => $expectedCounter]);
             $service->issue($transaction, $device, $operation, $operation === 'credit' ? 1 : null);
@@ -257,15 +257,15 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         }
     }
 
-    public function testUnexpectedGeneratorCounterIsUncertainAndNotPersisted(): void {
+    public function testUnexpectedWebserverCounterIsUncertainAndNotPersisted(): void {
         $device = $this->createDevice();
         $configuration = $this->saveConfiguration($device, 6);
         $transaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldReceive('generateToken')->once()->andReturn(['token' => 'mismatched-token', 'nextCounter' => 8]);
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldReceive('generateToken')->once()->andReturn(['token' => 'mismatched-token', 'nextCounter' => 8]);
 
         try {
-            new OpenPaygoIssuanceService($generator)->issue($transaction, $device, 'unlock');
+            new OpenPaygoIssuanceService($webserver)->issue($transaction, $device, 'unlock');
             $this->fail('A returned counter that differs from the upstream algorithm must be rejected.');
         } catch (OpenPaygoIssuanceException $exception) {
             $this->assertStringContainsString('invalid next counter', $exception->getMessage());
@@ -278,21 +278,21 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         );
     }
 
-    public function testCounterBeyondGeneratorInputLimitBlocksBeforeExternalCall(): void {
+    public function testCounterBeyondWebserverInputLimitBlocksBeforeExternalCall(): void {
         $device = $this->createDevice();
         $configuration = $this->saveConfiguration($device, 65535);
         $configuration->next_counter = 65536;
         $configuration->save();
         $transaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldNotReceive('generateToken');
-        $service = new OpenPaygoIssuanceService($generator);
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldNotReceive('generateToken');
+        $service = new OpenPaygoIssuanceService($webserver);
 
         try {
             $service->issue($transaction, $device, 'unlock');
-            $this->fail('Unsupported legacy counter must block before contacting the generator.');
+            $this->fail('Unsupported legacy counter must block before contacting the webserver.');
         } catch (OpenPaygoIssuanceException $exception) {
-            $this->assertStringContainsString('counter exceeds the Python generator limit of 65535', $exception->getMessage());
+            $this->assertStringContainsString('counter exceeds the OpenPAYGO webserver limit of 65535', $exception->getMessage());
         }
         $this->assertSame(
             OpenPaygoIssuanceReservation::STATE_BLOCKED,
@@ -300,17 +300,17 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         );
     }
 
-    public function testZeroStartingCodeIsBlockedBeforeThePythonGeneratorCanDeriveAnotherCode(): void {
+    public function testZeroStartingCodeIsBlockedBeforeTheWebserverCanDeriveAnotherCode(): void {
         $device = $this->createDevice();
         $configuration = $this->saveConfiguration($device);
         $configuration->starting_code = 0;
         $configuration->save();
         $transaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldNotReceive('generateToken');
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldNotReceive('generateToken');
 
         try {
-            new OpenPaygoIssuanceService($generator)->issue($transaction, $device, 'unlock');
+            new OpenPaygoIssuanceService($webserver)->issue($transaction, $device, 'unlock');
             $this->fail('A zero starting code must block without deriving a replacement.');
         } catch (OpenPaygoIssuanceException $exception) {
             $this->assertStringContainsString('verify the device starting code', $exception->getMessage());
@@ -328,20 +328,20 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $otherDevice = $this->createDevice();
         $this->saveConfiguration($device);
         $transaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldNotReceive('generateToken');
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldNotReceive('generateToken');
 
         $this->expectException(OpenPaygoIssuanceException::class);
         $this->expectExceptionMessage('does not belong to this device');
-        new OpenPaygoIssuanceService($generator)->issue($transaction, $otherDevice, 'unlock');
+        new OpenPaygoIssuanceService($webserver)->issue($transaction, $otherDevice, 'unlock');
     }
 
-    public function testDuplicateUncertainRequestDoesNotCallGeneratorAgain(): void {
+    public function testDuplicateUncertainRequestDoesNotCallWebserverAgain(): void {
         $device = $this->createDevice();
         $this->saveConfiguration($device);
         $transaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldReceive('generateToken')->once()->with([
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldReceive('generateToken')->once()->with([
             'secretKeyHex' => '0123456789abcdef0123456789abcdef',
             'startingCode' => 123,
             'counter' => 6,
@@ -349,11 +349,11 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
             'restrictedDigitSet' => false,
             'value' => 0,
         ])->andThrow(new \RuntimeException('connection lost'));
-        $service = new OpenPaygoIssuanceService($generator);
+        $service = new OpenPaygoIssuanceService($webserver);
 
         try {
             $service->issue($transaction, $device, 'reset');
-            $this->fail('Expected the generator timeout to leave a reservation.');
+            $this->fail('Expected the webserver timeout to leave a reservation.');
         } catch (OpenPaygoIssuanceException) {
             $this->assertSame(
                 OpenPaygoIssuanceReservation::STATE_UNCERTAIN,
@@ -377,7 +377,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         }
     }
 
-    public function testStoredGeneratorResultRecoversTokenPersistenceFailureWithoutRegeneration(): void {
+    public function testStoredWebserverResultRecoversTokenPersistenceFailureWithoutRegeneration(): void {
         $device = $this->createDevice();
         $this->saveConfiguration($device, 14);
         $transaction = $this->createTransaction($device);
@@ -388,12 +388,12 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
             'token_unit' => null,
             'token_amount' => null,
         ]);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldReceive('generateToken')->once()->andReturn([
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldReceive('generateToken')->once()->andReturn([
             'token' => 'stored-result',
             'nextCounter' => 15,
         ]);
-        $service = new OpenPaygoIssuanceService($generator);
+        $service = new OpenPaygoIssuanceService($webserver);
 
         try {
             $service->issue($transaction, $device, 'unlock');
@@ -408,7 +408,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
             OpenPaygoIssuanceReservation::query()->where('transaction_id', $transaction->id)->value('state'),
         );
         $this->assertSame(
-            'Stored OpenPAYGO generator result requires recovery; no new token will be generated.',
+            'Stored OpenPAYGO webserver result requires recovery; no new token will be generated.',
             OpenPaygoIssuanceReservation::query()->where('transaction_id', $transaction->id)->value('last_error'),
         );
 
@@ -424,14 +424,14 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $device = $this->createDevice();
         $configuration = $this->saveConfiguration($device, 6);
         $transaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldReceive('generateToken')->once()->andReturnUsing(function () use ($configuration): array {
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldReceive('generateToken')->once()->andReturnUsing(function () use ($configuration): array {
             $configuration->next_counter = 20;
             $configuration->save();
 
             return ['token' => 'stored-token', 'nextCounter' => 7];
         });
-        $service = new OpenPaygoIssuanceService($generator);
+        $service = new OpenPaygoIssuanceService($webserver);
         try {
             $service->issue($transaction, $device, 'unlock');
             $this->fail('An edited counter must not be overwritten by an in-flight issuance.');
@@ -467,9 +467,9 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         ]);
         $reservation->updated_at = now()->subMinutes(20);
         $reservation->save();
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldNotReceive('generateToken');
-        $service = new OpenPaygoIssuanceService($generator);
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldNotReceive('generateToken');
+        $service = new OpenPaygoIssuanceService($webserver);
 
         $this->assertSame(1, $service->recoverStaleReservations());
         $this->assertSame(
@@ -487,20 +487,20 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $firstTransaction = $this->createTransaction($device);
         $secondTransaction = $this->createTransaction($device);
         $thirdTransaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $service = new OpenPaygoIssuanceService($generator);
-        $generator->shouldReceive('generateToken')->once()->withArgs(
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $service = new OpenPaygoIssuanceService($webserver);
+        $webserver->shouldReceive('generateToken')->once()->withArgs(
             fn (array $payload): bool => $payload['counter'] === 6 && $payload['value'] === 60,
         )->andReturnUsing(function () use ($service, $firstTransaction, $secondTransaction, $device): array {
             try {
                 $service->issue($firstTransaction, $device, 'credit', 15);
-                $this->fail('Duplicate in-flight request must not call the generator again.');
+                $this->fail('Duplicate in-flight request must not call the webserver again.');
             } catch (OpenPaygoIssuanceException) {
                 $this->assertSame(1, OpenPaygoIssuanceReservation::query()->where('transaction_id', $firstTransaction->id)->count());
             }
             try {
                 $service->issue($secondTransaction, $device, 'credit', 30);
-                $this->fail('Overlapping payment must wait for the current generator request.');
+                $this->fail('Overlapping payment must wait for the current webserver request.');
             } catch (OpenPaygoIssuanceException $exception) {
                 $this->assertStringContainsString('waiting', $exception->getMessage());
             }
@@ -510,10 +510,10 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
 
             return ['token' => 'first-credit', 'nextCounter' => 8];
         });
-        $generator->shouldReceive('generateToken')->once()->withArgs(
+        $webserver->shouldReceive('generateToken')->once()->withArgs(
             fn (array $payload): bool => $payload['counter'] === 8 && $payload['value'] === 120,
         )->andReturn(['token' => 'second-credit', 'nextCounter' => 10]);
-        $generator->shouldReceive('generateToken')->once()->withArgs(
+        $webserver->shouldReceive('generateToken')->once()->withArgs(
             fn (array $payload): bool => $payload['counter'] === 10 && $payload['value'] === 180,
         )->andReturn(['token' => 'third-credit', 'nextCounter' => 12]);
 
@@ -532,11 +532,11 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
     public function testMissingConfigurationIsDurablyBlockedAndRecoversWhenConfigured(): void {
         $device = $this->createDevice();
         $transaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $service = new OpenPaygoIssuanceService($generator);
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $service = new OpenPaygoIssuanceService($webserver);
         try {
             $service->issue($transaction, $device, 'credit', 15);
-            $this->fail('Missing configuration must block before contacting the generator.');
+            $this->fail('Missing configuration must block before contacting the webserver.');
         } catch (OpenPaygoIssuanceException) {
             $reservation = OpenPaygoIssuanceReservation::query()->where('transaction_id', $transaction->id)->firstOrFail();
             $this->assertSame(OpenPaygoIssuanceReservation::STATE_BLOCKED, $reservation->state);
@@ -544,7 +544,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
             $this->assertNull($reservation->counter);
         }
         $this->saveConfiguration($device, 10, 4);
-        $generator->shouldReceive('generateToken')->once()->withArgs(
+        $webserver->shouldReceive('generateToken')->once()->withArgs(
             fn (array $payload): bool => $payload['counter'] === 10 && $payload['value'] === 60,
         )->andReturn(['token' => 'recovered-credit', 'nextCounter' => 12]);
 
@@ -552,24 +552,24 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $this->assertSame('recovered-credit', $transaction->token()->firstOrFail()->token);
     }
 
-    public function testMissingGeneratorUrlBlocksBeforeReservingCounterAndRecoversSafely(): void {
+    public function testMissingWebserverUrlBlocksBeforeReservingCounterAndRecoversSafely(): void {
         $device = $this->createDevice();
         $this->saveConfiguration($device);
         $transaction = $this->createTransaction($device);
-        config()->set('services.openpaygo_generator.url', '');
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $service = new OpenPaygoIssuanceService($generator);
+        config()->set('services.openpaygo_webserver.url', '');
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $service = new OpenPaygoIssuanceService($webserver);
         try {
             $service->issue($transaction, $device, 'unlock');
-            $this->fail('Missing generator URL must block without an external call.');
+            $this->fail('Missing webserver URL must block without an external call.');
         } catch (OpenPaygoIssuanceException) {
             $reservation = OpenPaygoIssuanceReservation::query()->where('transaction_id', $transaction->id)->firstOrFail();
             $this->assertSame(OpenPaygoIssuanceReservation::STATE_BLOCKED, $reservation->state);
-            $this->assertSame('OpenPAYGO generator URL is not configured.', $reservation->last_error);
+            $this->assertSame('OpenPAYGO webserver URL is not configured.', $reservation->last_error);
             $this->assertNull($reservation->counter);
         }
-        config()->set('services.openpaygo_generator.url', 'http://openpaygo-webserver:8000');
-        $generator->shouldReceive('generateToken')->once()->andReturn(['token' => 'verified-unlock', 'nextCounter' => 7]);
+        config()->set('services.openpaygo_webserver.url', 'http://openpaygo-webserver:8000');
+        $webserver->shouldReceive('generateToken')->once()->andReturn(['token' => 'verified-unlock', 'nextCounter' => 7]);
         $this->assertSame(1, $service->recoverStaleReservations());
     }
 
@@ -577,8 +577,8 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $device = $this->createDevice();
         $this->saveConfiguration($device, 6, 4);
         $transaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $service = new OpenPaygoIssuanceService($generator);
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $service = new OpenPaygoIssuanceService($webserver);
         try {
             $service->issue($transaction, $device, 'credit');
             $this->fail('A payment without calculated credit days must be durably blocked.');
@@ -589,7 +589,7 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
             $this->assertSame(OpenPaygoIssuanceReservation::STATE_BLOCKED, $reservation->state);
         }
         $this->assertSame(0, $service->recoverStaleReservations());
-        $generator->shouldReceive('generateToken')->once()->withArgs(
+        $webserver->shouldReceive('generateToken')->once()->withArgs(
             fn (array $payload): bool => $payload['counter'] === 6 && $payload['value'] === 60,
         )->andReturn(['token' => 'corrected-payment', 'nextCounter' => 8]);
         $firstToken = $service->issue($transaction, $device, 'credit', 15);
@@ -602,14 +602,14 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $this->saveConfiguration($device, 6, 4);
         $firstTransaction = $this->createTransaction($device);
         $secondTransaction = $this->createTransaction($device);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldReceive('generateToken')->once()->withArgs(
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldReceive('generateToken')->once()->withArgs(
             fn (array $payload): bool => $payload['counter'] === 6,
         )->andThrow(new \RuntimeException('timeout'));
-        $generator->shouldReceive('generateToken')->once()->withArgs(
+        $webserver->shouldReceive('generateToken')->once()->withArgs(
             fn (array $payload): bool => $payload['counter'] === 8,
         )->andReturn(['token' => 'second-credit', 'nextCounter' => 10]);
-        $service = new OpenPaygoIssuanceService($generator);
+        $service = new OpenPaygoIssuanceService($webserver);
         foreach ([$firstTransaction, $secondTransaction] as $transaction) {
             try {
                 $service->issue($transaction, $device, 'credit', 15);
@@ -659,9 +659,9 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
             'secret_key_ciphertext' => $configuration->getRawOriginal('secret_key_hex'),
             'state' => OpenPaygoIssuanceReservation::STATE_UNCERTAIN,
         ]);
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldNotReceive('generateToken');
-        $service = new OpenPaygoIssuanceService($generator);
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldNotReceive('generateToken');
+        $service = new OpenPaygoIssuanceService($webserver);
 
         $token = $service->reconcileUncertainReservation($reservation->id, '987654321', 65537);
 
@@ -688,15 +688,15 @@ class OpenPaygoIssuanceServiceTest extends TestCase {
         $healthyTransaction->type = Transaction::TYPE_DEFERRED_PAYMENT;
         $healthyTransaction->originalTransaction()->associate($cashTransaction);
         $healthyTransaction->save();
-        $generator = \Mockery::mock(OpenPaygoGeneratorClient::class)->makePartial();
-        $generator->shouldReceive('generateToken')->once()->andReturn(['token' => 'stored-result', 'nextCounter' => 7]);
-        $service = new OpenPaygoIssuanceService($generator);
+        $webserver = \Mockery::mock(OpenPaygoWebserverClient::class)->makePartial();
+        $webserver->shouldReceive('generateToken')->once()->andReturn(['token' => 'stored-result', 'nextCounter' => 7]);
+        $service = new OpenPaygoIssuanceService($webserver);
         try {
             $service->issue($blockedTransaction, $blockedDevice, 'unlock');
-            $this->fail('Conflicting token must preserve its generator result for recovery.');
+            $this->fail('Conflicting token must preserve its webserver result for recovery.');
         } catch (OpenPaygoIssuanceException) {
         }
-        $generator->shouldReceive('generateToken')->once()->andReturnUsing(function () use ($healthyDevice): array {
+        $webserver->shouldReceive('generateToken')->once()->andReturnUsing(function () use ($healthyDevice): array {
             $healthyDevice->openPaygoConfiguration()->delete();
 
             return ['token' => 'healthy-result', 'nextCounter' => 7];

@@ -24,7 +24,7 @@ class RecoverOpenPaygoIssuances extends AbstractSharedCommand {
                 $this->option('token'),
                 (int) $this->option('next-counter'),
             );
-            $this->info('Verified OpenPAYGO generator result reconciled.');
+            $this->info('Verified OpenPAYGO webserver result reconciled.');
         }
 
         $recovered = $issuanceService->recoverStaleReservations((int) $this->option('stale-after'));
