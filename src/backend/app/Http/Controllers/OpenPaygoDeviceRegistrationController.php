@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\OpenPaygoDeviceRegistrationRequest;
 use App\Models\Manufacturer;
 use App\Models\SolarHomeSystem;
-use App\Plugins\OpenPaygo\Services\OpenPaygoDeviceConfigurationService;
+use App\Plugins\OpenPaygoManufacturer\Services\OpenPaygoDeviceConfigurationService;
 use App\Services\DeviceService;
 use App\Services\SolarHomeSystemDeviceService;
 use App\Services\SolarHomeSystemService;

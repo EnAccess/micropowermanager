@@ -6,7 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Device;
 use App\Models\SolarHomeSystem;
-use App\Plugins\OpenPaygo\Services\OpenPaygoDeviceConfigurationService;
+use App\Plugins\OpenPaygoManufacturer\Services\OpenPaygoDeviceConfigurationService;
 use Database\Factories\ManufacturerFactory;
 use Tests\CreateEnvironments;
 use Tests\TestCase;

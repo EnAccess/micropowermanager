@@ -20,6 +20,7 @@ use App\Models\Person\Person;
 use App\Models\SolarHomeSystem;
 use App\Models\Token;
 use App\Models\Transaction\Transaction;
+use App\Plugins\OpenPaygoManufacturer\Providers\OpenPaygoManufacturerServiceProvider;
 use Database\Factories\ApplianceFactory;
 use Database\Factories\ManufacturerFactory;
 use Database\Factories\Person\PersonFactory;
@@ -136,7 +137,7 @@ class DeviceSaleEligibilityTest extends TestCase {
 
     public function testRegisteredAndSoldDeviceUsesItsConfigurationForTheFirstPaymentToken(): void {
         Queue::fake([ProcessPayment::class, TokenProcessor::class]);
-        $this->activatePlugin('openpaygo');
+        $this->activatePlugin(OpenPaygoManufacturerServiceProvider::SLUG);
         config()->set('services.openpaygo_webserver.url', 'https://webserver.example');
         Http::fake(['https://webserver.example/tokens/generate' => Http::response(['token' => '123456789', 'updated_count' => 2])]);
         $device = $this->registerDevice('MPMSELECT0008');

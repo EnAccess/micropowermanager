@@ -9,7 +9,7 @@ use App\Models\ApplianceType;
 use App\Models\Device;
 use App\Models\Manufacturer;
 use App\Models\Person\Person;
-use App\Plugins\OpenPaygo\Models\OpenPaygoDeviceConfiguration;
+use App\Plugins\OpenPaygoManufacturer\Models\OpenPaygoDeviceConfiguration;
 use Database\Factories\ApplianceFactory;
 use Database\Factories\ManufacturerFactory;
 use Database\Factories\Person\PersonFactory;

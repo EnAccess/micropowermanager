@@ -8,7 +8,7 @@ use App\Models\Base\BaseModel;
 use App\Models\Meter\Meter;
 use App\Models\Person\Person;
 use App\Models\Transaction\Transaction;
-use App\Plugins\OpenPaygo\Models\OpenPaygoDeviceConfiguration;
+use App\Plugins\OpenPaygoManufacturer\Models\OpenPaygoDeviceConfiguration;
 use Database\Factories\DeviceFactory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;

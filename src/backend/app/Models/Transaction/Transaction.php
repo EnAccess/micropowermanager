@@ -9,7 +9,7 @@ use App\Models\Device;
 use App\Models\Message;
 use App\Models\PaymentHistory;
 use App\Models\Token;
-use App\Plugins\OpenPaygo\Models\OpenPaygoIssuanceReservation;
+use App\Plugins\OpenPaygoManufacturer\Models\OpenPaygoIssuanceReservation;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;

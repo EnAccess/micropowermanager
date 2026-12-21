@@ -13,7 +13,7 @@ use App\Lib\ITokenIssuer;
 use App\Models\AppliancePerson;
 use App\Models\ApplianceRate;
 use App\Models\Token;
-use App\Plugins\OpenPaygo\Exceptions\OpenPaygoIssuanceException;
+use App\Plugins\OpenPaygoManufacturer\Exceptions\OpenPaygoIssuanceException;
 use App\Services\DeviceControlService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Foundation\Bus\Dispatchable;

@@ -7,8 +7,8 @@ use App\Models\Device;
 use App\Models\EBike;
 use App\Models\Meter\Meter;
 use App\Models\SolarHomeSystem;
-use App\Plugins\OpenPaygo\Exceptions\OpenPaygoDeviceConfigurationException;
-use App\Plugins\OpenPaygo\Services\OpenPaygoDeviceConfigurationService;
+use App\Plugins\OpenPaygoManufacturer\Exceptions\OpenPaygoDeviceConfigurationException;
+use App\Plugins\OpenPaygoManufacturer\Services\OpenPaygoDeviceConfigurationService;
 use Illuminate\Http\JsonResponse;
 
 class OpenPaygoDeviceConfigurationController extends Controller {
