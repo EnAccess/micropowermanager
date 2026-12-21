@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Plugins\OpenPaygo;
+namespace App\Plugins\OpenPaygoManufacturer;
 
 use App\DTO\TransactionDataContainer;
 use App\Enums\DeviceType;
