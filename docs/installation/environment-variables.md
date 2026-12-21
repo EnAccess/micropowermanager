@@ -208,13 +208,12 @@ Find below a reference of configurations which are required if the corresponding
 
 #### OpenPAYGO webserver
 
-| Environment Variable | Default | Description |
-| -------------------- | ------- | ----------- |
+| Environment Variable      | Default                           | Description                                                  |
+| ------------------------- | --------------------------------- | ------------------------------------------------------------ |
 | `OPENPAYGO_WEBSERVER_URL` | `http://openpaygo-webserver:8000` | Internal URL for the stateless EnAccess OpenPAYGO webserver. |
 
 The OpenPAYGO webserver does not implement authentication or TLS.
 Keep it on the private Compose network with no published host port.
-The upstream API accepts input counters from `0` through `65535`; MPM preserves and blocks existing configurations above that limit rather than changing their counters.
 
 #### SunKing
 
