@@ -21,6 +21,7 @@ Devices without an imported key keep vending through their manufacturer.
 2. The secret key and starting code of each device, supplied by the device manufacturer.
 3. To register new devices: an appliance of type solar home system or e-bike, and the devices' manufacturer.
    Manufacturers are added by enabling the manufacturer's plugin, or by importing a device that names it under **Settings** → **Configuration**.
+   If the manufacturer is not in MicroPowerManager, choose **OpenPAYGO-compatible SHS Manufacturer** or **OpenPAYGO-compatible E-Bike Manufacturer**, which the plugin adds when it is enabled.
 
 ### Integration
 

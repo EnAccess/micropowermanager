@@ -7,6 +7,8 @@ return new class extends Migration {
     private const MANUFACTURER_SLUG = 'openpaygo_manufacturer';
     private const VENDING_SLUG = 'openpaygo_vending';
     private const MANUFACTURER_NAME = 'OpenPAYGO-compatible Manufacturer';
+    private const SHS_MANUFACTURER_NAME = 'OpenPAYGO-compatible SHS Manufacturer';
+    private const E_BIKE_MANUFACTURER_NAME = 'OpenPAYGO-compatible E-Bike Manufacturer';
     private const MANUFACTURER_API_NAME = 'OpenPaygoTokenIssuer';
 
     private const PLUGIN_SLUG_COLUMNS = [
@@ -18,20 +20,17 @@ return new class extends Migration {
     public function up(): void {
         $this->replaceSlug(self::MANUFACTURER_SLUG, self::VENDING_SLUG);
 
-        $tenant = DB::connection('tenant');
-        $manufacturerIds = $tenant->table('manufacturers')->where('api_name', self::MANUFACTURER_API_NAME)->pluck('id');
+        // Without an api_name the manufacturer no longer selects a vending plugin for its devices.
+        $renamedCount = DB::connection('tenant')->table('manufacturers')
+            ->where('api_name', self::MANUFACTURER_API_NAME)
+            ->update(['name' => self::SHS_MANUFACTURER_NAME, 'api_name' => null]);
 
-        // The placeholder manufacturer goes, unless devices were registered under it.
-        foreach ($manufacturerIds as $manufacturerId) {
-            $isUsed = collect(['meters', 'solar_home_systems', 'e_bikes'])
-                ->contains(fn (string $table): bool => $tenant->table($table)->where('manufacturer_id', $manufacturerId)->exists());
-            $manufacturer = $tenant->table('manufacturers')->where('id', $manufacturerId);
-
-            if ($isUsed) {
-                $manufacturer->update(['api_name' => null]);
-            } else {
-                $manufacturer->delete();
-            }
+        // Enabling the plugin adds both manufacturers, but these tenants have enabled it already.
+        if ($renamedCount > 0) {
+            DB::connection('tenant')->table('manufacturers')->updateOrInsert(
+                ['name' => self::E_BIKE_MANUFACTURER_NAME, 'type' => 'e-bike'],
+                ['website' => 'https://enaccess.github.io/OpenPAYGO-docs/', 'created_at' => now(), 'updated_at' => now()],
+            );
         }
     }
 
@@ -39,9 +38,9 @@ return new class extends Migration {
         $this->replaceSlug(self::VENDING_SLUG, self::MANUFACTURER_SLUG);
 
         DB::connection('tenant')->table('manufacturers')
-            ->where('name', self::MANUFACTURER_NAME)
+            ->where('name', self::SHS_MANUFACTURER_NAME)
             ->whereNull('api_name')
-            ->update(['api_name' => self::MANUFACTURER_API_NAME]);
+            ->update(['name' => self::MANUFACTURER_NAME, 'api_name' => self::MANUFACTURER_API_NAME]);
     }
 
     private function replaceSlug(string $from, string $to): void {

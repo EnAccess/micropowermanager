@@ -55,14 +55,17 @@ class OpenPaygoVendingTest extends TestCase {
         $this->activatePlugin(OpenPaygoVendingServiceProvider::SLUG);
     }
 
-    public function testEnablingThePluginAddsNoManufacturerAndNoSetupWizardStep(): void {
+    public function testEnablingThePluginAddsAPlaceholderManufacturerPerDeviceTypeAndNoSetupWizardStep(): void {
         $this->createTestData();
         Plugins::query()->where('mpm_plugin_slug', OpenPaygoVendingServiceProvider::SLUG)->delete();
-        $manufacturerCount = Manufacturer::query()->count();
 
         $this->app->make(PluginsService::class)->enablePlugin(OpenPaygoVendingServiceProvider::SLUG);
+        $this->artisan('openpaygo-vending:install')->assertSuccessful();
 
-        $this->assertSame($manufacturerCount, Manufacturer::query()->count());
+        $this->assertSame([
+            ['name' => 'OpenPAYGO-compatible SHS Manufacturer', 'type' => 'shs', 'api_name' => null],
+            ['name' => 'OpenPAYGO-compatible E-Bike Manufacturer', 'type' => 'e-bike', 'api_name' => null],
+        ], $this->placeholderManufacturers());
         $this->assertDatabaseMissing('registration_tail', ['component' => OpenPaygoVendingServiceProvider::SLUG], 'tenant');
     }
 
@@ -391,12 +394,11 @@ class OpenPaygoVendingTest extends TestCase {
     public function testTheMigrationMovesTenantsToTheVendingPlugin(): void {
         $this->createTestData();
         $tenant = DB::connection('tenant');
-        $unusedManufacturer = ManufacturerFactory::new()->isShsManufacturer()->create(['api_name' => 'OpenPaygoTokenIssuer']);
-        $usedManufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
+        $manufacturer = ManufacturerFactory::new()->isShsManufacturer()->create([
             'name' => 'OpenPAYGO-compatible Manufacturer',
             'api_name' => 'OpenPaygoTokenIssuer',
         ]);
-        $device = $this->seedSolarHomeSystem('MPMMIGRATE001', $usedManufacturer);
+        $device = $this->seedSolarHomeSystem('MPMMIGRATE001', $manufacturer);
         $device->update(['vending_plugin_slug' => 'openpaygo_manufacturer']);
         $otherDevice = $this->seedSolarHomeSystem('MPMMIGRATE002');
         $tenant->table('plugins')->where('mpm_plugin_slug', OpenPaygoVendingServiceProvider::SLUG)->update(['mpm_plugin_slug' => 'openpaygo_manufacturer']);
@@ -407,13 +409,33 @@ class OpenPaygoVendingTest extends TestCase {
         $this->assertSame(OpenPaygoVendingServiceProvider::SLUG, $device->refresh()->vending_plugin_slug);
         $this->assertSame(SparkShsServiceProvider::SLUG, $otherDevice->refresh()->vending_plugin_slug);
         $this->assertTrue($this->app->make(PluginsService::class)->isPluginActive(OpenPaygoVendingServiceProvider::SLUG));
-        $this->assertModelMissing($unusedManufacturer);
-        $this->assertNull($usedManufacturer->refresh()->api_name);
+        $this->assertSame('OpenPAYGO-compatible SHS Manufacturer', $manufacturer->refresh()->name);
+        $this->assertSame([
+            ['name' => 'OpenPAYGO-compatible SHS Manufacturer', 'type' => 'shs', 'api_name' => null],
+            ['name' => 'OpenPAYGO-compatible E-Bike Manufacturer', 'type' => 'e-bike', 'api_name' => null],
+        ], $this->placeholderManufacturers());
 
         $migration->down();
 
         $this->assertSame('openpaygo_manufacturer', $device->refresh()->vending_plugin_slug);
-        $this->assertSame('OpenPaygoTokenIssuer', $usedManufacturer->refresh()->api_name);
+        $this->assertSame('OpenPaygoTokenIssuer', $manufacturer->refresh()->api_name);
+        $this->assertSame('OpenPAYGO-compatible Manufacturer', $manufacturer->name);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function placeholderManufacturers(): array {
+        return Manufacturer::query()
+            ->where('name', 'like', 'OpenPAYGO-compatible%')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Manufacturer $manufacturer): array => [
+                'name' => $manufacturer->name,
+                'type' => $manufacturer->type,
+                'api_name' => $manufacturer->api_name,
+            ])
+            ->all();
     }
 
     private function appliance(int $applianceTypeId = ApplianceType::APPLIANCE_TYPE_SHS): Appliance {
