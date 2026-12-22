@@ -131,5 +131,5 @@ OpenAPI documentation for MPM can be found here: [OpenAPI docs](/openapi/index.h
 To debug Docker build errors the following command can be used to examine errors locally
 
 ```sh
-docker buildx build -t test-tag-for-debugging -f docker/DockerfileBackendProd .
+docker buildx build -t test-tag-for-debugging -f docker/BackendProd.Dockerfile .
 ```
