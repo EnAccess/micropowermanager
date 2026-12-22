@@ -16,12 +16,14 @@ use App\Http\Resources\TokenResource;
 use App\Models\Device;
 use App\Services\DeviceControlService;
 use App\Services\DeviceService;
+use App\Services\TransactionService;
 use Illuminate\Http\Request;
 
 class DeviceController extends Controller {
     public function __construct(
         private DeviceService $deviceService,
         private DeviceControlService $deviceControlService,
+        private TransactionService $transactionService,
     ) {}
 
     /**
@@ -112,6 +114,17 @@ class DeviceController extends Controller {
      */
     public function capabilities(Device $device): DeviceCapabilitiesResource {
         return DeviceCapabilitiesResource::make($this->deviceControlService->capabilities($device));
+    }
+
+    /**
+     * List the transactions whose token went to a device.
+     *
+     * Covers every device type and includes ad-hoc tokens, newest first.
+     */
+    public function transactions(Device $device, Request $request): ApiResource {
+        return ApiResource::make(
+            $this->transactionService->getByDeviceSerial($device->device_serial, $request->integer('paginate', 50))
+        );
     }
 
     /**
