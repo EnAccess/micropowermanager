@@ -45,6 +45,17 @@ Before proceeding, ensure you can open a terminal (Terminal app on macOS, termin
 2. Build and run the Docker containers with `docker compose up`
 3. To access the local development instance of MicroPowerManager open <http://localhost:8001/> in a web browser.
 
+## Updating the Docker images
+
+To rebuild the Docker images with the latest versions of their base images and tools (for example Composer), run
+
+```sh
+docker compose build --pull
+```
+
+Without `--pull`, Docker may reuse older images cached on your machine.
+Images pinned to an exact version in the Dockerfiles, such as PHP, stay on that version.
+
 ## Seeding the database
 
 When you run the application in development mode for the first time, it will automatically
