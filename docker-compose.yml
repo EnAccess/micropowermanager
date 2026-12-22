@@ -3,7 +3,7 @@ services:
   backend-dev:
     container_name: backend-dev
     build:
-      dockerfile: docker/DockerfileBackendDev
+      dockerfile: docker/BackendDev.Dockerfile
     env_file:
       - path: ./dev/.env.micropowermanager-backend
         required: true
@@ -34,7 +34,7 @@ services:
   frontend-dev:
     container_name: frontend-dev
     build:
-      dockerfile: docker/DockerfileFrontendDev
+      dockerfile: docker/FrontendDev.Dockerfile
     env_file:
       - path: ./dev/.env.micropowermanager-frontend
         required: true
@@ -50,7 +50,7 @@ services:
     container_name: operator-dashboard-dev
     build:
       # Same dev image as the frontend: both are npm dev servers over a mounted source.
-      dockerfile: docker/DockerfileFrontendDev
+      dockerfile: docker/FrontendDev.Dockerfile
     env_file:
       - path: ./dev/.env.micropowermanager-operator-dashboard
         required: true
@@ -65,7 +65,7 @@ services:
   scheduler-dev:
     container_name: scheduler-dev
     build:
-      dockerfile: docker/DockerfileSchedulerDev
+      dockerfile: docker/SchedulerDev.Dockerfile
     # micropowermanager-scheduler is a backend service and uses the same configuration as micropowermanager-backend
     env_file:
       - path: ./dev/.env.micropowermanager-backend
@@ -88,7 +88,7 @@ services:
   queue-worker-dev:
     container_name: queue-worker-dev
     build:
-      dockerfile: docker/DockerfileQueueWorkerDev
+      dockerfile: docker/QueueWorkerDev.Dockerfile
     # micropowermanager-queue-worker is a backend service and uses the same configuration as micropowermanager-backend
     env_file:
       - path: ./dev/.env.micropowermanager-backend

@@ -3,7 +3,7 @@ services:
   backend-prod:
     container_name: backend-prod
     build:
-      dockerfile: docker/DockerfileBackendProd
+      dockerfile: docker/BackendProd.Dockerfile
     env_file:
       - path: ./dev/.env.micropowermanager-backend
         required: true
@@ -32,7 +32,7 @@ services:
   frontend-prod:
     container_name: frontend-prod
     build:
-      dockerfile: docker/DockerfileFrontendProd
+      dockerfile: docker/FrontendProd.Dockerfile
     env_file:
       - path: ./dev/.env.micropowermanager-frontend
         required: true
@@ -44,7 +44,7 @@ services:
   scheduler-prod:
     container_name: scheduler-prod
     build:
-      dockerfile: docker/DockerfileSchedulerProd
+      dockerfile: docker/SchedulerProd.Dockerfile
     # micropowermanager-scheduler is a backend service and uses the same configuration as micropowermanager-backend
     env_file:
       - path: ./dev/.env.micropowermanager-backend
@@ -65,7 +65,7 @@ services:
   queue-worker-prod:
     container_name: queue-worker-prod
     build:
-      dockerfile: docker/DockerfileQueueWorkerProd
+      dockerfile: docker/QueueWorkerProd.Dockerfile
     # micropowermanager-queue-worker is a backend service and uses the same configuration as micropowermanager-backend
     env_file:
       - path: ./dev/.env.micropowermanager-backend

@@ -17,19 +17,19 @@ jobs:
         image:
           - id: micropowermanager-frontend
             repo: enaccess/micropowermanager-frontend
-            dockerfile: ./docker/DockerfileFrontendProd
+            dockerfile: ./docker/FrontendProd.Dockerfile
           - id: micropowermanager-backend
             repo: enaccess/micropowermanager-backend
-            dockerfile: ./docker/DockerfileBackendProd
+            dockerfile: ./docker/BackendProd.Dockerfile
           - id: micropowermanager-scheduler
             repo: enaccess/micropowermanager-scheduler
-            dockerfile: ./docker/DockerfileSchedulerProd
+            dockerfile: ./docker/SchedulerProd.Dockerfile
           - id: micropowermanager-queue-worker
             repo: enaccess/micropowermanager-queue-worker
-            dockerfile: ./docker/DockerfileQueueWorkerProd
+            dockerfile: ./docker/QueueWorkerProd.Dockerfile
           - id: micropowermanager-operator-dashboard
             repo: enaccess/micropowermanager-operator-dashboard
-            dockerfile: ./docker/DockerfileFrontendProd
+            dockerfile: ./docker/FrontendProd.Dockerfile
             build_args: APP_DIR=src/operator-dashboard
         platform:
           - id: amd64
@@ -129,20 +129,14 @@ jobs:
         image:
           - id: micropowermanager-frontend
             repo: enaccess/micropowermanager-frontend
-            dockerfile: ./docker/DockerfileFrontendProd
           - id: micropowermanager-backend
             repo: enaccess/micropowermanager-backend
-            dockerfile: ./docker/DockerfileBackendProd
           - id: micropowermanager-scheduler
             repo: enaccess/micropowermanager-scheduler
-            dockerfile: ./docker/DockerfileSchedulerProd
           - id: micropowermanager-queue-worker
             repo: enaccess/micropowermanager-queue-worker
-            dockerfile: ./docker/DockerfileQueueWorkerProd
           - id: micropowermanager-operator-dashboard
             repo: enaccess/micropowermanager-operator-dashboard
-            dockerfile: ./docker/DockerfileFrontendProd
-            build_args: APP_DIR=src/operator-dashboard
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
