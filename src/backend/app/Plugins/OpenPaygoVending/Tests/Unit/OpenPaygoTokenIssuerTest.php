@@ -7,12 +7,15 @@ namespace App\Plugins\OpenPaygoVending\Tests\Unit;
 use App\DTO\TransactionDataContainer;
 use App\Enums\DeviceType;
 use App\Enums\VendingCapability;
+use App\Events\NewLogEvent;
 use App\Exceptions\Manufacturer\ApiCallDoesNotSupportedException;
+use App\Models\AppliancePerson;
 use App\Models\Device;
 use App\Models\Token;
 use App\Models\Transaction\Transaction;
 use App\Plugins\OpenPaygoVending\OpenPaygoTokenIssuer;
 use App\Plugins\OpenPaygoVending\Services\OpenPaygoIssuanceService;
+use Illuminate\Support\Facades\Event;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Tests\TestCase;
 
@@ -66,6 +69,19 @@ class OpenPaygoTokenIssuerTest extends TestCase {
             ['token' => '222222222', 'token_type' => Token::TYPE_RESET_CREDIT, 'token_unit' => null, 'token_amount' => null],
             $issuer->resetCredit($container->device),
         );
+    }
+
+    public function testUnlockingASoldDeviceIsLoggedOnTheSale(): void {
+        Event::fake([NewLogEvent::class]);
+        $container = $this->container(DeviceType::SolarHomeSystem);
+        $container->appliancePerson = new AppliancePerson();
+        $issuanceService = \Mockery::mock(OpenPaygoIssuanceService::class);
+        $issuanceService->shouldReceive('disablePayg')->once()->andReturn('111111111');
+
+        new OpenPaygoTokenIssuer($issuanceService)->unlockPaygo($container);
+
+        Event::assertDispatched(fn (NewLogEvent $event): bool => $event->logData['affected'] === $container->appliancePerson
+            && $event->logData['action'] === 'Token: 111111111 created for unlocking device.');
     }
 
     public function testMetersAreRejectedWithoutAttemptingIssuance(): void {

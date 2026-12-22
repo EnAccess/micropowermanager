@@ -7,7 +7,6 @@ namespace Tests\Feature;
 use App\Enums\DeviceType;
 use App\Enums\ManufacturerMappingStatus;
 use App\Events\AppliancePersonCreated;
-use App\Events\NewLogEvent;
 use App\Events\TransactionSuccessfulEvent;
 use App\Jobs\ApplianceTransactionProcessor;
 use App\Jobs\ProcessPayment;
@@ -353,7 +352,7 @@ class OpenPaygoVendingTest extends TestCase {
 
     public function testRegisteredDeviceSoldThroughTheCoreSaleGetsItsFirstTokenFromItsConfiguration(): void {
         Queue::fake([ProcessPayment::class, TokenProcessor::class]);
-        Event::fake([AppliancePersonCreated::class, NewLogEvent::class, TransactionSuccessfulEvent::class]);
+        Event::fake([AppliancePersonCreated::class, TransactionSuccessfulEvent::class]);
         $this->createTestData();
         Http::fake(['https://webserver.example/tokens/generate' => Http::response(['token' => '123456789', 'updated_count' => 2])]);
         $customer = PersonFactory::new()->isCustomer()->create();
@@ -389,6 +388,10 @@ class OpenPaygoVendingTest extends TestCase {
         $this->assertSame(2, OpenPaygoDeviceConfiguration::query()->where('device_id', $device->id)->value('next_counter'));
         Http::assertSent(fn ($request): bool => $request['count'] === 0 && $request['value'] === 28);
         Event::assertDispatchedTimes(TransactionSuccessfulEvent::class, 1);
+        $this->assertContains(
+            'Token: 123456789 created for 7 days usage.',
+            $this->getJson("/api/appliances/person/{$saleId}/logs")->assertOk()->json('data.*.action'),
+        );
     }
 
     public function testTheMigrationMovesTenantsToTheVendingPlugin(): void {

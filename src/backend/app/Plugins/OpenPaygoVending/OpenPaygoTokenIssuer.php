@@ -5,9 +5,11 @@ namespace App\Plugins\OpenPaygoVending;
 use App\DTO\TransactionDataContainer;
 use App\Enums\DeviceType;
 use App\Enums\VendingCapability;
+use App\Events\NewLogEvent;
 use App\Exceptions\Manufacturer\ApiCallDoesNotSupportedException;
 use App\Lib\IManufacturerDeviceControl;
 use App\Lib\ITokenIssuer;
+use App\Models\AppliancePerson;
 use App\Models\Device;
 use App\Models\Token;
 use App\Plugins\OpenPaygoVending\Models\OpenPaygoDeviceConfiguration;
@@ -46,9 +48,11 @@ class OpenPaygoTokenIssuer implements ITokenIssuer, IManufacturerDeviceControl {
     public function addCredit(TransactionDataContainer $transactionContainer): array {
         $device = $this->timeTokenDevice($transactionContainer->device);
         $creditDays = $transactionContainer->creditDays();
+        $token = $this->issuanceService->addTime($device, $creditDays);
+        $this->logAction($transactionContainer, "Token: {$token} created for {$creditDays} days usage.");
 
         return [
-            'token' => $this->issuanceService->addTime($device, $creditDays),
+            'token' => $token,
             'token_type' => Token::TYPE_TIME,
             'token_unit' => Token::UNIT_DAYS,
             'token_amount' => $creditDays,
@@ -56,8 +60,11 @@ class OpenPaygoTokenIssuer implements ITokenIssuer, IManufacturerDeviceControl {
     }
 
     public function unlockPaygo(TransactionDataContainer $transactionContainer): array {
+        $token = $this->issuanceService->disablePayg($this->timeTokenDevice($transactionContainer->device));
+        $this->logAction($transactionContainer, "Token: {$token} created for unlocking device.");
+
         return [
-            'token' => $this->issuanceService->disablePayg($this->timeTokenDevice($transactionContainer->device)),
+            'token' => $token,
             'token_type' => Token::TYPE_UNLOCK_PAYGO,
             'token_unit' => null,
             'token_amount' => null,
@@ -75,6 +82,19 @@ class OpenPaygoTokenIssuer implements ITokenIssuer, IManufacturerDeviceControl {
 
     public function clearCredit(Device $device): array {
         throw new ApiCallDoesNotSupportedException('OpenPAYGO does not support clear credit.');
+    }
+
+    private function logAction(TransactionDataContainer $transactionContainer, string $action): void {
+        // Tokens for unsold devices come from device control, which logs them against the device.
+        if (!$transactionContainer->appliancePerson instanceof AppliancePerson) {
+            return;
+        }
+
+        event(new NewLogEvent([
+            'user_id' => -1,
+            'affected' => $transactionContainer->appliancePerson,
+            'action' => $action,
+        ]));
     }
 
     private function timeTokenDevice(?Device $device): Device {
