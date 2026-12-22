@@ -462,7 +462,6 @@
     "openPaygoManufacturerRequired": "Seleccione um fabricante.",
     "openPaygoNextCounter": "Contador inicial do token",
     "openPaygoNoManufacturer": "Ainda não existe nenhum fabricante deste tipo de dispositivo. Active primeiro o plugin do fabricante ou importe um dispositivo desse fabricante.",
-    "openPaygoNoteRecreate": "Recriar o token de um pagamento emite um novo token, que volta a adicionar o crédito se o anterior já tiver sido introduzido.",
     "openPaygoNoteTokenCount": "O MicroPowerManager conta os tokens de cada dispositivo. Importar novamente a mesma chave mantém essa contagem; importar uma chave diferente começa na contagem do ficheiro.",
     "openPaygoNoteWholeDays": "O crédito é emitido em dias inteiros, arredondado para cima.",
     "openPaygoRegistered": "Dispositivo OpenPAYGO registado com sucesso.",

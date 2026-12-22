@@ -462,7 +462,6 @@
     "openPaygoManufacturerRequired": "Select a manufacturer.",
     "openPaygoNextCounter": "Initial token counter",
     "openPaygoNoManufacturer": "No manufacturer of this kind of device exists yet. Enable its manufacturer's plugin, or import a device of that manufacturer, first.",
-    "openPaygoNoteRecreate": "Re-creating a payment's token issues a new token that adds its credit again if the earlier one was already entered.",
     "openPaygoNoteTokenCount": "MicroPowerManager counts the tokens of each device. Importing the same key again keeps that count; importing a different key starts from the count in the file.",
     "openPaygoNoteWholeDays": "Credit is issued in whole days, rounded up.",
     "openPaygoRegistered": "OpenPAYGO device registered successfully.",

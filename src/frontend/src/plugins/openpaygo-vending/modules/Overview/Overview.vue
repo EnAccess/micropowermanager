@@ -171,7 +171,6 @@
           <md-card-content>
             <ul>
               <li>{{ $tc("phrases.openPaygoNoteTokenCount") }}</li>
-              <li>{{ $tc("phrases.openPaygoNoteRecreate") }}</li>
               <li>{{ $tc("phrases.openPaygoNoteWholeDays") }}</li>
             </ul>
           </md-card-content>
