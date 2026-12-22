@@ -124,8 +124,9 @@ class OpenPaygoKeyService {
             ->orderByDesc('id')
             ->paginate($perPage)
             ->loadMorph('device', [
-                SolarHomeSystem::class => ['appliance'],
-                EBike::class => ['appliance'],
+                Meter::class => ['manufacturer'],
+                SolarHomeSystem::class => ['appliance', 'manufacturer'],
+                EBike::class => ['appliance', 'manufacturer'],
             ]);
 
         $configurations = OpenPaygoDeviceConfiguration::query()

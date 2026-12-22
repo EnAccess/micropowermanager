@@ -13,12 +13,16 @@
           <md-table-head>{{ $tc("words.deviceType") }}</md-table-head>
           <md-table-head>{{ $tc("words.owner") }}</md-table-head>
           <md-table-head>{{ $tc("words.appliance") }}</md-table-head>
+          <md-table-head>{{ $tc("words.manufacturer") }}</md-table-head>
           <md-table-head>{{ $tc("phrases.deviceMapping") }}</md-table-head>
           <md-table-head>
-            {{ $tc("phrases.openPaygoTimeDivider") }}
+            {{ $tc("phrases.openPaygoStartingCode") }}
           </md-table-head>
           <md-table-head>
             {{ $tc("phrases.openPaygoTokenCount") }}
+          </md-table-head>
+          <md-table-head>
+            {{ $tc("phrases.openPaygoTimeDivider") }}
           </md-table-head>
         </md-table-row>
         <md-table-row
@@ -33,14 +37,16 @@
           </md-table-cell>
           <md-table-cell>{{ device.owner }}</md-table-cell>
           <md-table-cell>{{ device.appliance }}</md-table-cell>
+          <md-table-cell>{{ device.manufacturer }}</md-table-cell>
           <md-table-cell>
             <md-icon :class="isMapped(device) ? 'mapped' : 'not-mapped'">
               {{ isMapped(device) ? "vpn_key" : "vpn_key_off" }}
             </md-icon>
             {{ mappingStatusLabel(device.manufacturerMappingStatus) }}
           </md-table-cell>
-          <md-table-cell>{{ device.timeDivider ?? "—" }}</md-table-cell>
+          <md-table-cell>{{ device.startingCode ?? "—" }}</md-table-cell>
           <md-table-cell>{{ device.tokenCount ?? "—" }}</md-table-cell>
+          <md-table-cell>{{ device.timeDivider ?? "—" }}</md-table-cell>
         </md-table-row>
       </md-table>
     </widget>

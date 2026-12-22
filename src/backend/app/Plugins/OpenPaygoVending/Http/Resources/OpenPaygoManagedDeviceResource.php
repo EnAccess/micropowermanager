@@ -26,9 +26,11 @@ class OpenPaygoManagedDeviceResource extends JsonResource {
             'unit_id' => $this->device_id,
             'owner' => $this->person === null ? null : trim("{$this->person->name} {$this->person->surname}"),
             'appliance' => $unit instanceof Meter ? null : $unit?->appliance?->name,
+            'manufacturer' => $unit?->manufacturer?->name,
             'manufacturer_mapping_status' => $this->manufacturer_mapping_status,
-            'time_divider' => $configuration?->time_divider,
+            'starting_code' => $configuration?->starting_code,
             'token_count' => $configuration?->next_counter,
+            'time_divider' => $configuration?->time_divider,
         ];
     }
 }

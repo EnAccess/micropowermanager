@@ -274,13 +274,16 @@ class OpenPaygoVendingTest extends TestCase {
             ->assertJsonPath('data.0.serial_number', 'METER0000002')
             ->assertJsonPath('data.0.appliance', null)
             ->assertJsonPath('data.1.serial_number', 'MPMLIST00002')
+            ->assertJsonPath('data.1.starting_code', null)
             ->assertJsonPath('data.1.token_count', null)
             ->assertJsonPath('data.2.serial_number', 'MPMLIST00001')
             ->assertJsonPath('data.2.device_type', 'solar_home_system')
             ->assertJsonPath('data.2.unit_id', $withKey->device_id)
             ->assertJsonPath('data.2.owner', trim($withKey->person->name.' '.$withKey->person->surname))
             ->assertJsonPath('data.2.appliance', $withKey->device->appliance->name)
+            ->assertJsonPath('data.2.manufacturer', $withKey->device->manufacturer->name)
             ->assertJsonPath('data.2.manufacturer_mapping_status', 'mapped')
+            ->assertJsonPath('data.2.starting_code', 321)
             ->assertJsonPath('data.2.time_divider', 4)
             ->assertJsonPath('data.2.token_count', 6);
         $this->assertStringNotContainsString('secret', $response->getContent());
