@@ -2,13 +2,13 @@
 
 namespace App\Plugins\SteamaMeter\Providers;
 
-use App\Events\SmsStoredEvent;
+use App\Events\MessageReceivedEvent;
 use App\Plugins\SteamaMeter\Listeners\SmsListener;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 
 class EventServiceProvider extends ServiceProvider {
     protected $listen = [
-        SmsStoredEvent::class => [SmsListener::class],
+        MessageReceivedEvent::class => [SmsListener::class],
     ];
 
     /**

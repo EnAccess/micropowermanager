@@ -12,9 +12,6 @@ export default {
   put(userData) {
     return Client.put(`${resource}/${userData.id}`, userData)
   },
-  putAddress(userData) {
-    return Client.put(`${resource}/${userData.id}/addresses`, userData)
-  },
   get(id) {
     return Client.get(`${resource}/${id}`)
   },

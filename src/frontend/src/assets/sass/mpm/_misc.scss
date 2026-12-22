@@ -221,3 +221,13 @@ input[type="file"] > input[type="button"]::-moz-focus-inner {
 .md-dialog-content {
   overflow: visible;
 }
+
+// md-tooltip is a fixed-height single line and takes no class of its own, so a
+// message's delivery error would run off the screen without this.
+.md-tooltip:has(.delivery__tooltip) {
+  height: auto;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  background-color: #323232;
+}

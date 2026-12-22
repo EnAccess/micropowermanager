@@ -2,8 +2,8 @@
 
 namespace App\Plugins\SparkMeter\Sms\BodyParsers;
 
+use App\Messaging\BodyParsers\SmsBodyParser;
 use App\Plugins\SparkMeter\Models\SmCustomer;
-use App\Sms\BodyParsers\SmsBodyParser;
 
 class SparkSmsLowBalanceHeader extends SmsBodyParser {
     protected $variables = ['name', 'surname'];

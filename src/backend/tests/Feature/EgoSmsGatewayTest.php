@@ -4,17 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Jobs\SmsProcessor;
-use App\Models\MainSettings;
-use App\Models\Sms;
-use App\Plugins\EgoSmsGateway\Exceptions\MessageNotSentException;
+use App\Jobs\MessageProcessor;
+use App\Messaging\MessageTypes;
+use App\Messaging\Senders\MessageConfigs;
+use App\Models\Message;
 use App\Plugins\EgoSmsGateway\Models\EgoSmsCredential;
 use App\Plugins\EgoSmsGateway\Models\EgoSmsMessage;
 use App\Plugins\EgoSmsGateway\Providers\EgoSmsGatewayServiceProvider;
 use App\Plugins\EgoSmsGateway\Services\EgoSmsCredentialService;
-use App\Services\SmsService;
-use App\Sms\Senders\SmsConfigs;
-use App\Sms\SmsTypes;
+use App\Services\MessageService;
 use Database\Factories\UserFactory;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -36,14 +34,14 @@ class EgoSmsGatewayTest extends TestCase {
 
         // AbstractJob resolves the tenant it belongs to from the first user on record.
         UserFactory::new()->create(['company_id' => $this->companyId]);
-        MainSettings::query()->firstOrFail()->update(['sms_gateway_plugin_slug' => EgoSmsGatewayServiceProvider::SLUG]);
+        $this->configureMessagingGateway(EgoSmsGatewayServiceProvider::SLUG);
     }
 
     public function testAnSmsIsSentThroughEgoSmsAndMarkedAsSent(): void {
         $this->saveCredentials();
         Http::fake(['www.egosms.co/*' => Http::response(['Status' => 'OK', 'Cost' => '35', 'MsgFollowUpUniqueCode' => 'ApiJsonSubmit-1234'])]);
 
-        $this->dispatchedSmsProcessor()->handle();
+        $this->dispatchedMessageProcessor()->handle();
 
         Http::assertSent(function (Request $request): bool {
             $message = $request['msgdata'][0];
@@ -55,10 +53,13 @@ class EgoSmsGatewayTest extends TestCase {
                 && $message['message'] === self::MESSAGE
                 && $message['senderid'] === 'OPERATOR';
         });
-        $sms = Sms::query()->where('receiver', self::RECEIVER)->firstOrFail();
-        $this->assertSame(Sms::STATUS_SENT, $sms->status);
-        $this->assertSame(EgoSmsGatewayServiceProvider::SLUG, $sms->sms_gateway_plugin_slug);
-        $this->assertSame('ApiJsonSubmit-1234', EgoSmsMessage::query()->where('sms_id', $sms->id)->firstOrFail()->follow_up_code);
+        $sms = Message::query()->where('receiver', self::RECEIVER)->firstOrFail();
+        $this->assertSame(Message::STATUS_SENT, $sms->status);
+        $this->assertSame(EgoSmsGatewayServiceProvider::SLUG, $sms->messaging_plugin_slug);
+        $egoSmsMessage = $sms->providerMessage;
+        $this->assertInstanceOf(EgoSmsMessage::class, $egoSmsMessage);
+        $this->assertSame('ApiJsonSubmit-1234', $egoSmsMessage->external_message_id);
+        $this->assertSame('OK', $egoSmsMessage->external_status);
     }
 
     public function testARejectedSmsIsMarkedAsFailedWithTheReasonEgoSmsGave(): void {
@@ -110,19 +111,12 @@ class EgoSmsGatewayTest extends TestCase {
     }
 
     private function assertSmsFailsWith(string $reason): void {
-        $job = $this->dispatchedSmsProcessor();
+        $this->dispatchedMessageProcessor()->withFakeQueueInteractions()->handle();
 
-        try {
-            $job->handle();
-            $this->fail('The gateway failure should propagate so the queue can retry it.');
-        } catch (MessageNotSentException $exception) {
-            $job->failed($exception);
-        }
-
-        $this->assertDatabaseHas('sms', [
+        $this->assertDatabaseHas('messages', [
             'receiver' => self::RECEIVER,
-            'status' => Sms::STATUS_FAILED,
-            'error_message' => $reason,
+            'status' => Message::STATUS_FAILED,
+            'error_message' => 'EgoSMS Gateway: '.$reason,
         ], 'tenant');
     }
 
@@ -130,19 +124,19 @@ class EgoSmsGatewayTest extends TestCase {
         $this->app->make(EgoSmsCredentialService::class)->updateCredentials(self::CREDENTIALS);
     }
 
-    private function dispatchedSmsProcessor(): SmsProcessor {
+    private function dispatchedMessageProcessor(): MessageProcessor {
         Queue::fake();
 
-        app()->make(SmsService::class)->sendSms(
+        app()->make(MessageService::class)->send(
             ['message' => self::MESSAGE, 'phone' => self::RECEIVER],
-            SmsTypes::MANUAL_SMS,
-            SmsConfigs::class
+            MessageTypes::MANUAL,
+            MessageConfigs::class
         );
 
-        $job = Queue::pushed(SmsProcessor::class)->first();
+        $job = Queue::pushed(MessageProcessor::class)->first();
 
-        if (!$job instanceof SmsProcessor) {
-            $this->fail('Sending an SMS should queue an SmsProcessor.');
+        if (!$job instanceof MessageProcessor) {
+            $this->fail('Sending a message should queue a MessageProcessor.');
         }
 
         return $job;

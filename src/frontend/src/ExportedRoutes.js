@@ -22,9 +22,9 @@ import EBikeList from "@/modules/EBikes/EBikes.vue"
 import Reports from "@/modules/ExportedReports/Reports.vue"
 import ForgotPassword from "@/modules/ForgotPassword/ForgotPassword.vue"
 import Login from "@/modules/Login/Login.vue"
-import LoginFooter from "@/modules/Login/LoginFooter.vue"
-import LoginHeader from "@/modules/Login/LoginHeader.vue"
 import Maintenance from "@/modules/Maintenance/Maintenance.vue"
+import MessageList from "@/modules/Messages/List.vue"
+import MessageNew from "@/modules/Messages/NewMessage.vue"
 import MeterList from "@/modules/Meter/Meters.vue"
 import MeterTypeList from "@/modules/MeterType/MeterTypes.vue"
 import AddMiniGrid from "@/modules/MiniGrid/AddMiniGrid.vue"
@@ -34,8 +34,6 @@ import Register from "@/modules/Register/Register.vue"
 import SettingsPage from "@/modules/Settings/Configuration/Configuration.vue"
 import ImportPage from "@/modules/Settings/Configuration/ImportSettings.vue"
 import UserManagementPage from "@/modules/Settings/UserManagement/UserManagement.vue"
-import MessageList from "@/modules/Sms/List.vue"
-import MessageNew from "@/modules/Sms/NewSms.vue"
 import SolarHomeSystemDetail from "@/modules/SolarHomeSystem/SolarHomeSystemDetail.vue"
 import SolarHomeSystem from "@/modules/SolarHomeSystem/SolarHomeSystems.vue"
 import TargetNew from "@/modules/Target/NewTarget.vue"
@@ -69,47 +67,27 @@ export const exportedRoutes = [
   {
     path: "/welcome",
     name: "welcome",
-    components: {
-      default: Welcome,
-      header: LoginHeader,
-      footer: LoginFooter,
-    },
+    component: Welcome,
   },
   {
     path: "/login",
     name: "login",
-    components: {
-      default: Login,
-      header: LoginHeader,
-      footer: LoginFooter,
-    },
+    component: Login,
   },
   {
     path: "/register",
     name: "register",
-    components: {
-      default: Register,
-      header: LoginHeader,
-      footer: LoginFooter,
-    },
+    component: Register,
   },
   {
     path: "/forgot-password",
     name: "forgot-password",
-    components: {
-      default: ForgotPassword,
-      header: LoginHeader,
-      footer: LoginFooter,
-    },
+    component: ForgotPassword,
   },
   {
     path: "/reset-password",
     name: "reset-password",
-    components: {
-      default: UserPasswordResetConfirm,
-      header: LoginHeader,
-      footer: LoginFooter,
-    },
+    component: UserPasswordResetConfirm,
   },
   // Top bar routes
   {
@@ -677,7 +655,7 @@ export const exportedRoutes = [
   {
     // TBD: root route currently shows nothing
     // Should we add a redirect here?
-    path: "/sms",
+    path: "/messages",
     component: ChildRouteWrapper,
     meta: {
       sidebar: {
@@ -691,7 +669,7 @@ export const exportedRoutes = [
       {
         path: "list",
         component: MessageList,
-        name: "sms-list",
+        name: "message-list",
         meta: {
           layout: "default",
           sidebar: {
@@ -701,9 +679,9 @@ export const exportedRoutes = [
         },
       },
       {
-        path: "newsms",
+        path: "new",
         component: MessageNew,
-        name: "new-sms",
+        name: "new-message",
         meta: {
           layout: "default",
           sidebar: {

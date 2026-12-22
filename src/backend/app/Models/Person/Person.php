@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -214,10 +215,10 @@ class Person extends BaseModel implements \Stringable, HasAddressesInterface {
     }
 
     /**
-     * @return HasOne<PaymentHistory, $this>
+     * @return MorphOne<PaymentHistory, $this>
      */
-    public function latestPayment(): HasOne {
-        return $this->hasOne(PaymentHistory::class, 'payer_id')->latestOfMany('created_at');
+    public function latestPayment(): MorphOne {
+        return $this->morphOne(PaymentHistory::class, 'payer')->latestOfMany('created_at');
     }
 
     protected function casts(): array {

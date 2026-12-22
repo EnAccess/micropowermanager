@@ -2,17 +2,17 @@
 
 namespace App\Console\Commands;
 
+use App\Messaging\MessageTypes;
+use App\Messaging\Senders\MessageConfigs;
 use App\Models\ApplianceRate;
 use App\Models\SmsApplianceRemindRate;
 use App\Models\Ticket\TicketCategory;
 use App\Models\User;
 use App\Services\MainSettingsService;
+use App\Services\MessageService;
 use App\Services\SmsApplianceRemindRateService;
-use App\Services\SmsService;
 use App\Services\TicketService;
 use App\Services\TicketUserService;
-use App\Sms\Senders\SmsConfigs;
-use App\Sms\SmsTypes;
 use Illuminate\Database\Eloquent\Collection;
 
 class ApplianceRateChecker extends AbstractSharedCommand {
@@ -81,7 +81,7 @@ class ApplianceRateChecker extends AbstractSharedCommand {
                     ->where('remind', ApplianceRate::REMIND_NONE)
                     ->get();
                 $allUpcoming->push(...$upcomingRates);
-                $this->sendReminders($upcomingRates, $smsApplianceRemindRate, SmsTypes::APPLIANCE_RATE);
+                $this->sendReminders($upcomingRates, $smsApplianceRemindRate, MessageTypes::APPLIANCE_RATE);
             });
 
         return $allUpcoming;
@@ -118,7 +118,7 @@ class ApplianceRateChecker extends AbstractSharedCommand {
                     ->where('remind', '<', ApplianceRate::REMIND_OVERDUE_SENT)
                     ->get();
                 $allOverdue->push(...$overDueRates);
-                $this->sendReminders($overDueRates, $smsApplianceRemindRate, SmsTypes::OVER_DUE_APPLIANCE_RATE);
+                $this->sendReminders($overDueRates, $smsApplianceRemindRate, MessageTypes::OVER_DUE_APPLIANCE_RATE);
             });
 
         return $allOverdue;
@@ -162,18 +162,18 @@ class ApplianceRateChecker extends AbstractSharedCommand {
         }
     }
 
-    private function sendReminderSms(ApplianceRate $applianceRate, int $smsType): void {
-        $smsService = app()->make(SmsService::class);
-        $smsService->sendSms($applianceRate, $smsType, SmsConfigs::class);
+    private function sendReminderSms(ApplianceRate $applianceRate, int $messageType): void {
+        $messageService = app()->make(MessageService::class);
+        $messageService->send($applianceRate, $messageType, MessageConfigs::class);
     }
 
     /**
      * @param Collection<int, ApplianceRate> $dueApplianceRates
      */
-    private function sendReminders(Collection $dueApplianceRates, SmsApplianceRemindRate $smsApplianceRemindRate, int $smsType): void {
-        $isOverdue = $smsType === SmsTypes::OVER_DUE_APPLIANCE_RATE;
-        $dueApplianceRates->each(function (ApplianceRate $dueApplianceRate) use ($smsApplianceRemindRate, $smsType, $isOverdue) {
-            $this->sendReminderSms($dueApplianceRate, $smsType);
+    private function sendReminders(Collection $dueApplianceRates, SmsApplianceRemindRate $smsApplianceRemindRate, int $messageType): void {
+        $isOverdue = $messageType === MessageTypes::OVER_DUE_APPLIANCE_RATE;
+        $dueApplianceRates->each(function (ApplianceRate $dueApplianceRate) use ($smsApplianceRemindRate, $messageType, $isOverdue) {
+            $this->sendReminderSms($dueApplianceRate, $messageType);
             $dueApplianceRate->remind = $isOverdue ? ApplianceRate::REMIND_OVERDUE_SENT : ApplianceRate::REMIND_UPCOMING_SENT;
             $dueApplianceRate->update();
             if ($smsApplianceRemindRate->create_ticket) {

@@ -2,12 +2,9 @@
 
 namespace App\Plugins\TextbeeSmsGateway\Http\Controllers;
 
-use App\Events\SmsStoredEvent;
-use App\Models\Address\Address;
-use App\Models\Sms;
+use App\Plugins\TextbeeSmsGateway\Providers\TextbeeSmsGatewayServiceProvider;
 use App\Plugins\TextbeeSmsGateway\Services\TextbeeCredentialService;
-use App\Services\AddressesService;
-use App\Services\SmsService;
+use App\Services\MessageService;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,45 +12,42 @@ use Illuminate\Routing\Controller;
 
 #[Group('Plugins / Textbee SMS Gateway')]
 class TextbeeCallbackController extends Controller {
+    private const int SIGNATURE_TOLERANCE_SECONDS = 300;
+
     public function __construct(
         private TextbeeCredentialService $credentialService,
-        private SmsService $smsService,
-        private AddressesService $addressesService,
+        private MessageService $messageService,
     ) {}
 
     public function incoming(Request $request, string $slug): JsonResponse {
         $credentials = $this->credentialService->getCredentials();
 
-        if ($credentials?->webhook_secret) {
-            $signature = $request->header('x-signature');
-            $expectedSignature = hash_hmac('sha256', $request->getContent(), $credentials->webhook_secret);
-
-            if (!$signature || !hash_equals($expectedSignature, $signature)) {
-                return response()->json(['status' => 'unauthorized'], 401);
-            }
+        if ($credentials?->webhook_secret && !$this->hasValidSignature($request, $credentials->webhook_secret)) {
+            return response()->json(['status' => 'unauthorized'], 401);
         }
 
-        $data = $request->all();
-        $phoneNumber = $data['sender'];
-        $message = $data['message'];
-        $address = $this->addressesService->getAddressByPhoneNumber(str_replace(' ', '', $phoneNumber));
-
-        if (!$address instanceof Address) {
-            event(new SmsStoredEvent($phoneNumber, $message));
-
-            return response()->json(['status' => 'success']);
-        }
-
-        $sms = $this->smsService->createSms([
-            'receiver' => $address->phone,
-            'body' => $message,
-            'sender_id' => $address->owner->getKey(),
-            'direction' => Sms::DIRECTION_INCOMING,
-            'status' => Sms::STATUS_DELIVERED,
-        ]);
-
-        event(new SmsStoredEvent($phoneNumber, $message, $sms));
+        $this->messageService->receive(
+            $request->string('sender')->toString(),
+            $request->string('message')->toString(),
+            TextbeeSmsGatewayServiceProvider::SLUG,
+        );
 
         return response()->json(['status' => 'success']);
+    }
+
+    /**
+     * TextBee signs `<t>.<raw body>` and sends `X-Textbee-Signature: t=<unix seconds>,v1=<hex>`.
+     * Signing the timestamp lets a replayed delivery be refused once it is older than the tolerance.
+     */
+    private function hasValidSignature(Request $request, string $secret): bool {
+        parse_str(str_replace(',', '&', (string) $request->header('X-Textbee-Signature')), $parts);
+        $timestamp = $parts['t'] ?? null;
+        $signature = $parts['v1'] ?? null;
+
+        if (!is_string($timestamp) || !is_string($signature) || abs(now()->timestamp - (int) $timestamp) > self::SIGNATURE_TOLERANCE_SECONDS) {
+            return false;
+        }
+
+        return hash_equals(hash_hmac('sha256', $timestamp.'.'.$request->getContent(), $secret), $signature);
     }
 }

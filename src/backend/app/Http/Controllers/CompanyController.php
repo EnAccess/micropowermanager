@@ -18,15 +18,7 @@ class CompanyController extends Controller {
 
     public function store(CompanyRegistrationRequest $request): JsonResponse {
         $companyData = $request->only(['name', 'address', 'phone', 'email', 'country_id']);
-        $adminData = $request->input('user');
-        $usageType = $request->input('usage_type');
-
-        $company = $this->companyRegistrationService->register(
-            $companyData,
-            $adminData,
-            $request->mpmPlugins(),
-            $usageType
-        );
+        $company = $this->companyRegistrationService->register($companyData, $request->input('user'));
 
         return response()->json([
             'message' => 'Congratulations! you have registered to MicroPowerManager successfully. You will be redirected to dashboard in seconds..',

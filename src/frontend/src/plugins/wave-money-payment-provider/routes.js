@@ -2,8 +2,6 @@ import WaveMoneyOverview from "./modules/Overview/Overview.vue"
 import WaveMoneyPayment from "./modules/Payment/Payment.vue"
 import WaveMoneyResult from "./modules/Payment/Result.vue"
 
-import LoginFooter from "@/modules/Login/LoginFooter.vue"
-import LoginHeader from "@/modules/Login/LoginHeader.vue"
 import ChildRouteWrapper from "@/shared/ChildRouteWrapper.vue"
 
 export default [
@@ -35,8 +33,6 @@ export default [
         path: "payment/:name/:id",
         modules: {
           default: WaveMoneyPayment,
-          header: LoginHeader,
-          footer: LoginFooter,
         },
         name: "/wave-money/payment",
       },
@@ -45,8 +41,6 @@ export default [
         name: "/wave-money/result",
         modules: {
           default: WaveMoneyResult,
-          header: LoginHeader,
-          footer: LoginFooter,
         },
       },
     ],

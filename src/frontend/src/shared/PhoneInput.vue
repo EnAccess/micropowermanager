@@ -1,12 +1,10 @@
 <template>
   <div class="phone-input">
     <vue-tel-input
-      :id="id"
-      :name="name"
       mode="international"
-      autocomplete="off"
       :validCharactersOnly="true"
       :preferredCountries="['TZ', 'CM', 'KE', 'NG', 'UG']"
+      :inputOptions="{ id, name, autocomplete, placeholder, type: 'tel' }"
       :value="value"
       @input="onInput"
     />
@@ -35,6 +33,14 @@ export default {
     name: {
       type: String,
       default: "phone",
+    },
+    autocomplete: {
+      type: String,
+      default: "off",
+    },
+    placeholder: {
+      type: String,
+      default: "Enter a phone number",
     },
   },
   methods: {

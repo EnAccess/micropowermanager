@@ -21,6 +21,7 @@ use App\Plugins\KelinMeter\Providers\KelinMeterServiceProvider;
 use App\Plugins\MesombPaymentProvider\Providers\MesombServiceProvider;
 use App\Plugins\MicroStarMeter\Providers\MicroStarMeterServiceProvider;
 use App\Plugins\OdysseyDataExport\Providers\OdysseyDataExportServiceProvider;
+use App\Plugins\OpenPaygoManufacturer\Providers\OpenPaygoManufacturerServiceProvider;
 use App\Plugins\PaystackPaymentProvider\Providers\PaystackPaymentProviderServiceProvider;
 use App\Plugins\PesapalPaymentProvider\Providers\PesapalPaymentProviderServiceProvider;
 use App\Plugins\Prospect\Providers\ProspectServiceProvider;
@@ -66,6 +67,7 @@ $pluginProviders = [
     MesombServiceProvider::class,
     MicroStarMeterServiceProvider::class,
     OdysseyDataExportServiceProvider::class,
+    OpenPaygoManufacturerServiceProvider::class,
     PaystackPaymentProviderServiceProvider::class,
     PesapalPaymentProviderServiceProvider::class,
     ProspectServiceProvider::class,

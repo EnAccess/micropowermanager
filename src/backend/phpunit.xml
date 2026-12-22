@@ -14,6 +14,7 @@
       <directory suffix="Test.php">tests/Unit</directory>
       <directory suffix="Test.php">app/Plugins/CalinMeter/Tests/Unit/</directory>
       <directory suffix="Test.php">app/Plugins/CalinMeterV2/Tests/Unit/</directory>
+      <directory suffix="Test.php">app/Plugins/OpenPaygoManufacturer/Tests/Unit/</directory>
       <directory suffix="Test.php">app/Plugins/PaystackPaymentProvider/Tests/Unit/</directory>
       <directory suffix="Test.php">app/Plugins/PesapalPaymentProvider/Tests/Unit/</directory>
       <directory suffix="Test.php">app/Plugins/FlutterwavePaymentProvider/Tests/Unit/</directory>
@@ -41,6 +42,7 @@
     <ini name="memory_limit" value="1024M"/>
     <env name="APP_ENV" value="testing" force="true"/>
     <env name="BCRYPT_ROUNDS" value="4"/>
+    <env name="CACHE_DRIVER" value="array"/>
   </php>
   <source>
     <include>

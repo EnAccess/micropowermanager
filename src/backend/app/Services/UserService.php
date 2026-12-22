@@ -91,7 +91,7 @@ class UserService {
             return null;
         }
 
-        return $user->fresh()->with(['addressDetails'])->first();
+        return $user->fresh();
     }
 
     /**
@@ -100,12 +100,12 @@ class UserService {
     public function list(): LengthAwarePaginator {
         return $this->user->newQuery()
             ->select('id', 'name', 'email')
-            ->with(['addressDetails', 'roles:name'])
+            ->with(['roles:name'])
             ->paginate();
     }
 
     public function get(int $id): User {
-        return User::with(['addressDetails'])
+        return $this->user->newQuery()
             ->where('id', '=', $id)
             ->firstOrFail();
     }
@@ -145,7 +145,6 @@ class UserService {
         $email = $model->email;
 
         return DB::transaction(function () use ($model, $email): ?bool {
-            $model->address()->delete();
             $model->roles()->detach();
             $deleted = $model->delete();
 

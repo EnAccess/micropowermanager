@@ -23,11 +23,6 @@ use Propaganistas\LaravelPhone\PhoneNumber;
  * assumes the `tenant` connection is already bound to the company being read.
  */
 class OperatorTenantMetricsService {
-    private const string COUNTRY_NAMES_PATH = 'data/countries.json';
-
-    /** @var array<string, string>|null */
-    private ?array $countryNames = null;
-
     /**
      * @param array<string, string> $usageTypeNamesByValue
      */
@@ -287,19 +282,17 @@ class OperatorTenantMetricsService {
     }
 
     private function countryName(string $countryCode): ?string {
-        if ($this->countryNames === null) {
-            $contents = file_get_contents(resource_path(self::COUNTRY_NAMES_PATH));
-            $decoded = $contents === false ? null : json_decode($contents, true);
-            $this->countryNames = is_array($decoded) ? $decoded : [];
-        }
+        $countryName = DB::connection('tenant')->table('countries')
+            ->where('country_code', $countryCode)
+            ->value('country_name');
 
-        return $this->countryNames[$countryCode] ?? null;
+        return $countryName === null ? null : (string) $countryName;
     }
 
     /** @return list<array{type: string, at: string|null, count: int|null, detail: string|null}> */
     private function activity(int $transactionsThisMonth, int $newCustomersThisMonth, int $shsSoldThisMonth): array {
         $lastTariffChangeAt = DB::connection('tenant')->table('tariffs')->max('updated_at');
-        $lastSmsSentAt = DB::connection('tenant')->table('sms')->where('direction', 1)->max('created_at');
+        $lastSmsSentAt = DB::connection('tenant')->table('messages')->where('direction', 1)->max('created_at');
 
         $entries = [
             [

@@ -2,7 +2,7 @@
 
 namespace App\Plugins\AirtelSmsGateway\Smpp;
 
-use App\Plugins\AirtelSmsGateway\Exceptions\MessageNotSentException;
+use App\Exceptions\MessageNotSentException;
 
 /**
  * Sends one SMS over SMPP 3.4: bind as transmitter, submit the message, unbind.

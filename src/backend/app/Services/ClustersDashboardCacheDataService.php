@@ -43,6 +43,7 @@ class ClustersDashboardCacheDataService extends AbstractDashboardCacheDataServic
         $weeklyPeriods = $this->periodService->generatePeriodicList($startDate, $endDate, 'weekly', [
             'revenue' => 0,
         ]);
+        $last30Days = [date('Y-m-d', strtotime('-30 days')), date('Y-m-d')];
         $clusters = $this->clusterMiniGridService->getClustersWithMiniGrids();
         $connectionTypes = $this->connectionTypeService->getAll();
 
@@ -52,7 +53,7 @@ class ClustersDashboardCacheDataService extends AbstractDashboardCacheDataServic
             $meters = $this->clusterDeviceService->getMetersByClusterId($cluster->id);
             $meterCount = $meters->count();
             $applianceCount = $this->appliancePersonService->getCountByClusterId($cluster->id);
-            $revenue = $this->clusterTransactionsService->getById($cluster->id, $dateRange);
+            $revenueLast30Days = $this->clusterTransactionsService->getById($cluster->id, $last30Days);
             $population = $this->clusterPopulationService->getById($cluster->id);
 
             $citiesRevenue = $this->clusterRevenueService->getMonthlyMiniGridBasedRevenueById($cluster->id);
@@ -74,7 +75,7 @@ class ClustersDashboardCacheDataService extends AbstractDashboardCacheDataServic
                 deviceCount: $devicesInCluster->count(),
                 meterCount: $meterCount,
                 applianceCount: $applianceCount,
-                revenue: $revenue,
+                revenue: $revenueLast30Days,
                 population: $population,
                 citiesRevenue: $citiesRevenue,
                 revenueAnalysis: $revenueAnalysis,

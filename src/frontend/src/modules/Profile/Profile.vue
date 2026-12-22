@@ -8,7 +8,7 @@
               <div class="md-layout-item md-size-50 md-small-size-100">
                 <md-field
                   :class="{
-                    'md-invalid': errors.has('address.' + $tc('words.name')),
+                    'md-invalid': errors.has('profile.' + $tc('words.name')),
                   }"
                 >
                   <label>{{ $tc("words.name") }}</label>
@@ -20,7 +20,7 @@
                   />
                   <md-icon>create</md-icon>
                   <span class="md-error">
-                    {{ errors.first("address." + $tc("words.name")) }}
+                    {{ errors.first("profile." + $tc("words.name")) }}
                   </span>
                 </md-field>
               </div>
@@ -36,31 +36,6 @@
                   />
                   <md-icon>sms</md-icon>
                 </md-field>
-              </div>
-              <div class="md-layout-item md-size-50 md-small-size-100">
-                <phone-input
-                  v-model="userService.user.phone"
-                  data-vv-name="phone"
-                  v-validate="'required'"
-                  :error="fieldError('phone')"
-                  @input="clearServerError('phone')"
-                />
-              </div>
-              <div class="md-layout-item md-size-50 md-small-size-100">
-                <md-field>
-                  <label>{{ $tc("words.street") }}</label>
-                  <md-input v-model="userService.user.street" />
-                  <md-icon>contacts</md-icon>
-                </md-field>
-              </div>
-
-              <div class="md-layout-item md-size-50 md-small-size-100">
-                <city-autocomplete
-                  v-model="selectedCity"
-                  :name="$tc('words.city')"
-                  v-validate="'required'"
-                  :error="fieldError($tc('words.city'), 'city_id')"
-                />
               </div>
               <div class="md-layout-item md-size-100">
                 <md-button
@@ -151,26 +126,20 @@
 </template>
 
 <script>
-import { fieldErrors } from "@/mixins/fieldErrors.js"
+import { notify } from "@/mixins/notify.js"
 import { UserPasswordService } from "@/services/UserPasswordService.js"
 import { UserService } from "@/services/UserService.js"
-import CityAutocomplete from "@/shared/CityAutocomplete.vue"
-import PhoneInput from "@/shared/PhoneInput.vue"
 import Widget from "@/shared/Widget.vue"
-
-// Request fields this form shows an error for; see `showRequestError`.
-const FORM_FIELDS = ["phone", "city_id"]
 
 export default {
   name: "Profile",
-  mixins: [fieldErrors],
-  components: { CityAutocomplete, PhoneInput, Widget },
+  mixins: [notify],
+  components: { Widget },
   data() {
     return {
-      formScope: "address",
+      formScope: "profile",
       sending: false,
       modalVisibility: false,
-      selectedCity: null,
       userService: new UserService(),
       passwordService: new UserPasswordService(),
     }
@@ -184,13 +153,6 @@ export default {
         await this.userService.get(
           this.$store.getters["auth/authenticationService"].authenticateUser.id,
         )
-        if (
-          !this.userService.user.phone ||
-          typeof this.userService.user.phone !== "string"
-        ) {
-          this.userService.user.phone = ""
-        }
-        this.selectedCity = this.userService.user.cityId ?? null
         // Filling the fields counts as input to vee-validate; errors should
         // only appear once the user edits or saves.
         await this.$nextTick()
@@ -200,21 +162,17 @@ export default {
       }
     },
     async updateDetails() {
-      this.serverErrors = {}
       const validation = await this.$validator.validateAll(this.formScope)
       if (!validation) return
 
       this.sending = true
-      if (this.selectedCity !== undefined) {
-        this.userService.user.cityId = this.selectedCity
-      }
       try {
         await this.userService.update()
         this.alertNotify("success", this.$tc("words.profile", 2))
         // Refresh user data after successful update
         await this.getUser()
       } catch (error) {
-        this.showRequestError(error, FORM_FIELDS)
+        this.alertNotify("error", error.message)
       } finally {
         this.sending = false
       }

@@ -87,8 +87,8 @@ class DatabaseProxyManagerService {
         $this->buildDatabaseConnection(DemoCompany::DEMO_COMPANY_DATABASE_NAME);
     }
 
-    public function buildDatabaseConnectionTestCompany(?string $testDatabaseName): void {
-        $this->buildDatabaseConnection($testDatabaseName ?? 'TestCompany_1');
+    public function buildDatabaseConnectionTestCompany(string $testDatabaseName): void {
+        $this->buildDatabaseConnection($testDatabaseName);
     }
 
     /** @param array<string, mixed> $tenantConnection */

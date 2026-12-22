@@ -3,6 +3,8 @@
 namespace App\Plugins\SparkMeter\Jobs;
 
 use App\Jobs\AbstractJob;
+use App\Messaging\MessageTypes;
+use App\Messaging\Senders\MessageConfigs;
 use App\Plugins\SparkMeter\Exceptions\CronJobException;
 use App\Plugins\SparkMeter\Models\SmCustomer;
 use App\Plugins\SparkMeter\Models\SmSmsNotifiedCustomer;
@@ -12,9 +14,7 @@ use App\Plugins\SparkMeter\Services\SmSmsSettingService;
 use App\Plugins\SparkMeter\Services\TransactionService;
 use App\Plugins\SparkMeter\Sms\Senders\SparkSmsConfig;
 use App\Plugins\SparkMeter\Sms\SparkSmsTypes;
-use App\Services\SmsService;
-use App\Sms\Senders\SmsConfigs;
-use App\Sms\SmsTypes;
+use App\Services\MessageService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
@@ -39,7 +39,7 @@ class SendSparkMeterSmsNotifications extends AbstractJob {
         $smSmsNotifiedCustomerService = resolve(SmSmsNotifiedCustomerService::class);
         $smCustomerService = resolve(CustomerService::class);
         $smTransactionService = resolve(TransactionService::class);
-        $smsService = resolve(SmsService::class);
+        $messageService = resolve(MessageService::class);
 
         $smsSettings = $smsSettingsService->getSmsSettings();
         $transactionsSettings = $smsSettings->where('state', 'Transactions')->first();
@@ -66,7 +66,7 @@ class SendSparkMeterSmsNotifications extends AbstractJob {
                 $customers,
                 $smTransactionService,
                 $smSmsNotifiedCustomerService,
-                $smsService
+                $messageService
             );
             $this->sendLowBalanceWarningNotifySms(
                 $customers->where(
@@ -76,7 +76,7 @@ class SendSparkMeterSmsNotifications extends AbstractJob {
                 ),
                 $smsNotifiedCustomers,
                 $smSmsNotifiedCustomerService,
-                $smsService
+                $messageService
             );
         }
     }
@@ -91,14 +91,14 @@ class SendSparkMeterSmsNotifications extends AbstractJob {
         Collection $customers,
         TransactionService $smTransactionService,
         SmSmsNotifiedCustomerService $smSmsNotifiedCustomerService,
-        SmsService $smsService,
+        MessageService $messageService,
     ): void {
         $smTransactionService->getSparkTransactions($transactionMin)
             ->each(function ($smTransaction) use (
                 $smsNotifiedCustomers,
                 $customers,
                 $smSmsNotifiedCustomerService,
-                $smsService
+                $messageService
             ): true {
                 $smsNotifiedCustomers = $smsNotifiedCustomers->where(
                     'notify_id',
@@ -120,10 +120,10 @@ class SendSparkMeterSmsNotifications extends AbstractJob {
                 ) {
                     return true;
                 }
-                $smsService->sendSms(
+                $messageService->send(
                     $smTransaction->thirdPartyTransaction->transaction->toArray(),
-                    SmsTypes::TRANSACTION_CONFIRMATION,
-                    SmsConfigs::class
+                    MessageTypes::TRANSACTION_CONFIRMATION,
+                    MessageConfigs::class
                 );
 
                 $smSmsNotifiedCustomerService->createTransactionSmsNotify(
@@ -143,12 +143,12 @@ class SendSparkMeterSmsNotifications extends AbstractJob {
         $customers,
         Collection $smsNotifiedCustomers,
         SmSmsNotifiedCustomerService $smSmsNotifiedCustomerService,
-        SmsService $smsService,
+        MessageService $messageService,
     ): void {
         $customers->each(function ($customer) use (
             $smsNotifiedCustomers,
             $smSmsNotifiedCustomerService,
-            $smsService
+            $messageService
         ): true {
             $notifiedCustomer = $smsNotifiedCustomers->where('notify_type', 'low_balance')->where(
                 'customer_id',
@@ -167,7 +167,7 @@ class SendSparkMeterSmsNotifications extends AbstractJob {
             ) {
                 return true;
             }
-            $smsService->sendSms(
+            $messageService->send(
                 $customer,
                 SparkSmsTypes::LOW_BALANCE_LIMIT_NOTIFIER,
                 SparkSmsConfig::class
