@@ -34,7 +34,7 @@ import WaveComTransactionDetail from "@/modules/Transactions/WaveComTransactionD
 import WaveMoneyTransactionDetail from "@/modules/Transactions/WaveMoneyTransactionDetail.vue"
 import AfricasTalking from "@/plugins/africas-talking/modules/Overview/Credential.vue"
 import AirtelPaymentProvider from "@/plugins/airtel-payment-provider/modules/Overview/Credential.vue"
-import AirtelSmsGatewayOverview from "@/plugins/airtel-sms-gateway/modules/Overview/Overview.vue"
+import AirtelSmsGateway from "@/plugins/airtel-sms-gateway/modules/Overview/Credential.vue"
 import Angaza from "@/plugins/angaza-shs/modules/Overview/Credential.vue"
 import BuyiMeter from "@/plugins/buyi-meter/modules/Overview/Credential.vue"
 import Calin from "@/plugins/calin-meter/modules/Overview/Credential.vue"
@@ -42,7 +42,7 @@ import CalinMeterV2 from "@/plugins/calin-meter-v2/modules/Overview/Credential.v
 import CalinSmart from "@/plugins/calin-smart-meter/modules/Overview/Credential.vue"
 import ChintMeter from "@/plugins/chint-meter/modules/Overview/Credential.vue"
 import DalyBms from "@/plugins/daly-bms/modules/Overview/Credential.vue"
-import EgoSmsGatewayOverview from "@/plugins/ego-sms-gateway/modules/Overview/Overview.vue"
+import EgoSmsGateway from "@/plugins/ego-sms-gateway/modules/Overview/Credential.vue"
 import FlutterwavePaymentProvider from "@/plugins/flutterwave-payment-provider/Component.vue"
 import GomeLong from "@/plugins/gome-long-meter/modules/Overview/Credential.vue"
 import Kelin from "@/plugins/kelin-meter/modules/Overview/Credential.vue"
@@ -87,7 +87,7 @@ Vue.component("Settings", SettingsTailStep)
 Vue.component("Plugins", PluginsTailStep)
 Vue.component("africas_talking", AfricasTalking)
 Vue.component("airtel_payment_provider", AirtelPaymentProvider)
-Vue.component("airtel_sms_gateway", AirtelSmsGatewayOverview)
+Vue.component("airtel_sms_gateway", AirtelSmsGateway)
 Vue.component("angaza_shs", Angaza)
 Vue.component("buyi_meter", BuyiMeter)
 Vue.component("calin_meter", Calin)
@@ -95,7 +95,7 @@ Vue.component("calin_meter_v2", CalinMeterV2)
 Vue.component("calin_smart_meter", CalinSmart)
 Vue.component("chint_meter", ChintMeter)
 Vue.component("daly_bms", DalyBms)
-Vue.component("ego_sms_gateway", EgoSmsGatewayOverview)
+Vue.component("ego_sms_gateway", EgoSmsGateway)
 Vue.component("flutterwave_payment_provider", FlutterwavePaymentProvider)
 Vue.component("gome_long_meter", GomeLong)
 Vue.component("kelin_meter", Kelin)
