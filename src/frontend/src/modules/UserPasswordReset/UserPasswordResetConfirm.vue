@@ -8,7 +8,7 @@
       <widget
         class="md-layout-item"
         :title="$tc('phrases.resetPassword')"
-        title-icon="key"
+        :title-icon="null"
         color="primary"
       >
         <md-card>
@@ -60,10 +60,11 @@
           <md-card-actions>
             <md-button
               type="submit"
-              class="md-primary btn-log"
+              class="md-primary md-raised"
               :disabled="sending || !isValid"
             >
-              {{ $tc("words.send") }}
+              <md-icon>check</md-icon>
+              {{ $tc("phrases.setNewPassword") }}
             </md-button>
           </md-card-actions>
         </md-card>

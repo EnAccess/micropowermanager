@@ -9,7 +9,7 @@
       <div class="tabs">
         <slot name="tabbar"></slot>
       </div>
-      <md-icon style="color: white">{{ titleIcon }}</md-icon>
+      <md-icon v-if="titleIcon" style="color: white">{{ titleIcon }}</md-icon>
       <div class="md-toolbar-section-start">
         <div class="md-subheading">{{ title }}</div>
       </div>
