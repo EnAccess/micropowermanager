@@ -5,110 +5,102 @@
       data-vv-scope="Credential-Form"
       class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
     >
-      <div>
-        <div style="min-height: 80%">
-          <div class="md-layout-item md-size-100">
-            <div
-              class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-100"
+      <div class="md-layout-item md-size-100">
+        <div
+          class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-100"
+        >
+          <div
+            class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
+          >
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.apiUrl'),
+              }"
             >
-              <div
-                class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
-              >
-                <md-field
-                  :class="{
-                    'md-invalid': errors.has('Credential-Form.apiUrl'),
-                  }"
-                >
-                  <label for="username">API URL</label>
-                  <md-input
-                    id="apiUrl"
-                    name="apiUrl"
-                    v-model="credentialService.credential.apiUrl"
-                    v-validate="'required|min:3'"
-                  />
-                  <span class="md-error">
-                    {{ errors.first("Credential-Form.apiUrl") }}
-                  </span>
-                </md-field>
-              </div>
-              <div
-                class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
-              >
-                <md-field
-                  :class="{
-                    'md-invalid': errors.has(
-                      'Credential-Form.certificatePassword',
-                    ),
-                  }"
-                >
-                  <label for="certificatePassword">Certificate Password</label>
-                  <md-input
-                    id="certificatePassword"
-                    name="certificatePassword"
-                    v-model="credentialService.credential.certificatePassword"
-                    v-validate="'min:3'"
-                    type="password"
-                  />
-                  <span class="md-error">
-                    {{ errors.first("Credential-Form.certificatePassword") }}
-                  </span>
-                </md-field>
-              </div>
-            </div>
+              <label for="username">API URL</label>
+              <md-input
+                id="apiUrl"
+                name="apiUrl"
+                v-model="credentialService.credential.apiUrl"
+                v-validate="'required|min:3'"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.apiUrl") }}
+              </span>
+            </md-field>
+          </div>
+          <div
+            class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
+          >
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.certificatePassword'),
+              }"
+            >
+              <label for="certificatePassword">Certificate Password</label>
+              <md-input
+                id="certificatePassword"
+                name="certificatePassword"
+                v-model="credentialService.credential.certificatePassword"
+                v-validate="'min:3'"
+                type="password"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.certificatePassword") }}
+              </span>
+            </md-field>
           </div>
         </div>
-        <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <div class="md-layout md-alignment-center-right">
-          <md-button class="md-raised md-primary" type="submit">Save</md-button>
-        </div>
+      </div>
+
+      <md-progress-bar md-mode="indeterminate" v-if="loading" />
+      <div class="md-layout md-alignment-center-right">
+        <md-button class="md-raised md-primary" type="submit">Save</md-button>
       </div>
     </form>
 
     <div
       class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
     >
-      <div>
-        <div>
-          <div class="md-layout md-gutter">
-            <div class="md-layout-item md-size-100">
-              <span>Please upload your certificate file.</span>
-              <div v-if="!loading">
-                <div class="upload-area">
-                  <input
-                    type="file"
-                    @change="uploadCert"
-                    accept=".p12"
-                    ref="file-input"
-                  />
-                  <p>Drag your files here or click in this area.</p>
-                  <p v-text="fileName"></p>
-                  <p class="cert-p">Only .p12 files.</p>
-                </div>
-              </div>
+      <div class="md-layout md-gutter">
+        <div class="md-layout-item md-size-100">
+          <span>Please upload your certificate file.</span>
+          <div v-if="!loading">
+            <div class="upload-area">
+              <input
+                type="file"
+                @change="uploadCert"
+                accept=".p12"
+                ref="file-input"
+              />
+              <p>Drag your files here or click in this area.</p>
+              <p v-text="fileName"></p>
+              <p class="cert-p">Only .p12 files.</p>
             </div>
           </div>
         </div>
-        <div class="md-layout md-alignment-center-right">
-          <md-button
-            role="button"
-            class="md-raised"
-            style="float: right"
-            @click="clear"
-          >
-            clear
-          </md-button>
-          <md-button
-            role="button"
-            class="md-raised md-primary"
-            style="float: right"
-            :disabled="certLoading"
-            @click="upload()"
-          >
-            Upload File
-          </md-button>
-        </div>
-        <md-progress-bar md-mode="indeterminate" v-if="certLoading" />
       </div>
+
+      <div class="md-layout md-alignment-center-right">
+        <md-button
+          role="button"
+          class="md-raised"
+          style="float: right"
+          @click="clear"
+        >
+          clear
+        </md-button>
+        <md-button
+          role="button"
+          class="md-raised md-primary"
+          style="float: right"
+          :disabled="certLoading"
+          @click="upload()"
+        >
+          Upload File
+        </md-button>
+      </div>
+      <md-progress-bar md-mode="indeterminate" v-if="certLoading" />
     </div>
   </div>
 </template>
@@ -230,6 +222,7 @@ export default {
 }
 
 .upload-area {
+  position: relative;
   margin: auto;
   width: 60%;
   padding: 10px;

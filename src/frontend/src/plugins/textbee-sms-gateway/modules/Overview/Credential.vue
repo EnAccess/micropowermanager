@@ -4,97 +4,96 @@
       <div class="widget-line">
         <widget color="primary" title="TextBee API Credentials">
           <div class="section">
-            <div>
-              <p>
-                Send SMS through Android phones registered on your TextBee
-                account.
-                <a
-                  href="https://micropowermanager.io/integrations-guide/communication/textbee.html"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Read the setup guide
-                </a>
-              </p>
-              <div class="md-layout md-gutter">
-                <div class="md-layout-item md-size-50 md-small-size-100">
-                  <div class="api-key">
-                    <md-field
-                      :class="{ 'md-invalid': fieldError('apiKey', 'api_key') }"
-                    >
-                      <label for="apiKey">
-                        {{ $tc("phrases.apiKey") }}
-                      </label>
-                      <md-input
-                        id="apiKey"
-                        name="apiKey"
-                        v-model="credentialService.credential.apiKey"
-                        v-validate="'required|min:3'"
-                        type="password"
-                        @input="clearServerError('api_key')"
-                      />
-                      <span class="md-error">
-                        {{ fieldError("apiKey", "api_key") }}
-                      </span>
-                    </md-field>
-                    <md-button
-                      class="md-raised md-accent"
-                      type="button"
-                      :disabled="!apiKeySaved"
-                      @click="loadDevices"
-                    >
-                      Load devices
-                    </md-button>
-                  </div>
-                </div>
-                <div class="md-layout-item md-size-50 md-small-size-100">
+            <p>
+              Send SMS through Android phones registered on your TextBee
+              account.
+              <a
+                href="https://micropowermanager.io/integrations-guide/communication/textbee.html"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Read the setup guide
+              </a>
+            </p>
+            <div class="md-layout md-gutter">
+              <div class="md-layout-item md-size-50 md-small-size-100">
+                <div class="api-key">
                   <md-field
-                    :class="{
-                      'md-invalid': fieldError('deviceId', 'device_id'),
-                    }"
+                    :class="{ 'md-invalid': fieldError('apiKey', 'api_key') }"
                   >
-                    <label for="deviceId">Default device</label>
-                    <md-select
-                      id="deviceId"
-                      name="deviceId"
-                      v-model="credentialService.credential.deviceId"
-                      :disabled="!apiKeySaved"
-                      @md-selected="clearServerError('device_id')"
-                    >
-                      <md-option
-                        v-for="device in deviceOptions(
-                          credentialService.credential.deviceId,
-                        )"
-                        :key="device.id"
-                        :value="device.id"
-                      >
-                        {{ device.label }}
-                      </md-option>
-                    </md-select>
-                    <span class="md-helper-text">
-                      {{ defaultDeviceHelp }}
-                    </span>
-                    <span class="md-error">
-                      {{ fieldError("deviceId", "device_id") }}
-                    </span>
-                  </md-field>
-                </div>
-                <div class="md-layout-item md-size-50 md-small-size-100">
-                  <md-field>
-                    <label for="webhookSecret">Webhook secret (optional)</label>
+                    <label for="apiKey">
+                      {{ $tc("phrases.apiKey") }}
+                    </label>
                     <md-input
-                      id="webhookSecret"
-                      name="webhookSecret"
-                      v-model="credentialService.credential.webhookSecret"
+                      id="apiKey"
+                      name="apiKey"
+                      v-model="credentialService.credential.apiKey"
+                      v-validate="'required|min:3'"
                       type="password"
+                      @input="clearServerError('api_key')"
                     />
-                    <span class="md-helper-text">
-                      Verifies incoming SMS sent to the webhook below
+                    <span class="md-error">
+                      {{ fieldError("apiKey", "api_key") }}
                     </span>
                   </md-field>
+                  <md-button
+                    class="md-raised md-accent"
+                    type="button"
+                    :disabled="!apiKeySaved"
+                    @click="loadDevices"
+                  >
+                    Load devices
+                  </md-button>
                 </div>
               </div>
+              <div class="md-layout-item md-size-50 md-small-size-100">
+                <md-field
+                  :class="{
+                    'md-invalid': fieldError('deviceId', 'device_id'),
+                  }"
+                >
+                  <label for="deviceId">Default device</label>
+                  <md-select
+                    id="deviceId"
+                    name="deviceId"
+                    v-model="credentialService.credential.deviceId"
+                    :disabled="!apiKeySaved"
+                    @md-selected="clearServerError('device_id')"
+                  >
+                    <md-option
+                      v-for="device in deviceOptions(
+                        credentialService.credential.deviceId,
+                      )"
+                      :key="device.id"
+                      :value="device.id"
+                    >
+                      {{ device.label }}
+                    </md-option>
+                  </md-select>
+                  <span class="md-helper-text">
+                    {{ defaultDeviceHelp }}
+                  </span>
+                  <span class="md-error">
+                    {{ fieldError("deviceId", "device_id") }}
+                  </span>
+                </md-field>
+              </div>
+              <div class="md-layout-item md-size-50 md-small-size-100">
+                <md-field>
+                  <label for="webhookSecret">Webhook secret (optional)</label>
+                  <md-input
+                    id="webhookSecret"
+                    name="webhookSecret"
+                    v-model="credentialService.credential.webhookSecret"
+                    type="password"
+                  />
+                  <span class="md-helper-text">
+                    Verifies incoming SMS sent to the webhook below
+                  </span>
+                </md-field>
+              </div>
             </div>
+
             <md-progress-bar md-mode="indeterminate" v-if="loading" />
             <div class="md-layout md-alignment-center-right">
               <md-button class="md-raised md-primary" type="submit">
@@ -108,19 +107,18 @@
       <div class="widget-line">
         <widget color="primary" title="Incoming Messages Webhook">
           <div class="section">
-            <div>
-              <p>
-                To receive SMS in MicroPowerManager, create a webhook
-                subscription for
-                <strong>MESSAGE_RECEIVED</strong>
-                in your TextBee dashboard. Paste this URL, leave the device
-                filter empty, and copy its secret into the webhook secret above.
-              </p>
-              <md-field>
-                <label>Webhook URL</label>
-                <md-input :value="incomingMessagesUrl" readonly />
-              </md-field>
-            </div>
+            <p>
+              To receive SMS in MicroPowerManager, create a webhook subscription
+              for
+              <strong>MESSAGE_RECEIVED</strong>
+              in your TextBee dashboard. Paste this URL, leave the device filter
+              empty, and copy its secret into the webhook secret above.
+            </p>
+            <md-field>
+              <label>Webhook URL</label>
+              <md-input :value="incomingMessagesUrl" readonly />
+            </md-field>
+
             <div class="md-layout md-alignment-center-left">
               <md-button
                 class="md-primary"
@@ -137,131 +135,130 @@
       <div class="widget-line">
         <widget color="primary" title="Advanced: Routes per mobile network">
           <div class="section">
-            <div>
-              <p>
-                Only needed where SMS between mobile networks are often lost, as
-                in Mozambique. Leave this empty otherwise.
-              </p>
-              <div class="advanced-toggle" @click="showRoutes = !showRoutes">
-                <md-icon>
-                  {{
-                    showRoutes ? "keyboard_arrow_down" : "keyboard_arrow_right"
-                  }}
-                </md-icon>
-                <span>{{ showRoutes ? "Hide routes" : "Show routes" }}</span>
-              </div>
-              <template v-if="showRoutes">
-                <p>
-                  Send each network's numbers through a SIM on that network.
-                  Numbers that match no route go out from the default device.
-                </p>
-                <div
-                  v-for="(route, index) in credentialService.credential.routes"
-                  :key="index"
-                  class="md-layout md-gutter route"
-                >
-                  <div class="md-layout-item md-size-35 md-small-size-100">
-                    <md-field
-                      :class="{
-                        'md-invalid': fieldError(`routes.${index}.prefix`),
-                      }"
-                    >
-                      <label>Prefix</label>
-                      <md-input
-                        v-model="route.prefix"
-                        :name="`routePrefix${index}`"
-                        placeholder="+258 84"
-                        @input="clearServerError(`routes.${index}.prefix`)"
-                      />
-                      <span class="md-error">
-                        {{ fieldError(`routes.${index}.prefix`) }}
-                      </span>
-                    </md-field>
-                  </div>
-                  <div class="md-layout-item md-size-35 md-small-size-100">
-                    <md-field
-                      :class="{
-                        'md-invalid': fieldError(`routes.${index}.device_id`),
-                      }"
-                    >
-                      <label>Device</label>
-                      <md-select
-                        v-model="route.deviceId"
-                        :disabled="!apiKeySaved"
-                        :name="`routeDevice${index}`"
-                        @md-selected="selectRouteDevice(route, index)"
-                      >
-                        <md-option
-                          v-for="device in deviceOptions(route.deviceId)"
-                          :key="device.id"
-                          :value="device.id"
-                        >
-                          {{ device.label }}
-                        </md-option>
-                      </md-select>
-                      <span class="md-error">
-                        {{ fieldError(`routes.${index}.device_id`) }}
-                      </span>
-                    </md-field>
-                  </div>
-                  <div class="md-layout-item md-size-20 md-small-size-80">
-                    <md-field v-if="simOptions(route).length === 0">
-                      <label>SIM</label>
-                      <md-input value="Phone default" disabled />
-                      <span v-if="routeDevice(route)" class="md-helper-text">
-                        Update the TextBee app on this phone to choose a SIM
-                      </span>
-                    </md-field>
-                    <md-field
-                      v-else
-                      :class="{
-                        'md-invalid': fieldError(
-                          `routes.${index}.sim_slot_index`,
-                        ),
-                      }"
-                    >
-                      <label>SIM</label>
-                      <md-select
-                        v-model="route.simSlotIndex"
-                        :name="`routeSim${index}`"
-                        @md-selected="
-                          clearServerError(`routes.${index}.sim_slot_index`)
-                        "
-                      >
-                        <md-option
-                          v-for="sim in simOptions(route)"
-                          :key="sim.slotIndex"
-                          :value="sim.slotIndex"
-                        >
-                          {{ sim.label }}
-                        </md-option>
-                      </md-select>
-                      <span class="md-error">
-                        {{ fieldError(`routes.${index}.sim_slot_index`) }}
-                      </span>
-                    </md-field>
-                  </div>
-                  <div class="md-layout-item md-size-10 md-small-size-20">
-                    <md-button
-                      class="md-icon-button"
-                      type="button"
-                      @click="removeRoute(index)"
-                    >
-                      <md-icon>delete</md-icon>
-                    </md-button>
-                  </div>
-                </div>
-                <md-button
-                  class="md-raised"
-                  type="button"
-                  :disabled="!apiKeySaved"
-                  @click="credentialService.addRoute()"
-                >
-                  <md-icon>add</md-icon>
-                  Add route
-                </md-button>
-              </template>
+            <p>
+              Only needed where SMS between mobile networks are often lost, as
+              in Mozambique. Leave this empty otherwise.
+            </p>
+            <div class="advanced-toggle" @click="showRoutes = !showRoutes">
+              <md-icon>
+                {{
+                  showRoutes ? "keyboard_arrow_down" : "keyboard_arrow_right"
+                }}
+              </md-icon>
+              <span>{{ showRoutes ? "Hide routes" : "Show routes" }}</span>
             </div>
+            <template v-if="showRoutes">
+              <p>
+                Send each network's numbers through a SIM on that network.
+                Numbers that match no route go out from the default device.
+              </p>
+              <div
+                v-for="(route, index) in credentialService.credential.routes"
+                :key="index"
+                class="md-layout md-gutter route"
+              >
+                <div class="md-layout-item md-size-35 md-small-size-100">
+                  <md-field
+                    :class="{
+                      'md-invalid': fieldError(`routes.${index}.prefix`),
+                    }"
+                  >
+                    <label>Prefix</label>
+                    <md-input
+                      v-model="route.prefix"
+                      :name="`routePrefix${index}`"
+                      placeholder="+258 84"
+                      @input="clearServerError(`routes.${index}.prefix`)"
+                    />
+                    <span class="md-error">
+                      {{ fieldError(`routes.${index}.prefix`) }}
+                    </span>
+                  </md-field>
+                </div>
+                <div class="md-layout-item md-size-35 md-small-size-100">
+                  <md-field
+                    :class="{
+                      'md-invalid': fieldError(`routes.${index}.device_id`),
+                    }"
+                  >
+                    <label>Device</label>
+                    <md-select
+                      v-model="route.deviceId"
+                      :disabled="!apiKeySaved"
+                      :name="`routeDevice${index}`"
+                      @md-selected="selectRouteDevice(route, index)"
+                    >
+                      <md-option
+                        v-for="device in deviceOptions(route.deviceId)"
+                        :key="device.id"
+                        :value="device.id"
+                      >
+                        {{ device.label }}
+                      </md-option>
+                    </md-select>
+                    <span class="md-error">
+                      {{ fieldError(`routes.${index}.device_id`) }}
+                    </span>
+                  </md-field>
+                </div>
+                <div class="md-layout-item md-size-20 md-small-size-80">
+                  <md-field v-if="simOptions(route).length === 0">
+                    <label>SIM</label>
+                    <md-input value="Phone default" disabled />
+                    <span v-if="routeDevice(route)" class="md-helper-text">
+                      Update the TextBee app on this phone to choose a SIM
+                    </span>
+                  </md-field>
+                  <md-field
+                    v-else
+                    :class="{
+                      'md-invalid': fieldError(
+                        `routes.${index}.sim_slot_index`,
+                      ),
+                    }"
+                  >
+                    <label>SIM</label>
+                    <md-select
+                      v-model="route.simSlotIndex"
+                      :name="`routeSim${index}`"
+                      @md-selected="
+                        clearServerError(`routes.${index}.sim_slot_index`)
+                      "
+                    >
+                      <md-option
+                        v-for="sim in simOptions(route)"
+                        :key="sim.slotIndex"
+                        :value="sim.slotIndex"
+                      >
+                        {{ sim.label }}
+                      </md-option>
+                    </md-select>
+                    <span class="md-error">
+                      {{ fieldError(`routes.${index}.sim_slot_index`) }}
+                    </span>
+                  </md-field>
+                </div>
+                <div class="md-layout-item md-size-10 md-small-size-20">
+                  <md-button
+                    class="md-icon-button"
+                    type="button"
+                    @click="removeRoute(index)"
+                  >
+                    <md-icon>delete</md-icon>
+                  </md-button>
+                </div>
+              </div>
+              <md-button
+                class="md-raised"
+                type="button"
+                :disabled="!apiKeySaved"
+                @click="credentialService.addRoute()"
+              >
+                <md-icon>add</md-icon>
+                Add route
+              </md-button>
+            </template>
+
             <template v-if="showRoutes">
               <md-progress-bar md-mode="indeterminate" v-if="loading" />
               <div class="md-layout md-alignment-center-right">

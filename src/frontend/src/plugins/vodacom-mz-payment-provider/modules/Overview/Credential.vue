@@ -1,166 +1,155 @@
 <template>
-  <div class="credential">
-    <form
-      @submit.prevent="submitCredentialForm"
-      data-vv-scope="Credential-Form"
-    >
-      <div>
-        <div>
-          <div class="md-subhead">
-            Configure your Vodacom Mozambique M-Pesa OpenAPI credentials so
-            MicroPowerManager can initiate payments.
-          </div>
+  <form
+    class="credential"
+    @submit.prevent="submitCredentialForm"
+    data-vv-scope="Credential-Form"
+  >
+    <div class="md-subhead">
+      Configure your Vodacom Mozambique M-Pesa OpenAPI credentials so
+      MicroPowerManager can initiate payments.
+    </div>
+
+    <div class="md-layout md-gutter my-layout">
+      <div class="md-layout-item">
+        <div class="field-with-help">
+          <md-field
+            :class="{
+              'md-invalid': errors.has('Credential-Form.apiKey'),
+            }"
+          >
+            <label for="apiKey">API Key</label>
+            <md-input
+              id="apiKey"
+              name="apiKey"
+              v-model="credentialService.credential.apiKey"
+              v-validate="'required|min:3'"
+              placeholder="API Key"
+              type="password"
+            />
+            <span class="md-error">
+              {{ errors.first("Credential-Form.apiKey") }}
+            </span>
+          </md-field>
+          <md-icon class="field-help">
+            info_outline
+            <md-tooltip md-direction="top">
+              The API Key from the M-Pesa Developer Portal profile — a
+              ~32-character alphanumeric secret used to authenticate each
+              request.
+            </md-tooltip>
+          </md-icon>
         </div>
-        <div>
-          <div class="md-layout md-gutter my-layout">
-            <div class="md-layout-item">
-              <div class="field-with-help">
-                <md-field
-                  :class="{
-                    'md-invalid': errors.has('Credential-Form.apiKey'),
-                  }"
-                >
-                  <label for="apiKey">API Key</label>
-                  <md-input
-                    id="apiKey"
-                    name="apiKey"
-                    v-model="credentialService.credential.apiKey"
-                    v-validate="'required|min:3'"
-                    placeholder="API Key"
-                    type="password"
-                  />
-                  <span class="md-error">
-                    {{ errors.first("Credential-Form.apiKey") }}
-                  </span>
-                </md-field>
-                <md-icon class="field-help">
-                  info_outline
-                  <md-tooltip md-direction="top">
-                    The API Key from the M-Pesa Developer Portal profile — a
-                    ~32-character alphanumeric secret used to authenticate each
-                    request.
-                  </md-tooltip>
-                </md-icon>
-              </div>
 
-              <div class="field-with-help">
-                <md-field
-                  :class="{
-                    'md-invalid': errors.has('Credential-Form.publicKey'),
-                  }"
-                >
-                  <label for="publicKey">Public Key</label>
-                  <md-textarea
-                    id="publicKey"
-                    name="publicKey"
-                    v-model="credentialService.credential.publicKey"
-                    v-validate="'required|min:3'"
-                    spellcheck="false"
-                    placeholder="Public Key (e.g. MIICIjANBgk...CAwEAAQ==)"
-                    md-autogrow
-                  />
-                  <span class="md-error">
-                    {{ errors.first("Credential-Form.publicKey") }}
-                  </span>
-                </md-field>
-                <md-icon class="field-help">
-                  info_outline
-                  <md-tooltip md-direction="top">
-                    The Public Key from the M-Pesa Developer Portal — a long
-                    base64 string starting with "MII". Paste it exactly as
-                    provided.
-                  </md-tooltip>
-                </md-icon>
-              </div>
-
-              <div class="field-with-help">
-                <md-field
-                  :class="{
-                    'md-invalid': errors.has(
-                      'Credential-Form.serviceProviderCode',
-                    ),
-                  }"
-                >
-                  <label for="serviceProviderCode">Service Provider Code</label>
-                  <md-input
-                    id="serviceProviderCode"
-                    name="serviceProviderCode"
-                    v-model="credentialService.credential.serviceProviderCode"
-                    v-validate="'required|min:3'"
-                    placeholder="Service Provider Code (e.g. 171717)"
-                  />
-                  <span class="md-error">
-                    {{ errors.first("Credential-Form.serviceProviderCode") }}
-                  </span>
-                </md-field>
-                <md-icon
-                  v-if="!credentialService.credential.live"
-                  class="field-help"
-                >
-                  info_outline
-                  <md-tooltip md-direction="top">
-                    In the Sandbox environment this code is ignored — the test
-                    short code 171717 is always used instead.
-                  </md-tooltip>
-                </md-icon>
-              </div>
-
-              <md-field>
-                <label for="environment">Environment</label>
-                <md-select
-                  id="environment"
-                  name="environment"
-                  v-model="credentialService.credential.live"
-                >
-                  <md-option :value="false">Sandbox</md-option>
-                  <md-option :value="true">Live</md-option>
-                </md-select>
-              </md-field>
-            </div>
-
-            <div class="md-layout-item md-small-size-100">
-              <div class="info-box">
-                <h3>How to get your credentials:</h3>
-                <ol>
-                  <li>
-                    Log into the
-                    <a
-                      href="https://developer.mpesa.vm.co.mz/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      M-Pesa Developer Portal
-                    </a>
-                    and open your profile.
-                  </li>
-                  <li>
-                    Copy the
-                    <strong>API Key</strong>
-                    and
-                    <strong>Public Key</strong>
-                    from your profile.
-                  </li>
-                  <li>
-                    The
-                    <strong>Service Provider Code</strong>
-                    is issued by Vodacom; on Sandbox use
-                    <strong>171717</strong>
-                    .
-                  </li>
-                </ol>
-              </div>
-            </div>
-          </div>
+        <div class="field-with-help">
+          <md-field
+            :class="{
+              'md-invalid': errors.has('Credential-Form.publicKey'),
+            }"
+          >
+            <label for="publicKey">Public Key</label>
+            <md-textarea
+              id="publicKey"
+              name="publicKey"
+              v-model="credentialService.credential.publicKey"
+              v-validate="'required|min:3'"
+              spellcheck="false"
+              placeholder="Public Key (e.g. MIICIjANBgk...CAwEAAQ==)"
+              md-autogrow
+            />
+            <span class="md-error">
+              {{ errors.first("Credential-Form.publicKey") }}
+            </span>
+          </md-field>
+          <md-icon class="field-help">
+            info_outline
+            <md-tooltip md-direction="top">
+              The Public Key from the M-Pesa Developer Portal — a long base64
+              string starting with "MII". Paste it exactly as provided.
+            </md-tooltip>
+          </md-icon>
         </div>
-        <div class="md-layout md-alignment-center-right">
-          <md-button class="md-raised md-primary" type="submit">
-            {{ $tc("words.save") }}
-          </md-button>
+
+        <div class="field-with-help">
+          <md-field
+            :class="{
+              'md-invalid': errors.has('Credential-Form.serviceProviderCode'),
+            }"
+          >
+            <label for="serviceProviderCode">Service Provider Code</label>
+            <md-input
+              id="serviceProviderCode"
+              name="serviceProviderCode"
+              v-model="credentialService.credential.serviceProviderCode"
+              v-validate="'required|min:3'"
+              placeholder="Service Provider Code (e.g. 171717)"
+            />
+            <span class="md-error">
+              {{ errors.first("Credential-Form.serviceProviderCode") }}
+            </span>
+          </md-field>
+          <md-icon v-if="!credentialService.credential.live" class="field-help">
+            info_outline
+            <md-tooltip md-direction="top">
+              In the Sandbox environment this code is ignored — the test short
+              code 171717 is always used instead.
+            </md-tooltip>
+          </md-icon>
         </div>
-        <md-progress-bar md-mode="indeterminate" v-if="loading" />
+
+        <md-field>
+          <label for="environment">Environment</label>
+          <md-select
+            id="environment"
+            name="environment"
+            v-model="credentialService.credential.live"
+          >
+            <md-option :value="false">Sandbox</md-option>
+            <md-option :value="true">Live</md-option>
+          </md-select>
+        </md-field>
       </div>
-    </form>
-  </div>
+
+      <div class="md-layout-item md-small-size-100">
+        <div class="info-box">
+          <h3>How to get your credentials:</h3>
+          <ol>
+            <li>
+              Log into the
+              <a
+                href="https://developer.mpesa.vm.co.mz/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                M-Pesa Developer Portal
+              </a>
+              and open your profile.
+            </li>
+            <li>
+              Copy the
+              <strong>API Key</strong>
+              and
+              <strong>Public Key</strong>
+              from your profile.
+            </li>
+            <li>
+              The
+              <strong>Service Provider Code</strong>
+              is issued by Vodacom; on Sandbox use
+              <strong>171717</strong>
+              .
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="md-layout md-alignment-center-right">
+      <md-button class="md-raised md-primary" type="submit">
+        {{ $tc("words.save") }}
+      </md-button>
+    </div>
+    <md-progress-bar md-mode="indeterminate" v-if="loading" />
+  </form>
 </template>
 
 <script>

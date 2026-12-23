@@ -1,106 +1,98 @@
 <template>
-  <div class="credential">
-    <form
-      @submit.prevent="submitCredentialForm"
-      data-vv-scope="Credential-Form"
-    >
-      <div>
-        <div>
-          <div class="cluster-warning">
-            <md-icon class="cluster-warning__icon" style="color: #f9a825">
-              warning
-            </md-icon>
-            <span class="cluster-warning__text">
-              When you sync, every Steama site is registered as a Site under
-              your most recently created cluster. Before syncing sites, make
-              sure the intended cluster is the latest one you created.
-            </span>
-          </div>
-          <div class="md-layout md-gutter">
-            <div
-              class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-50"
+  <form
+    class="credential"
+    @submit.prevent="submitCredentialForm"
+    data-vv-scope="Credential-Form"
+  >
+    <div class="cluster-warning">
+      <md-icon class="cluster-warning__icon" style="color: #f9a825">
+        warning
+      </md-icon>
+      <span class="cluster-warning__text">
+        When you sync, every Steama site is registered as a Site under your most
+        recently created cluster. Before syncing sites, make sure the intended
+        cluster is the latest one you created.
+      </span>
+    </div>
+    <div class="md-layout md-gutter">
+      <div
+        class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-50"
+      >
+        <div class="md-layout md-gutter">
+          <div
+            class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
+          >
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.username'),
+              }"
             >
-              <div class="md-layout md-gutter">
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.username'),
-                    }"
-                  >
-                    <label for="username">Username</label>
-                    <md-input
-                      id="username"
-                      name="username"
-                      v-model="credentialService.credential.username"
-                      v-validate="'required|min:3'"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.username") }}
-                    </span>
-                  </md-field>
-                </div>
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.password'),
-                    }"
-                  >
-                    <label for="password">Password</label>
-                    <md-input
-                      id="password"
-                      name="password"
-                      type="password"
-                      placeholder="Enter password to update credentials"
-                      v-model="credentialService.credential.password"
-                      v-validate="'min:3'"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.password") }}
-                    </span>
-                  </md-field>
-                </div>
-              </div>
-            </div>
-            <div
-              class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-50"
-            >
-              <div class="md-layout md-gutter" style="display: grid">
-                <div class="md-layout-item md-size-100">
-                  <div
-                    v-if="credentialService.credential.isAuthenticated"
-                    class="authorize-div"
-                  >
-                    <img src="@/assets/images/authorized.png" />
-                    <label style="padding-left: 2rem !important">
-                      Authorized
-                    </label>
-                  </div>
-
-                  <div
-                    v-if="!credentialService.credential.isAuthenticated"
-                    class="authorize-div"
-                  >
-                    <img src="@/assets/images/unauthorized.png" />
-                    <label style="padding-left: 2rem !important">
-                      Unauthorized
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
+              <label for="username">Username</label>
+              <md-input
+                id="username"
+                name="username"
+                v-model="credentialService.credential.username"
+                v-validate="'required|min:3'"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.username") }}
+              </span>
+            </md-field>
           </div>
-        </div>
-        <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <div class="md-layout md-alignment-center-right">
-          <md-button class="md-raised md-primary" type="submit">Save</md-button>
+          <div
+            class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
+          >
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.password'),
+              }"
+            >
+              <label for="password">Password</label>
+              <md-input
+                id="password"
+                name="password"
+                type="password"
+                placeholder="Enter password to update credentials"
+                v-model="credentialService.credential.password"
+                v-validate="'min:3'"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.password") }}
+              </span>
+            </md-field>
+          </div>
         </div>
       </div>
-    </form>
-  </div>
+      <div
+        class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-50"
+      >
+        <div class="md-layout md-gutter" style="display: grid">
+          <div class="md-layout-item md-size-100">
+            <div
+              v-if="credentialService.credential.isAuthenticated"
+              class="authorize-div"
+            >
+              <img src="@/assets/images/authorized.png" />
+              <label style="padding-left: 2rem !important">Authorized</label>
+            </div>
+
+            <div
+              v-if="!credentialService.credential.isAuthenticated"
+              class="authorize-div"
+            >
+              <img src="@/assets/images/unauthorized.png" />
+              <label style="padding-left: 2rem !important">Unauthorized</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <md-progress-bar md-mode="indeterminate" v-if="loading" />
+    <div class="md-layout md-alignment-center-right">
+      <md-button class="md-raised md-primary" type="submit">Save</md-button>
+    </div>
+  </form>
 </template>
 
 <script>

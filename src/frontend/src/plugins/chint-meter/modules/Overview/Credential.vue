@@ -1,110 +1,102 @@
 <template>
-  <div class="credential">
-    <form
-      @submit.prevent="submitCredentialForm"
-      data-vv-scope="Credential-Form"
-    >
-      <div>
-        <div>
-          <div class="md-layout md-gutter">
-            <div
-              class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-100"
+  <form
+    class="credential"
+    @submit.prevent="submitCredentialForm"
+    data-vv-scope="Credential-Form"
+  >
+    <div class="md-layout md-gutter">
+      <div
+        class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-100"
+      >
+        <div class="md-layout md-gutter">
+          <div
+            class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
+          >
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.apiUrl'),
+              }"
             >
-              <div class="md-layout md-gutter">
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.apiUrl'),
-                    }"
-                  >
-                    <label for="apiUrl">API URL</label>
-                    <md-input
-                      id="apiUrl"
-                      name="apiUrl"
-                      v-model="credentialService.credential.apiUrl"
-                      v-validate="'required|url'"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.apiUrl") }}
-                    </span>
-                  </md-field>
-                </div>
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.username'),
-                    }"
-                  >
-                    <label for="username">User Name</label>
-                    <md-input
-                      id="username"
-                      name="username"
-                      v-model="credentialService.credential.userName"
-                      v-validate="'required|min:3'"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.username") }}
-                    </span>
-                  </md-field>
-                </div>
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.userSecret'),
-                    }"
-                  >
-                    <label for="userSecret">User Password</label>
-                    <md-input
-                      id="userSecret"
-                      type="password"
-                      name="userSecret"
-                      v-model="credentialService.credential.userPassword"
-                      v-validate="'required|min:3'"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.userSecret") }}
-                    </span>
-                  </md-field>
-                </div>
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <md-field>
-                    <label for="tariffAppliedBy">
-                      Payment converted to kWh by
-                    </label>
-                    <md-select
-                      id="tariffAppliedBy"
-                      name="tariffAppliedBy"
-                      v-model="credentialService.credential.tariffAppliedBy"
-                    >
-                      <md-option value="chint_platform">
-                        Chint platform
-                      </md-option>
-                      <md-option value="mpm">MicroPowerManager</md-option>
-                    </md-select>
-                    <span class="md-helper-text">
-                      {{ tariffAppliedByHelp }}
-                    </span>
-                  </md-field>
-                </div>
-              </div>
-            </div>
+              <label for="apiUrl">API URL</label>
+              <md-input
+                id="apiUrl"
+                name="apiUrl"
+                v-model="credentialService.credential.apiUrl"
+                v-validate="'required|url'"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.apiUrl") }}
+              </span>
+            </md-field>
+          </div>
+          <div
+            class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
+          >
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.username'),
+              }"
+            >
+              <label for="username">User Name</label>
+              <md-input
+                id="username"
+                name="username"
+                v-model="credentialService.credential.userName"
+                v-validate="'required|min:3'"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.username") }}
+              </span>
+            </md-field>
+          </div>
+          <div
+            class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
+          >
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.userSecret'),
+              }"
+            >
+              <label for="userSecret">User Password</label>
+              <md-input
+                id="userSecret"
+                type="password"
+                name="userSecret"
+                v-model="credentialService.credential.userPassword"
+                v-validate="'required|min:3'"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.userSecret") }}
+              </span>
+            </md-field>
+          </div>
+          <div
+            class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
+          >
+            <md-field>
+              <label for="tariffAppliedBy">Payment converted to kWh by</label>
+              <md-select
+                id="tariffAppliedBy"
+                name="tariffAppliedBy"
+                v-model="credentialService.credential.tariffAppliedBy"
+              >
+                <md-option value="chint_platform">Chint platform</md-option>
+                <md-option value="mpm">MicroPowerManager</md-option>
+              </md-select>
+              <span class="md-helper-text">
+                {{ tariffAppliedByHelp }}
+              </span>
+            </md-field>
           </div>
         </div>
-        <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <div class="md-layout md-alignment-center-right">
-          <md-button class="md-raised md-primary" type="submit">Save</md-button>
-        </div>
       </div>
-    </form>
-  </div>
+    </div>
+
+    <md-progress-bar md-mode="indeterminate" v-if="loading" />
+    <div class="md-layout md-alignment-center-right">
+      <md-button class="md-raised md-primary" type="submit">Save</md-button>
+    </div>
+  </form>
 </template>
 
 <script>

@@ -1,68 +1,64 @@
 <template>
-  <div class="credential">
-    <form
-      @submit.prevent="submitCredentialForm"
-      data-vv-scope="Credential-Form"
-    >
-      <div>
-        <div>
-          <div class="md-layout md-gutter">
-            <div
-              class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-100"
+  <form
+    class="credential"
+    @submit.prevent="submitCredentialForm"
+    data-vv-scope="Credential-Form"
+  >
+    <div class="md-layout md-gutter">
+      <div
+        class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-100"
+      >
+        <div class="md-layout md-gutter">
+          <div
+            class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
+          >
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.userId'),
+              }"
             >
-              <div class="md-layout md-gutter">
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.userId'),
-                    }"
-                  >
-                    <label for="username">User ID</label>
-                    <md-input
-                      id="userId"
-                      name="userId"
-                      v-model="credentialService.credential.userId"
-                      v-validate="'required|min:3'"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.userId") }}
-                    </span>
-                  </md-field>
-                </div>
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.userSecret'),
-                    }"
-                  >
-                    <label for="apiKey">User Password</label>
-                    <md-input
-                      id="userSecret"
-                      type="password"
-                      name="userSecret"
-                      v-model="credentialService.credential.userPassword"
-                      v-validate="'required|min:3'"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.userSecret") }}
-                    </span>
-                  </md-field>
-                </div>
-              </div>
-            </div>
+              <label for="username">User ID</label>
+              <md-input
+                id="userId"
+                name="userId"
+                v-model="credentialService.credential.userId"
+                v-validate="'required|min:3'"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.userId") }}
+              </span>
+            </md-field>
+          </div>
+          <div
+            class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
+          >
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.userSecret'),
+              }"
+            >
+              <label for="apiKey">User Password</label>
+              <md-input
+                id="userSecret"
+                type="password"
+                name="userSecret"
+                v-model="credentialService.credential.userPassword"
+                v-validate="'required|min:3'"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.userSecret") }}
+              </span>
+            </md-field>
           </div>
         </div>
-        <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <div class="md-layout md-alignment-center-right">
-          <md-button class="md-raised md-primary" type="submit">Save</md-button>
-        </div>
       </div>
-    </form>
-  </div>
+    </div>
+
+    <md-progress-bar md-mode="indeterminate" v-if="loading" />
+    <div class="md-layout md-alignment-center-right">
+      <md-button class="md-raised md-primary" type="submit">Save</md-button>
+    </div>
+  </form>
 </template>
 
 <script>

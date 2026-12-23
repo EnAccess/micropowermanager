@@ -1,13 +1,7 @@
 <template>
-  <div>
-    <widget color="primary" title="SunKing SHS Overview">
-      <div class="md-layout md-gutter">
-        <div class="md-layout-item">
-          <credential></credential>
-        </div>
-      </div>
-    </widget>
-  </div>
+  <widget color="primary" title="SunKing SHS Overview">
+    <credential></credential>
+  </widget>
 </template>
 
 <script>

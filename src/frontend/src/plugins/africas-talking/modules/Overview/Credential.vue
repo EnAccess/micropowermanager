@@ -1,117 +1,113 @@
 <template>
-  <div class="credential">
-    <form
-      @submit.prevent="submitCredentialForm"
-      data-vv-scope="Credential-Form"
-    >
-      <div>
-        <div>
-          <div class="md-layout md-gutter">
-            <div
-              class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-50"
+  <form
+    class="credential"
+    @submit.prevent="submitCredentialForm"
+    data-vv-scope="Credential-Form"
+  >
+    <div class="md-layout md-gutter">
+      <div
+        class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-50"
+      >
+        <div class="md-layout md-gutter">
+          <div
+            class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
+          >
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.apiKey'),
+              }"
             >
-              <div class="md-layout md-gutter">
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.apiKey'),
-                    }"
-                  >
-                    <label for="apiKey">
-                      {{ $tc("phrases.apiKey") }}
-                    </label>
-                    <md-input
-                      id="apiKey"
-                      name="apiKey"
-                      v-model="credentialService.credential.apiKey"
-                      v-validate="'required|min:3'"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.apiKey") }}
-                    </span>
-                  </md-field>
-                </div>
+              <label for="apiKey">
+                {{ $tc("phrases.apiKey") }}
+              </label>
+              <md-input
+                id="apiKey"
+                name="apiKey"
+                v-model="credentialService.credential.apiKey"
+                v-validate="'required|min:3'"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.apiKey") }}
+              </span>
+            </md-field>
+          </div>
 
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.username'),
-                    }"
-                  >
-                    <label for="username">
-                      {{ $tc("words.username") }}
-                    </label>
-                    <md-input
-                      id="username"
-                      name="username"
-                      v-model="credentialService.credential.username"
-                      v-validate="'required|min:3'"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.username") }}
-                    </span>
-                  </md-field>
-                </div>
+          <div
+            class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
+          >
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.username'),
+              }"
+            >
+              <label for="username">
+                {{ $tc("words.username") }}
+              </label>
+              <md-input
+                id="username"
+                name="username"
+                v-model="credentialService.credential.username"
+                v-validate="'required|min:3'"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.username") }}
+              </span>
+            </md-field>
+          </div>
 
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.apiToken'),
-                    }"
-                  >
-                    <label for="shortCode">
-                      {{ $tc("phrases.shortCode") }}
-                    </label>
-                    <md-input
-                      id="shortCode"
-                      name="shortCode"
-                      v-model="credentialService.credential.shortCode"
-                      v-validate="'required|min:3'"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.shortCode") }}
-                    </span>
-                  </md-field>
-                </div>
-              </div>
-            </div>
-
-            <div class="md-layout md-gutter" style="padding: 2.5rem">
-              <div
-                class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100 md-layout-item--right"
-              >
-                <span style="font-weight: bold">
-                  Incoming Messages URL:
-                  <p class="token-value">{{ incomingMessagesUrl }}</p>
-                </span>
-              </div>
-
-              <div
-                class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100 md-layout-item--right"
-              >
-                <span style="font-weight: bold">
-                  Delivery Reports URL:
-                  <p class="token-value">{{ deliveryReportsUrl }}</p>
-                </span>
-              </div>
-            </div>
+          <div
+            class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
+          >
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.apiToken'),
+              }"
+            >
+              <label for="shortCode">
+                {{ $tc("phrases.shortCode") }}
+              </label>
+              <md-input
+                id="shortCode"
+                name="shortCode"
+                v-model="credentialService.credential.shortCode"
+                v-validate="'required|min:3'"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.shortCode") }}
+              </span>
+            </md-field>
           </div>
         </div>
-        <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <div class="md-layout md-alignment-center-right">
-          <md-button class="md-raised md-primary" type="submit">
-            {{ $tc("words.save") }}
-          </md-button>
+      </div>
+
+      <div class="md-layout md-gutter" style="padding: 2.5rem">
+        <div
+          class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100 md-layout-item--right"
+        >
+          <span style="font-weight: bold">
+            Incoming Messages URL:
+            <p class="token-value">{{ incomingMessagesUrl }}</p>
+          </span>
+        </div>
+
+        <div
+          class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100 md-layout-item--right"
+        >
+          <span style="font-weight: bold">
+            Delivery Reports URL:
+            <p class="token-value">{{ deliveryReportsUrl }}</p>
+          </span>
         </div>
       </div>
-    </form>
-  </div>
+    </div>
+
+    <md-progress-bar md-mode="indeterminate" v-if="loading" />
+    <div class="md-layout md-alignment-center-right">
+      <md-button class="md-raised md-primary" type="submit">
+        {{ $tc("words.save") }}
+      </md-button>
+    </div>
+  </form>
 </template>
 
 <script>

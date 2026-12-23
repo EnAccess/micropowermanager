@@ -1,13 +1,7 @@
 <template>
-  <div>
-    <widget color="primary" title="Calin Meter API V2">
-      <div class="md-layout md-gutter">
-        <div class="md-layout-item">
-          <credential />
-        </div>
-      </div>
-    </widget>
-  </div>
+  <widget color="primary" title="Calin Meter API V2">
+    <credential />
+  </widget>
 </template>
 
 <script>
