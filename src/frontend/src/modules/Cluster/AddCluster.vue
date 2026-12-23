@@ -74,7 +74,7 @@
           polygon
           edit
           remove
-          @boundaryClicked="onBoundaryClicked"
+          @boundaryClicked="editBoundary"
           @outlineDrawn="openOutline({ geometry: $event, placeName: null })"
           @outlineEdited="onOutlineEdited"
           @outlineDeleted="onOutlineDeleted"
@@ -110,13 +110,16 @@
           <p v-else-if="places" class="hint" role="status">
             {{ $tc("phrases.noPlaceFound") }}
           </p>
+          <p v-else-if="isOutlineMissing" class="hint" role="status">
+            {{ $tc("phrases.noOutlineFor", 1, { name: placeName }) }}
+          </p>
         </form>
 
         <div class="overlay actions">
-          <span class="hint" role="status">
-            <strong v-if="isOutlining">{{ outlineLabel }}:</strong>
-            {{ mapHint }}
-          </span>
+          <div role="status">
+            <div class="md-subheading">{{ mode.label }}</div>
+            <p class="hint">{{ mode.hint }}</p>
+          </div>
           <template v-if="isOutlining">
             <md-button
               class="md-dense md-raised md-primary"
@@ -125,13 +128,28 @@
             >
               {{ useLabel }}
             </md-button>
-            <md-button class="md-dense" @click="cancelOutline">
+            <md-button
+              class="md-dense md-raised cancel-button"
+              @click="cancelOutline"
+            >
               {{ $tc("words.cancel") }}
             </md-button>
           </template>
-          <md-button v-else class="md-dense md-raised" @click="startDrawing">
-            {{ $tc("phrases.drawBoundary") }}
-          </md-button>
+          <template v-else>
+            <md-button
+              v-if="boundary"
+              class="md-dense md-raised md-accent"
+              @click="editBoundary"
+            >
+              {{ $tc("words.edit") }}
+            </md-button>
+            <md-button
+              class="md-dense md-raised md-primary"
+              @click="startDrawing"
+            >
+              {{ $tc("phrases.drawNewOutline") }}
+            </md-button>
+          </template>
         </div>
       </div>
     </div>
@@ -194,12 +212,23 @@ export default {
         ? this.$tc("phrases.replaceWithOutline")
         : this.$tc("phrases.useOutline")
     },
-    outlineLabel() {
-      if (this.isEditingBoundary) return this.$tc("phrases.editingBoundary")
-      const name = this.outline?.placeName
-      return name
-        ? this.$tc("phrases.outlineOf", 1, { name })
-        : this.$tc("words.outline")
+    mode() {
+      if (this.isEditingBoundary) {
+        return {
+          label: this.$tc("phrases.editMode"),
+          hint: this.$tc("phrases.editModeHint"),
+        }
+      }
+      if (this.isOutlining) {
+        return {
+          label: this.$tc("phrases.outlineMode"),
+          hint: this.$tc("phrases.outlineModeHint"),
+        }
+      }
+      return {
+        label: this.$tc("phrases.boundaryMode"),
+        hint: this.$tc("phrases.boundaryModeHint"),
+      }
     },
     boundaryDescription() {
       if (!this.boundary) return this.$tc("phrases.boundaryHint")
@@ -207,24 +236,6 @@ export default {
       if (!placeName) return this.$tc("phrases.drawnByHand")
       const source = this.$tc("phrases.outlineOf", 1, { name: placeName })
       return isEdited ? `${source} (${this.$tc("words.edited")})` : source
-    },
-    mapHint() {
-      if (this.isDrawing) {
-        return this.drawState.cornerCount < 3
-          ? this.$tc("phrases.addCorners")
-          : this.$tc("phrases.addCornersOrUse")
-      }
-      if (this.outline) {
-        return this.drawState.mode === "direct_select"
-          ? this.$tc("phrases.moveCorners")
-          : this.$tc("phrases.showCorners")
-      }
-      if (this.isOutlineMissing) {
-        return this.$tc("phrases.noOutlineFor", 1, { name: this.placeName })
-      }
-      return this.boundary
-        ? this.$tc("phrases.editBoundaryHint")
-        : this.$tc("phrases.drawBoundaryHint")
     },
   },
   async mounted() {
@@ -269,7 +280,7 @@ export default {
     startDrawing() {
       this.$refs.map.startDrawing()
     },
-    onBoundaryClicked() {
+    editBoundary() {
       if (this.isOutlining) return
       this.openOutline({ ...this.boundary, isBoundary: true })
     },
@@ -444,10 +455,16 @@ export default {
 .actions {
   bottom: 36px;
   left: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   max-width: calc(100% - 20px);
+
+  .md-button {
+    min-width: 0;
+    margin: 6px 8px 6px 0;
+  }
+
+  .md-button.md-raised.cancel-button {
+    background: #e0e0e0;
+  }
 }
 
 @media (max-width: 960px) {
