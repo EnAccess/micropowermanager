@@ -53,9 +53,8 @@ const POLYGON_FILL_LAYER = "mpm-polygons-fill"
 const POLYGON_LINE_LAYER = "mpm-polygons-line"
 const POLYGON_LABEL_LAYER = "mpm-polygons-label"
 
-// Every [lng, lat] position of a GeoJSON geometry, so a bounding box can be
-// computed without pulling in a geometry library. Country outlines hold well
-// over 100,000 positions, too many to spread into function arguments.
+// Every [lng, lat] position of a GeoJSON geometry, as one flat list for
+// computing its bounding box.
 const geometryPositions = (geometry) => {
   if (!geometry) return []
   const { type, coordinates } = geometry

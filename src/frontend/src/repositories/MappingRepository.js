@@ -4,8 +4,8 @@ import axios from "axios"
 // than the authenticated MPM client: the user's API token must not be sent there.
 const NOMINATIM_SEARCH = "https://nominatim.openstreetmap.org/search"
 
-// Simplification tolerance for outlines in degrees (about 55 m). Without it, a
-// country outline is several megabytes and too detailed to edit.
+// Simplification tolerance for outlines in degrees (about 55 m). Keeps country
+// outlines small enough to download and edit.
 const OUTLINE_TOLERANCE = 0.0005
 
 export default {
