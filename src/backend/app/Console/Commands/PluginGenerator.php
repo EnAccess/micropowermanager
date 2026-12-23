@@ -251,19 +251,19 @@ class PluginGenerator extends Command {
         $mainJsFileContent = $this->insertSortedLine(
             File::get($mainJsFile),
             '/^import \\w+ from "@\\/plugins\\/([^"]+)"$/m',
-            "import {$nameSpace}Overview from \"@/plugins/{$pluginName}/modules/Overview/Overview.vue\"",
+            "import {$nameSpace}Setup from \"@/plugins/{$pluginName}/modules/Overview/Setup.vue\"",
         );
         // Only plugin registrations use lowercase snake_case slugs, other global components are PascalCase.
         // `default` (the layout) is the one lowercase exception.
         $mainJsFileContent = $this->insertSortedLine(
             $mainJsFileContent,
             '/^Vue\\.component\\("(?!default")([a-z0-9_]+)", \\w+\\)$/m',
-            "Vue.component(\"{$pluginSlug}\", {$nameSpace}Overview)",
+            "Vue.component(\"{$pluginSlug}\", {$nameSpace}Setup)",
         );
 
         File::put($mainJsFile, $mainJsFileContent);
 
-        $this->outputComponents()->success("Global Overview component added to {$mainJsFile}.");
+        $this->outputComponents()->success("Global Setup component added to {$mainJsFile}.");
 
         // Step 3: As a final step, run composer dump-autoload
         $this->outputComponents()->info('Running composer dump-autoload...');
