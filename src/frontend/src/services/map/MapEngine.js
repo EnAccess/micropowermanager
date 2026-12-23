@@ -54,21 +54,17 @@ const POLYGON_LINE_LAYER = "mpm-polygons-line"
 const POLYGON_LABEL_LAYER = "mpm-polygons-label"
 
 // Every [lng, lat] position of a GeoJSON geometry, so a bounding box can be
-// computed without pulling in a geometry library.
-const collectPositions = (geometry, positions) => {
-  if (!geometry) return
+// computed without pulling in a geometry library. Country outlines hold well
+// over 100,000 positions, too many to spread into function arguments.
+const geometryPositions = (geometry) => {
+  if (!geometry) return []
   const { type, coordinates } = geometry
-  if (type === "Point") {
-    positions.push(coordinates)
-  } else if (type === "MultiPoint" || type === "LineString") {
-    positions.push(...coordinates)
-  } else if (type === "MultiLineString" || type === "Polygon") {
-    coordinates.forEach((ring) => positions.push(...ring))
-  } else if (type === "MultiPolygon") {
-    coordinates.forEach((polygon) =>
-      polygon.forEach((ring) => positions.push(...ring)),
-    )
+  if (type === "Point") return [coordinates]
+  if (type === "MultiPoint" || type === "LineString") return coordinates
+  if (type === "MultiLineString" || type === "Polygon") {
+    return coordinates.flat()
   }
+  return type === "MultiPolygon" ? coordinates.flat(2) : []
 }
 
 const iconElement = (iconUrl) => {
@@ -167,15 +163,16 @@ export class MapEngine {
   }
 
   contentPositions() {
-    const positions = this.markers.map(({ marker }) =>
+    const markerPositions = this.markers.map(({ marker }) =>
       marker.getLngLat().toArray(),
     )
     const features = [
       ...this.polygonFeatures,
       ...(this.draw?.getAll().features ?? []),
     ]
-    features.forEach((feature) => collectPositions(feature.geometry, positions))
-    return positions
+    return markerPositions.concat(
+      features.flatMap((feature) => geometryPositions(feature.geometry)),
+    )
   }
 
   isEmpty() {
