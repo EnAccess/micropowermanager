@@ -7,12 +7,7 @@ import { mapComponent } from "@/mixins/mapComponent.js"
 import { notify } from "@/mixins/notify.js"
 import { ICONS, MARKER_TYPE, markerTooltip } from "@/services/MappingService.js"
 
-// Removing a corner of a triangle empties it, which the draw tool reports as an
-// update right before it deletes the boundary.
-const hasOnlyFilledPolygons = ({ type, coordinates }) =>
-  (type === "MultiPolygon" ? coordinates : [coordinates]).every(
-    (polygon) => polygon.length > 0,
-  )
+const BOUNDARY_COLOR = "#28aae1"
 
 export default {
   name: "ClusterMap",
@@ -26,50 +21,57 @@ export default {
   mounted() {
     if (!this.edit) return
     this.engine.enableDraw({ trash: this.remove })
-    this.engine.onDraw("create", ({ features: [boundary] }) => {
-      this.engine.removeOtherBoundaries(boundary.id)
-      this.$emit("boundaryDrawn", boundary.geometry)
-      this.$emit("drawingChanged", false)
-    })
-    this.engine.onDraw("update", ({ features: [boundary] }) => {
-      if (hasOnlyFilledPolygons(boundary.geometry)) {
-        this.$emit("boundaryEdited", boundary.geometry)
-      }
-    })
-    this.engine.onDraw("delete", () => this.$emit("boundaryDeleted"))
-    this.engine.onDraw("modechange", ({ mode }) =>
-      this.$emit("drawingChanged", mode === "draw_polygon"),
+    this.engine.onDraw("create", ({ features: [outline] }) =>
+      this.$emit("outlineDrawn", outline.geometry),
     )
+    this.engine.onDraw("update", ({ features: [outline] }) =>
+      this.$emit("outlineEdited", outline.geometry),
+    )
+    this.engine.onDraw("delete", () => this.$emit("outlineDeleted"))
     this.engine.onDraw("render", () =>
-      this.$emit("cornersChanged", this.engine.drawnCornerCount()),
+      this.$emit("drawChanged", {
+        mode: this.engine.draw.getMode(),
+        cornerCount: this.engine.drawnCornerCount(),
+      }),
     )
   },
   methods: {
     drawCluster() {
       if (this.edit) {
-        this.setBoundary(this.mappingService.geoData[0].geometry)
+        const { geometry } = this.mappingService.geoData[0]
+        this.showBoundary(geometry)
+        this.openOutline(geometry, { isBoundary: true })
       } else {
         this.drawClusterFeatures()
       }
     },
-    showPlace(place) {
-      this.engine.showPlace(place)
+    showBoundary(geometry) {
+      this.engine.renderPolygons(
+        geometry ? [{ type: "Feature", properties: {}, geometry }] : [],
+        {
+          color: () => BOUNDARY_COLOR,
+          label: () => "",
+          onClick: () => this.$emit("boundaryClicked"),
+        },
+      )
     },
-    setBoundary(geometry) {
-      this.engine.setBoundary(geometry)
+    showArea(bbox) {
+      this.engine.showArea(bbox)
     },
-    getBoundary() {
-      return this.engine.getBoundary()
+    openOutline(geometry, options) {
+      this.engine.openOutline(geometry, options)
+    },
+    closeOutline() {
+      this.engine.closeOutline()
+    },
+    getOutline() {
+      return this.engine.getOutline()
     },
     startDrawing() {
       this.engine.startDrawing()
-      this.$emit("drawingChanged", true)
     },
     finishDrawing() {
       this.engine.finishDrawing()
-    },
-    cancelDrawing() {
-      this.engine.cancelDrawing()
     },
     setMiniGridMarkers() {
       this.mappingService.markingInfos

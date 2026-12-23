@@ -5,22 +5,13 @@
         <section>
           <div class="md-subheading">{{ $tc("words.boundary") }}</div>
           <p class="hint">{{ boundaryDescription }}</p>
-          <div v-if="!isDrawing">
-            <md-button
-              v-if="boundary"
-              class="md-dense md-primary inline-button"
-              @click="startDrawing"
-            >
-              {{ $tc("words.redraw") }}
-            </md-button>
-            <md-button
-              v-if="previousBoundary"
-              class="md-dense md-primary inline-button"
-              @click="undo"
-            >
-              {{ $tc("words.undo") }}
-            </md-button>
-          </div>
+          <md-button
+            v-if="previousBoundary && !isOutlining"
+            class="md-dense md-primary inline-button"
+            @click="undo"
+          >
+            {{ $tc("words.undo") }}
+          </md-button>
           <p v-if="isSubmitted && !boundary" class="error" role="alert">
             {{ $tc("phrases.boundaryRequired") }}
           </p>
@@ -38,7 +29,7 @@
             <span class="md-error">{{ errors.first($tc("words.name")) }}</span>
           </md-field>
           <md-button
-            v-if="place && !name"
+            v-if="placeName && !name"
             class="md-dense md-primary inline-button"
             @click="name = placeName"
           >
@@ -70,24 +61,24 @@
         <md-button
           type="submit"
           class="md-raised md-primary create-button"
-          :disabled="isSaving || isDrawing"
+          :disabled="isSaving || isOutlining"
         >
           {{ $tc("phrases.createCluster") }}
         </md-button>
       </form>
 
-      <div class="map">
+      <div class="map" @keyup.esc="cancelOutline">
         <cluster-map
           ref="map"
           :mapping-service="mappingService"
           polygon
           edit
           remove
-          @boundaryDrawn="onBoundaryDrawn"
-          @boundaryEdited="onBoundaryEdited"
-          @boundaryDeleted="replaceBoundary(null)"
-          @drawingChanged="isDrawing = $event"
-          @cornersChanged="cornerCount = $event"
+          @boundaryClicked="onBoundaryClicked"
+          @outlineDrawn="openOutline({ geometry: $event, placeName: null })"
+          @outlineEdited="onOutlineEdited"
+          @outlineDeleted="onOutlineDeleted"
+          @drawChanged="drawState = $event"
         />
 
         <form class="overlay search" role="search" @submit.prevent="search">
@@ -122,39 +113,25 @@
         </form>
 
         <div class="overlay actions">
-          <span class="hint" role="status">{{ mapHint }}</span>
-          <template v-if="isDrawing">
+          <span class="hint" role="status">
+            <strong v-if="isOutlining">{{ outlineLabel }}:</strong>
+            {{ mapHint }}
+          </span>
+          <template v-if="isOutlining">
             <md-button
               class="md-dense md-raised md-primary"
-              :disabled="cornerCount < 3"
-              @click="$refs.map.finishDrawing()"
+              :disabled="isDrawing && drawState.cornerCount < 3"
+              @click="useOutline"
             >
-              {{ $tc("words.finish") }}
+              {{ useLabel }}
             </md-button>
-            <md-button class="md-dense" @click="$refs.map.cancelDrawing()">
+            <md-button class="md-dense" @click="cancelOutline">
               {{ $tc("words.cancel") }}
             </md-button>
           </template>
-          <template v-else>
-            <md-button
-              v-if="isPreviewing && placeHasOutline"
-              class="md-dense md-raised md-primary"
-              @click="useOutline"
-            >
-              {{
-                boundary
-                  ? $tc("phrases.replaceWithOutline")
-                  : $tc("phrases.useOutline")
-              }}
-            </md-button>
-            <md-button
-              v-if="!boundary"
-              class="md-dense md-raised"
-              @click="startDrawing"
-            >
-              {{ $tc("phrases.drawBoundary") }}
-            </md-button>
-          </template>
+          <md-button v-else class="md-dense md-raised" @click="startDrawing">
+            {{ $tc("phrases.drawBoundary") }}
+          </md-button>
         </div>
       </div>
     </div>
@@ -187,12 +164,14 @@ export default {
       // { geometry, placeName, isEdited }; `placeName` is null when hand-drawn.
       boundary: null,
       previousBoundary: null,
-      isDrawing: false,
-      cornerCount: 0,
+      // The open outline, in the same form, with `isBoundary` set while the
+      // boundary itself is edited. `boundary` changes when it is used.
+      outline: null,
+      drawState: { mode: "simple_select", cornerCount: 0 },
       searchTerm: "",
       places: null,
-      place: null,
-      isPreviewing: false,
+      placeName: null,
+      isOutlineMissing: false,
       isSearching: false,
       nextSearchAt: 0,
       isSubmitted: false,
@@ -200,33 +179,48 @@ export default {
     }
   },
   computed: {
-    placeHasOutline() {
-      return ["Polygon", "MultiPolygon"].includes(this.place?.geometry.type)
+    isDrawing() {
+      return this.drawState.mode === "draw_polygon"
     },
-    // Street addresses have no name of their own.
-    placeName() {
-      const { name, display_name } = this.place.properties
-      return name || display_name.split(",")[0]
+    isOutlining() {
+      return this.isDrawing || this.outline !== null
+    },
+    isEditingBoundary() {
+      return Boolean(this.outline?.isBoundary)
+    },
+    useLabel() {
+      if (this.isEditingBoundary) return this.$tc("words.done")
+      return this.boundary
+        ? this.$tc("phrases.replaceWithOutline")
+        : this.$tc("phrases.useOutline")
+    },
+    outlineLabel() {
+      if (this.isEditingBoundary) return this.$tc("phrases.editingBoundary")
+      const name = this.outline?.placeName
+      return name
+        ? this.$tc("phrases.outlineOf", 1, { name })
+        : this.$tc("words.outline")
     },
     boundaryDescription() {
       if (!this.boundary) return this.$tc("phrases.boundaryHint")
       const { placeName, isEdited } = this.boundary
-      const source = placeName
-        ? this.$tc("phrases.outlineOf", 1, { name: placeName })
-        : this.$tc("phrases.drawnByHand")
+      if (!placeName) return this.$tc("phrases.drawnByHand")
+      const source = this.$tc("phrases.outlineOf", 1, { name: placeName })
       return isEdited ? `${source} (${this.$tc("words.edited")})` : source
     },
     mapHint() {
       if (this.isDrawing) {
-        return this.cornerCount < 3
+        return this.drawState.cornerCount < 3
           ? this.$tc("phrases.addCorners")
-          : this.$tc("phrases.addCornersOrFinish")
+          : this.$tc("phrases.addCornersOrUse")
       }
-      if (this.isPreviewing) {
-        const name = this.placeName
-        return this.placeHasOutline
-          ? this.$tc("phrases.previewOf", 1, { name })
-          : this.$tc("phrases.noOutlineFor", 1, { name })
+      if (this.outline) {
+        return this.drawState.mode === "direct_select"
+          ? this.$tc("phrases.moveCorners")
+          : this.$tc("phrases.showCorners")
+      }
+      if (this.isOutlineMissing) {
+        return this.$tc("phrases.noOutlineFor", 1, { name: this.placeName })
       }
       return this.boundary
         ? this.$tc("phrases.editBoundaryHint")
@@ -259,52 +253,72 @@ export default {
         this.isSearching = false
       }
     },
-    selectPlace(place) {
-      this.place = place
+    selectPlace({ bbox, geometry, properties: { name, display_name } }) {
+      this.cancelOutline()
       this.places = null
-      this.isPreviewing = true
-      this.$refs.map.showPlace(place)
-    },
-    endPreview() {
-      this.isPreviewing = false
-      this.$refs.map.showPlace(null)
-    },
-    useOutline() {
-      const { geometry } = this.place
-      this.replaceBoundary({
-        geometry: Object.freeze(geometry),
-        placeName: this.placeName,
-        isEdited: false,
-      })
-      this.$refs.map.setBoundary(geometry)
-      this.endPreview()
+      // Street addresses have no name of their own.
+      this.placeName = name || display_name.split(",")[0]
+      this.isOutlineMissing = !["Polygon", "MultiPolygon"].includes(
+        geometry.type,
+      )
+      if (!this.isOutlineMissing) {
+        this.openOutline({ geometry, placeName: this.placeName })
+      }
+      this.$refs.map.showArea(bbox)
     },
     startDrawing() {
       this.$refs.map.startDrawing()
     },
-    onBoundaryDrawn(geometry) {
-      this.replaceBoundary({
-        geometry: Object.freeze(geometry),
-        placeName: null,
-        isEdited: false,
-      })
-      this.endPreview()
+    onBoundaryClicked() {
+      if (this.isOutlining) return
+      this.openOutline({ ...this.boundary, isBoundary: true })
     },
-    onBoundaryEdited(geometry) {
-      this.boundary = {
-        ...this.boundary,
+    openOutline({ geometry, placeName, isEdited = false, isBoundary = false }) {
+      this.outline = {
+        geometry: Object.freeze(geometry),
+        placeName,
+        isEdited,
+        isBoundary,
+      }
+      this.$refs.map.openOutline(geometry, { isBoundary })
+    },
+    onOutlineEdited(geometry) {
+      this.outline = {
+        ...this.outline,
         geometry: Object.freeze(geometry),
         isEdited: true,
       }
     },
+    onOutlineDeleted() {
+      if (this.isEditingBoundary) this.replaceBoundary(null)
+      this.cancelOutline()
+    },
+    cancelOutline() {
+      if (this.outline) this.placeName = this.boundary?.placeName
+      this.closeOutline()
+    },
+    closeOutline() {
+      this.outline = null
+      this.isOutlineMissing = false
+      this.$refs.map.closeOutline()
+    },
+    useOutline() {
+      if (this.isDrawing) this.$refs.map.finishDrawing()
+      const { geometry, placeName, isEdited } = this.outline
+      if (geometry !== this.boundary?.geometry) {
+        this.replaceBoundary({ geometry, placeName, isEdited })
+      }
+      this.closeOutline()
+    },
     replaceBoundary(boundary) {
       this.previousBoundary = this.boundary
       this.boundary = boundary
+      this.$refs.map.showBoundary(boundary?.geometry)
     },
     undo() {
       this.boundary = this.previousBoundary
       this.previousBoundary = null
-      this.$refs.map.setBoundary(this.boundary.geometry)
+      this.$refs.map.showBoundary(this.boundary.geometry)
     },
     async saveCluster() {
       this.isSubmitted = true

@@ -1,3 +1,9 @@
+/* Clickable polygons. Listed first, so the drawing cursors below win. */
+.maplibregl-map.over-polygon
+  .maplibregl-canvas-container.maplibregl-interactive {
+  cursor: pointer;
+}
+
 /* mapbox-gl-draw toggles these mode classes on the map; map them to MapLibre's
    canvas so drawing shows the right cursor (crosshair while adding, move/grab
    while editing vertices), matching the MapLibre gl-draw example. */
@@ -22,10 +28,6 @@
 .maplibregl-map.mode-direct_select.feature-midpoint.mouse-pointer
   .maplibregl-canvas-container.maplibregl-interactive {
   cursor: cell;
-}
-.maplibregl-map.mode-direct_select.feature-feature.mouse-move
-  .maplibregl-canvas-container.maplibregl-interactive {
-  cursor: move;
 }
 .maplibregl-map.mode-static.mouse-pointer
   .maplibregl-canvas-container.maplibregl-interactive {

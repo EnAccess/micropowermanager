@@ -280,7 +280,7 @@ export default {
         const clusterData = {
           name: this.editName.trim(),
         }
-        const geometry = this.$refs.clusterEditMapRef?.getBoundary()
+        const geometry = this.$refs.clusterEditMapRef?.getOutline()
         if (geometry) {
           clusterData.geo_json = {
             type: "Feature",
