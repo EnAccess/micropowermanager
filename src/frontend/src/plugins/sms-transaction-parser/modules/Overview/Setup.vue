@@ -1,47 +1,43 @@
 <template>
   <div class="credential">
-    <div>
-      <div>
-        <div class="md-title">SMS Transaction Parser</div>
-        <div class="md-subhead">
-          Turn mobile money payment SMS into energy transactions automatically —
-          no manual entry required.
-        </div>
-      </div>
-      <div>
-        <div class="info-box">
-          <h3>We'll set up ready-to-use parsing rules for:</h3>
-          <ul>
-            <li>
-              <strong>M-Pesa</strong>
-              (Vodacom Mozambique)
-            </li>
-            <li>
-              <strong>e-Mola</strong>
-              (Movitel Mozambique)
-            </li>
-          </ul>
-          <p class="hint">
-            Need a different provider or format? Rules can be edited, disabled,
-            or extended anytime from the plugin settings page.
-          </p>
-        </div>
+    <div class="md-title">SMS Transaction Parser</div>
+    <div class="md-subhead">
+      Turn mobile money payment SMS into energy transactions automatically — no
+      manual entry required.
+    </div>
 
-        <div v-if="installed" class="success-message">
-          <md-icon>check_circle</md-icon>
-          <span>{{ rulesCount }} parsing rule(s) installed successfully.</span>
-        </div>
-      </div>
-      <md-progress-bar md-mode="indeterminate" v-if="loading" />
-      <div class="md-layout md-alignment-center-right">
-        <md-button
-          class="md-raised md-primary"
-          :disabled="loading || installed"
-          @click="install"
-        >
-          Install Default Rules
-        </md-button>
-      </div>
+    <div class="info-box">
+      <h3>We'll set up ready-to-use parsing rules for:</h3>
+      <ul>
+        <li>
+          <strong>M-Pesa</strong>
+          (Vodacom Mozambique)
+        </li>
+        <li>
+          <strong>e-Mola</strong>
+          (Movitel Mozambique)
+        </li>
+      </ul>
+      <p class="hint">
+        Need a different provider or format? Rules can be edited, disabled, or
+        extended anytime from the plugin settings page.
+      </p>
+    </div>
+
+    <div v-if="installed" class="success-message">
+      <md-icon>check_circle</md-icon>
+      <span>{{ rulesCount }} parsing rule(s) installed successfully.</span>
+    </div>
+
+    <md-progress-bar md-mode="indeterminate" v-if="loading" />
+    <div class="md-layout md-alignment-center-right">
+      <md-button
+        class="md-raised md-primary"
+        :disabled="loading || installed"
+        @click="install"
+      >
+        Install Default Rules
+      </md-button>
     </div>
   </div>
 </template>

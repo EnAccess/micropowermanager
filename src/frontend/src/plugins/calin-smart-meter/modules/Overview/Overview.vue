@@ -1,18 +1,8 @@
 <template>
-  <div>
-    <div class="overview-line">
-      <div class="overview-line">
-        <div class="md-layout md-gutter">
-          <div
-            class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-100"
-          >
-            <widget color="primary" title="CalinSmart Meter Overview">
-              <credential />
-            </widget>
-          </div>
-        </div>
-      </div>
-    </div>
+  <div class="overview-line">
+    <widget color="primary" title="CalinSmart Meter Overview">
+      <credential />
+    </widget>
   </div>
 </template>
 

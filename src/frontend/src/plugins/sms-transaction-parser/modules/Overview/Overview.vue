@@ -1,13 +1,7 @@
 <template>
-  <div>
-    <widget color="primary" title="SMS Transaction Parser">
-      <div class="md-layout md-gutter">
-        <div class="md-layout-item md-size-100">
-          <parsing-rules />
-        </div>
-      </div>
-    </widget>
-  </div>
+  <widget color="primary" title="SMS Transaction Parser">
+    <parsing-rules />
+  </widget>
 </template>
 
 <script>

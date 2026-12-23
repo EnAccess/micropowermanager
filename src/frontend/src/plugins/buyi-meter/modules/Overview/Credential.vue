@@ -1,128 +1,118 @@
 <template>
-  <div class="credential">
-    <form
-      @submit.prevent="submitCredentialForm"
-      data-vv-scope="Credential-Form"
+  <form
+    class="credential"
+    @submit.prevent="submitCredentialForm"
+    data-vv-scope="Credential-Form"
+  >
+    <div class="md-subhead">
+      Sell electricity tokens for BuYi keypad meters. When a customer pays, a
+      kWh token is created automatically. You'll need the address and secret key
+      of the BuYi vending API, and the STS values of your meters.
+    </div>
+
+    <md-field
+      :class="{
+        'md-invalid': errors.has('Credential-Form.apiUrl'),
+      }"
     >
-      <div>
-        <div>
-          <div class="md-subhead">
-            Sell electricity tokens for BuYi keypad meters. When a customer
-            pays, a kWh token is created automatically. You'll need the address
-            and secret key of the BuYi vending API, and the STS values of your
-            meters.
-          </div>
-        </div>
-        <div>
-          <md-field
-            :class="{
-              'md-invalid': errors.has('Credential-Form.apiUrl'),
-            }"
-          >
-            <label for="apiUrl">API URL</label>
-            <md-input
-              id="apiUrl"
-              name="apiUrl"
-              v-model="credentialService.credential.apiUrl"
-              v-validate="'required|url'"
-            />
-            <md-icon class="field-help">
-              help_outline
-              <md-tooltip md-direction="left">
-                The address of the BuYi vending API, as BuYi gave it to you. It
-                ends in /api.
-              </md-tooltip>
-            </md-icon>
-            <span class="md-error">
-              {{ errors.first("Credential-Form.apiUrl") }}
-            </span>
-          </md-field>
-          <md-field
-            class="with-helper-text"
-            :class="{
-              'md-invalid': errors.has('Credential-Form.secretKey'),
-            }"
-          >
-            <label for="secretKey">Secret key</label>
-            <md-input
-              id="secretKey"
-              name="secretKey"
-              type="password"
-              v-model="credentialService.credential.secretKey"
-              v-validate="{ required: true, regex: /^[0-9A-Fa-f]{32}$/ }"
-            />
-            <span class="md-helper-text">
-              32 characters, digits and the letters A to F.
-            </span>
-            <span class="md-error">
-              {{ errors.first("Credential-Form.secretKey") }}
-            </span>
-          </md-field>
-          <md-field
-            :class="{
-              'md-invalid': errors.has('Credential-Form.sgc'),
-            }"
-          >
-            <label for="sgc">Supply Group Code (SGC)</label>
-            <md-input
-              id="sgc"
-              name="sgc"
-              type="number"
-              v-model="credentialService.credential.sgc"
-              v-validate="'required|numeric|min_value:0'"
-            />
-            <span class="md-error">
-              {{ errors.first("Credential-Form.sgc") }}
-            </span>
-          </md-field>
-          <md-field
-            :class="{
-              'md-invalid': errors.has('Credential-Form.ti'),
-            }"
-          >
-            <label for="ti">Tariff Index (TI)</label>
-            <md-input
-              id="ti"
-              name="ti"
-              type="number"
-              v-model="credentialService.credential.ti"
-              v-validate="'required|numeric|min_value:0'"
-            />
-            <span class="md-error">
-              {{ errors.first("Credential-Form.ti") }}
-            </span>
-          </md-field>
-          <md-field
-            :class="{
-              'md-invalid': errors.has('Credential-Form.krn'),
-            }"
-          >
-            <label for="krn">Key Revision Number (KRN)</label>
-            <md-input
-              id="krn"
-              name="krn"
-              type="number"
-              v-model="credentialService.credential.krn"
-              v-validate="'required|numeric|min_value:0'"
-            />
-            <span class="md-error">
-              {{ errors.first("Credential-Form.krn") }}
-            </span>
-          </md-field>
-        </div>
-        <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <div class="md-layout md-alignment-center-right">
-          <md-button
-            class="md-raised md-primary"
-            type="submit"
-            :disabled="loading"
-          >
-            {{ $tc("words.save") }}
-          </md-button>
-        </div>
-      </div>
-    </form>
-  </div>
+      <label for="apiUrl">API URL</label>
+      <md-input
+        id="apiUrl"
+        name="apiUrl"
+        v-model="credentialService.credential.apiUrl"
+        v-validate="'required|url'"
+      />
+      <md-icon class="field-help">
+        help_outline
+        <md-tooltip md-direction="left">
+          The address of the BuYi vending API, as BuYi gave it to you. It ends
+          in /api.
+        </md-tooltip>
+      </md-icon>
+      <span class="md-error">
+        {{ errors.first("Credential-Form.apiUrl") }}
+      </span>
+    </md-field>
+    <md-field
+      class="with-helper-text"
+      :class="{
+        'md-invalid': errors.has('Credential-Form.secretKey'),
+      }"
+    >
+      <label for="secretKey">Secret key</label>
+      <md-input
+        id="secretKey"
+        name="secretKey"
+        type="password"
+        v-model="credentialService.credential.secretKey"
+        v-validate="{ required: true, regex: /^[0-9A-Fa-f]{32}$/ }"
+      />
+      <span class="md-helper-text">
+        32 characters, digits and the letters A to F.
+      </span>
+      <span class="md-error">
+        {{ errors.first("Credential-Form.secretKey") }}
+      </span>
+    </md-field>
+    <md-field
+      :class="{
+        'md-invalid': errors.has('Credential-Form.sgc'),
+      }"
+    >
+      <label for="sgc">Supply Group Code (SGC)</label>
+      <md-input
+        id="sgc"
+        name="sgc"
+        type="number"
+        v-model="credentialService.credential.sgc"
+        v-validate="'required|numeric|min_value:0'"
+      />
+      <span class="md-error">
+        {{ errors.first("Credential-Form.sgc") }}
+      </span>
+    </md-field>
+    <md-field
+      :class="{
+        'md-invalid': errors.has('Credential-Form.ti'),
+      }"
+    >
+      <label for="ti">Tariff Index (TI)</label>
+      <md-input
+        id="ti"
+        name="ti"
+        type="number"
+        v-model="credentialService.credential.ti"
+        v-validate="'required|numeric|min_value:0'"
+      />
+      <span class="md-error">
+        {{ errors.first("Credential-Form.ti") }}
+      </span>
+    </md-field>
+    <md-field
+      :class="{
+        'md-invalid': errors.has('Credential-Form.krn'),
+      }"
+    >
+      <label for="krn">Key Revision Number (KRN)</label>
+      <md-input
+        id="krn"
+        name="krn"
+        type="number"
+        v-model="credentialService.credential.krn"
+        v-validate="'required|numeric|min_value:0'"
+      />
+      <span class="md-error">
+        {{ errors.first("Credential-Form.krn") }}
+      </span>
+    </md-field>
+
+    <md-progress-bar md-mode="indeterminate" v-if="loading" />
+    <div class="md-layout md-alignment-center-right">
+      <md-button class="md-raised md-primary" type="submit" :disabled="loading">
+        {{ $tc("words.save") }}
+      </md-button>
+    </div>
+  </form>
 </template>
 
 <script>

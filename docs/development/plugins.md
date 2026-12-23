@@ -401,7 +401,8 @@ Its purpose is to indicate that additional configuration steps may still be requ
 The component shown in the trail is configured by registering a global component under your plugin's slug in `main.js`.
 Imports and registrations there are kept in alphabetical order (by import path and by slug).
 
-By default, the package generation command registers the plugin’s overview page.
+By default, the package generation command registers the plugin's `Setup.vue`, which its overview page also shows.
+The registration tail draws a card around the component, so register the bare content and not a page that brings its own `Widget`.
 
 ![New Plugin Registration Tail](images/new-plugin-registration-tail.png)
 

@@ -1,131 +1,118 @@
 <template>
-  <div class="credential">
-    <form
-      @submit.prevent="submitCredentialForm"
-      data-vv-scope="Credential-Form"
-    >
-      <div>
-        <div>
-          <div class="md-subhead">
-            Accept Airtel Money payments from your customers. Airtel asks
-            MicroPowerManager to confirm every payment, so both sides need the
-            same secret.
-            <a
-              href="https://micropowermanager.io/integrations-guide/payment-provider/airtel-money.html"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Read the setup guide
-            </a>
-          </div>
+  <form
+    class="credential"
+    @submit.prevent="submitCredentialForm"
+    data-vv-scope="Credential-Form"
+  >
+    <div class="md-subhead">
+      Accept Airtel Money payments from your customers. Airtel asks
+      MicroPowerManager to confirm every payment, so both sides need the same
+      secret.
+      <a
+        href="https://micropowermanager.io/integrations-guide/payment-provider/airtel-money.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Read the setup guide
+      </a>
+    </div>
+
+    <div class="md-layout md-gutter my-layout">
+      <div class="md-layout-item">
+        <md-field
+          :class="{
+            'md-invalid': errors.has('Credential-Form.jwtSecret'),
+          }"
+        >
+          <label for="jwtSecret">Secret</label>
+          <md-input
+            id="jwtSecret"
+            name="jwtSecret"
+            type="password"
+            v-model="credentialService.credential.jwtSecret"
+            v-validate="'required'"
+          />
+          <span class="md-helper-text">The secret you agreed with Airtel.</span>
+          <span class="md-error">
+            {{ errors.first("Credential-Form.jwtSecret") }}
+          </span>
+        </md-field>
+        <md-field
+          :class="{
+            'md-invalid': errors.has('Credential-Form.phonePrefix'),
+          }"
+        >
+          <label for="phonePrefix">Country calling code</label>
+          <md-input
+            id="phonePrefix"
+            name="phonePrefix"
+            v-model="credentialService.credential.phonePrefix"
+            v-validate="{ required: true, regex: /^\+\d{1,4}$/ }"
+          />
+          <span class="md-helper-text">
+            For example +255 for Tanzania or +256 for Uganda.
+          </span>
+          <span class="md-error">
+            {{ errors.first("Credential-Form.phonePrefix") }}
+          </span>
+        </md-field>
+
+        <div class="advanced-toggle" @click="showUrls = !showUrls">
+          <md-icon>
+            {{ showUrls ? "keyboard_arrow_down" : "keyboard_arrow_right" }}
+          </md-icon>
+          <span>Addresses to give to Airtel</span>
         </div>
-        <div>
-          <div class="md-layout md-gutter my-layout">
-            <div class="md-layout-item">
-              <md-field
-                :class="{
-                  'md-invalid': errors.has('Credential-Form.jwtSecret'),
-                }"
-              >
-                <label for="jwtSecret">Secret</label>
-                <md-input
-                  id="jwtSecret"
-                  name="jwtSecret"
-                  type="password"
-                  v-model="credentialService.credential.jwtSecret"
-                  v-validate="'required'"
-                />
-                <span class="md-helper-text">
-                  The secret you agreed with Airtel.
-                </span>
-                <span class="md-error">
-                  {{ errors.first("Credential-Form.jwtSecret") }}
-                </span>
-              </md-field>
-              <md-field
-                :class="{
-                  'md-invalid': errors.has('Credential-Form.phonePrefix'),
-                }"
-              >
-                <label for="phonePrefix">Country calling code</label>
-                <md-input
-                  id="phonePrefix"
-                  name="phonePrefix"
-                  v-model="credentialService.credential.phonePrefix"
-                  v-validate="{ required: true, regex: /^\+\d{1,4}$/ }"
-                />
-                <span class="md-helper-text">
-                  For example +255 for Tanzania or +256 for Uganda.
-                </span>
-                <span class="md-error">
-                  {{ errors.first("Credential-Form.phonePrefix") }}
-                </span>
-              </md-field>
-
-              <div class="advanced-toggle" @click="showUrls = !showUrls">
-                <md-icon>
-                  {{
-                    showUrls ? "keyboard_arrow_down" : "keyboard_arrow_right"
-                  }}
-                </md-icon>
-                <span>Addresses to give to Airtel</span>
-              </div>
-              <transition name="expand">
-                <div v-if="showUrls" class="callback-urls">
-                  <div
-                    v-for="step in steps"
-                    :key="step.name"
-                    class="callback-url"
-                  >
-                    <div class="callback-url-label">{{ step.label }}</div>
-                    <div class="callback-url-value">
-                      <code>{{ callbackUrl(step.name) }}</code>
-                      <md-button
-                        class="md-icon-button md-dense"
-                        type="button"
-                        @click="copyUrl(step.name)"
-                      >
-                        <md-icon>content_copy</md-icon>
-                        <md-tooltip>Copy</md-tooltip>
-                      </md-button>
-                    </div>
-                  </div>
-                </div>
-              </transition>
-            </div>
-
-            <div class="md-layout-item md-small-size-100">
-              <div class="info-box">
-                <h3>How to set up Airtel Money:</h3>
-                <ol>
-                  <li>
-                    Ask your Airtel Money account manager for a merchant
-                    (biller) integration.
-                  </li>
-                  <li>
-                    Agree on a secret with Airtel and save it here, together
-                    with your country calling code.
-                  </li>
-                  <li>
-                    Give Airtel the three addresses listed under
-                    <strong>Addresses to give to Airtel</strong>
-                    .
-                  </li>
-                  <li>Ask Airtel for a test payment.</li>
-                </ol>
+        <transition name="expand">
+          <div v-if="showUrls" class="callback-urls">
+            <div v-for="step in steps" :key="step.name" class="callback-url">
+              <div class="callback-url-label">{{ step.label }}</div>
+              <div class="callback-url-value">
+                <code>{{ callbackUrl(step.name) }}</code>
+                <md-button
+                  class="md-icon-button md-dense"
+                  type="button"
+                  @click="copyUrl(step.name)"
+                >
+                  <md-icon>content_copy</md-icon>
+                  <md-tooltip>Copy</md-tooltip>
+                </md-button>
               </div>
             </div>
           </div>
-        </div>
-        <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <div class="md-layout md-alignment-center-right">
-          <md-button class="md-raised md-primary" type="submit">
-            {{ $tc("words.save") }}
-          </md-button>
+        </transition>
+      </div>
+
+      <div class="md-layout-item md-small-size-100">
+        <div class="info-box">
+          <h3>How to set up Airtel Money:</h3>
+          <ol>
+            <li>
+              Ask your Airtel Money account manager for a merchant (biller)
+              integration.
+            </li>
+            <li>
+              Agree on a secret with Airtel and save it here, together with your
+              country calling code.
+            </li>
+            <li>
+              Give Airtel the three addresses listed under
+              <strong>Addresses to give to Airtel</strong>
+              .
+            </li>
+            <li>Ask Airtel for a test payment.</li>
+          </ol>
         </div>
       </div>
-    </form>
-  </div>
+    </div>
+
+    <md-progress-bar md-mode="indeterminate" v-if="loading" />
+    <div class="md-layout md-alignment-center-right">
+      <md-button class="md-raised md-primary" type="submit">
+        {{ $tc("words.save") }}
+      </md-button>
+    </div>
+  </form>
 </template>
 
 <script>

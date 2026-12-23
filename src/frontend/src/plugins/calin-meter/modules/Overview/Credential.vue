@@ -1,129 +1,115 @@
 <template>
-  <div class="credential">
-    <form
-      @submit.prevent="submitCredentialForm"
-      data-vv-scope="Credential-Form"
+  <form
+    class="credential"
+    @submit.prevent="submitCredentialForm"
+    data-vv-scope="Credential-Form"
+  >
+    <div class="md-subhead">
+      Sell electricity tokens for your Calin prepaid meters. When a customer
+      pays, a kWh token is created automatically. You'll need the User ID and
+      API key from Calin.
+    </div>
+
+    <md-field
+      :class="{
+        'md-invalid': errors.has('Credential-Form.userId'),
+      }"
     >
-      <div>
-        <div>
-          <div class="md-subhead">
-            Sell electricity tokens for your Calin prepaid meters. When a
-            customer pays, a kWh token is created automatically. You'll need the
-            User ID and API key from Calin.
-          </div>
-        </div>
-        <div>
-          <md-field
-            :class="{
-              'md-invalid': errors.has('Credential-Form.userId'),
-            }"
-          >
-            <label for="userId">User ID</label>
-            <md-input
-              id="userId"
-              name="userId"
-              v-model="credentialService.credential.userId"
-              v-validate="'required'"
-            />
-            <md-icon class="field-help">
-              help_outline
-              <md-tooltip md-direction="left">
-                The user ID Calin issued for the token API (user_id).
-              </md-tooltip>
-            </md-icon>
-            <span class="md-error">
-              {{ errors.first("Credential-Form.userId") }}
-            </span>
-          </md-field>
-          <md-field
-            :class="{
-              'md-invalid': errors.has('Credential-Form.apiKey'),
-            }"
-          >
-            <label for="apiKey">API key</label>
-            <md-input
-              id="apiKey"
-              name="apiKey"
-              type="password"
-              v-model="credentialService.credential.apiKey"
-              v-validate="'required'"
-            />
-            <md-icon class="field-help">
-              help_outline
-              <md-tooltip md-direction="left">
-                The API key Calin issued together with your user ID. Calin sends
-                it as the password of token requests.
-              </md-tooltip>
-            </md-icon>
-            <span class="md-error">
-              {{ errors.first("Credential-Form.apiKey") }}
-            </span>
-          </md-field>
-          <div class="advanced-toggle" @click="showAdvanced = !showAdvanced">
-            <md-icon>
-              {{
-                showAdvanced ? "keyboard_arrow_down" : "keyboard_arrow_right"
-              }}
-            </md-icon>
-            <span>Advanced options</span>
-          </div>
-          <md-field
-            v-if="showAdvanced"
-            :class="{
-              'md-invalid': errors.has('Credential-Form.apiUrl'),
-            }"
-          >
-            <label for="apiUrl">API URL</label>
-            <md-input
-              id="apiUrl"
-              name="apiUrl"
-              v-model="credentialService.credential.apiUrl"
-              v-validate="'required|url'"
-              placeholder="http://api.calinhost.com/api"
-            />
-            <md-icon class="field-help">
-              help_outline
-              <md-tooltip md-direction="left">
-                The token API address Calin gave you, without /tokennew. Most
-                accounts use http://api.calinhost.com/api.
-              </md-tooltip>
-            </md-icon>
-            <span class="md-error">
-              {{ errors.first("Credential-Form.apiUrl") }}
-            </span>
-          </md-field>
-          <div
-            v-if="checkStatus !== 'idle'"
-            :class="['check-status', checkStatus]"
-          >
-            <span v-if="checkStatus === 'loading'">Checking connection…</span>
-            <span v-if="checkStatus === 'success'">
-              Calin accepted these credentials.
-            </span>
-            <span v-if="checkStatus === 'error'">{{ checkStatusMessage }}</span>
-          </div>
-        </div>
-        <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <div class="md-layout md-alignment-center-right">
-          <md-button
-            class="md-raised md-accent"
-            type="button"
-            :disabled="loading"
-            @click="checkConnection"
-          >
-            Check connection
-          </md-button>
-          <md-button
-            class="md-raised md-primary"
-            type="submit"
-            :disabled="loading"
-          >
-            {{ $tc("words.save") }}
-          </md-button>
-        </div>
-      </div>
-    </form>
-  </div>
+      <label for="userId">User ID</label>
+      <md-input
+        id="userId"
+        name="userId"
+        v-model="credentialService.credential.userId"
+        v-validate="'required'"
+      />
+      <md-icon class="field-help">
+        help_outline
+        <md-tooltip md-direction="left">
+          The user ID Calin issued for the token API (user_id).
+        </md-tooltip>
+      </md-icon>
+      <span class="md-error">
+        {{ errors.first("Credential-Form.userId") }}
+      </span>
+    </md-field>
+    <md-field
+      :class="{
+        'md-invalid': errors.has('Credential-Form.apiKey'),
+      }"
+    >
+      <label for="apiKey">API key</label>
+      <md-input
+        id="apiKey"
+        name="apiKey"
+        type="password"
+        v-model="credentialService.credential.apiKey"
+        v-validate="'required'"
+      />
+      <md-icon class="field-help">
+        help_outline
+        <md-tooltip md-direction="left">
+          The API key Calin issued together with your user ID. Calin sends it as
+          the password of token requests.
+        </md-tooltip>
+      </md-icon>
+      <span class="md-error">
+        {{ errors.first("Credential-Form.apiKey") }}
+      </span>
+    </md-field>
+    <div class="advanced-toggle" @click="showAdvanced = !showAdvanced">
+      <md-icon>
+        {{ showAdvanced ? "keyboard_arrow_down" : "keyboard_arrow_right" }}
+      </md-icon>
+      <span>Advanced options</span>
+    </div>
+    <md-field
+      v-if="showAdvanced"
+      :class="{
+        'md-invalid': errors.has('Credential-Form.apiUrl'),
+      }"
+    >
+      <label for="apiUrl">API URL</label>
+      <md-input
+        id="apiUrl"
+        name="apiUrl"
+        v-model="credentialService.credential.apiUrl"
+        v-validate="'required|url'"
+        placeholder="http://api.calinhost.com/api"
+      />
+      <md-icon class="field-help">
+        help_outline
+        <md-tooltip md-direction="left">
+          The token API address Calin gave you, without /tokennew. Most accounts
+          use http://api.calinhost.com/api.
+        </md-tooltip>
+      </md-icon>
+      <span class="md-error">
+        {{ errors.first("Credential-Form.apiUrl") }}
+      </span>
+    </md-field>
+    <div v-if="checkStatus !== 'idle'" :class="['check-status', checkStatus]">
+      <span v-if="checkStatus === 'loading'">Checking connection…</span>
+      <span v-if="checkStatus === 'success'">
+        Calin accepted these credentials.
+      </span>
+      <span v-if="checkStatus === 'error'">{{ checkStatusMessage }}</span>
+    </div>
+
+    <md-progress-bar md-mode="indeterminate" v-if="loading" />
+    <div class="md-layout md-alignment-center-right">
+      <md-button
+        class="md-raised md-accent"
+        type="button"
+        :disabled="loading"
+        @click="checkConnection"
+      >
+        Check connection
+      </md-button>
+      <md-button class="md-raised md-primary" type="submit" :disabled="loading">
+        {{ $tc("words.save") }}
+      </md-button>
+    </div>
+  </form>
 </template>
 
 <script>

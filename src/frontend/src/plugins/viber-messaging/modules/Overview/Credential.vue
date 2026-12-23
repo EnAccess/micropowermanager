@@ -1,92 +1,88 @@
 <template>
-  <div class="credential">
-    <form
-      @submit.prevent="submitCredentialForm"
-      data-vv-scope="Credential-Form"
-    >
-      <div>
-        <div>
-          <div class="md-layout md-gutter">
-            <div
-              class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-50"
+  <form
+    class="credential"
+    @submit.prevent="submitCredentialForm"
+    data-vv-scope="Credential-Form"
+  >
+    <div class="md-layout md-gutter">
+      <div
+        class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-50"
+      >
+        <div class="md-layout md-gutter">
+          <div
+            class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
+          >
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.apiToken'),
+              }"
             >
-              <div class="md-layout md-gutter">
-                <div
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.apiToken'),
-                    }"
-                  >
-                    <label for="apiToken">
-                      {{ $tc("phrases.apiToken") }}
-                    </label>
-                    <md-input
-                      id="apiToken"
-                      name="apiToken"
-                      v-model="credentialService.credential.apiToken"
-                      v-validate="'required|min:3'"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.apiToken") }}
-                    </span>
-                  </md-field>
-                </div>
+              <label for="apiToken">
+                {{ $tc("phrases.apiToken") }}
+              </label>
+              <md-input
+                id="apiToken"
+                name="apiToken"
+                v-model="credentialService.credential.apiToken"
+                v-validate="'required|min:3'"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.apiToken") }}
+              </span>
+            </md-field>
+          </div>
 
-                <div
-                  v-if="credentialService.credential.deepLink"
-                  class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
-                >
-                  <p>
-                    {{ $tc("phrases.distributeThis") }}
-                  </p>
-                  <br />
-                  <span style="font-weight: bold">
-                    {{ credentialService.credential.deepLink }}
-                  </span>
-                </div>
-              </div>
+          <div
+            v-if="credentialService.credential.deepLink"
+            class="md-layout-item md-xlarge-size-100 md-large-size-100 md-medium-size-100 md-small-size-100"
+          >
+            <p>
+              {{ $tc("phrases.distributeThis") }}
+            </p>
+            <br />
+            <span style="font-weight: bold">
+              {{ credentialService.credential.deepLink }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-50"
+      >
+        <div class="md-layout md-gutter" style="display: grid">
+          <div class="md-layout-item md-size-100">
+            <div
+              v-if="credentialService.credential.hasWebhookCreated"
+              class="authorize-div"
+            >
+              <img src="@/assets/images/authorized.png" />
+              <label style="padding-left: 2rem !important">
+                {{ $tc("words.authorized") }}
+              </label>
             </div>
 
             <div
-              class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-50"
+              v-if="!credentialService.credential.hasWebhookCreated"
+              class="authorize-div"
             >
-              <div class="md-layout md-gutter" style="display: grid">
-                <div class="md-layout-item md-size-100">
-                  <div
-                    v-if="credentialService.credential.hasWebhookCreated"
-                    class="authorize-div"
-                  >
-                    <img src="@/assets/images/authorized.png" />
-                    <label style="padding-left: 2rem !important">
-                      {{ $tc("words.authorized") }}
-                    </label>
-                  </div>
-
-                  <div
-                    v-if="!credentialService.credential.hasWebhookCreated"
-                    class="authorize-div"
-                  >
-                    <img src="@/assets/images/unauthorized.png" />
-                    <label style="padding-left: 2rem !important">
-                      {{ $tc("words.unauthorized") }}
-                    </label>
-                  </div>
-                </div>
-              </div>
+              <img src="@/assets/images/unauthorized.png" />
+              <label style="padding-left: 2rem !important">
+                {{ $tc("words.unauthorized") }}
+              </label>
             </div>
           </div>
         </div>
-        <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <div class="md-layout md-alignment-center-right">
-          <md-button class="md-raised md-primary" type="submit">
-            {{ $tc("words.save") }}
-          </md-button>
-        </div>
       </div>
-    </form>
-  </div>
+    </div>
+
+    <md-progress-bar md-mode="indeterminate" v-if="loading" />
+    <div class="md-layout md-alignment-center-right">
+      <md-button class="md-raised md-primary" type="submit">
+        {{ $tc("words.save") }}
+      </md-button>
+    </div>
+  </form>
 </template>
 
 <script>

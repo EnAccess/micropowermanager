@@ -1,181 +1,174 @@
 <template>
-  <div class="credential">
-    <form
-      @submit.prevent="submitCredentialForm"
-      data-vv-scope="Credential-Form"
-    >
-      <div>
-        <div>
-          <div class="md-layout md-gutter">
-            <div
-              class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
-            >
-              <md-field
-                :class="{
-                  'md-invalid':
-                    submitted && errors.has('Credential-Form.apiUrl'),
-                }"
-              >
-                <label for="apiUrl">
-                  {{ $tc("phrases.apiEndpoint") }}
-                </label>
-                <md-input
-                  id="apiUrl"
-                  name="apiUrl"
-                  v-model="baseUrl"
-                  v-validate="'required'"
-                  placeholder="https://demo.prospect.energy/api/v1/in"
-                />
-                <span class="md-error" v-if="submitted">
-                  {{ errors.first("Credential-Form.apiUrl") }}
-                </span>
-              </md-field>
-            </div>
-          </div>
-
-          <div class="md-layout md-gutter">
-            <div
-              class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
-            >
-              <md-field>
-                <label>Installations</label>
-                <md-input value="Installations" disabled />
-              </md-field>
-            </div>
-            <div
-              class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
-            >
-              <md-field
-                :class="{
-                  'md-invalid':
-                    submitted &&
-                    errors.has('Credential-Form.installationsApiToken'),
-                }"
-              >
-                <label for="installationsApiToken">Secret</label>
-                <md-input
-                  id="installationsApiToken"
-                  name="installationsApiToken"
-                  type="password"
-                  v-model="installationsCredential.apiToken"
-                  v-validate="'required|min:3'"
-                />
-                <span class="md-error" v-if="submitted">
-                  {{ errors.first("Credential-Form.installationsApiToken") }}
-                </span>
-              </md-field>
-            </div>
-          </div>
-
-          <div class="md-layout md-gutter">
-            <div
-              class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
-            >
-              <md-field>
-                <label>Payments</label>
-                <md-input value="Payments" disabled />
-              </md-field>
-            </div>
-            <div
-              class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
-            >
-              <md-field
-                :class="{
-                  'md-invalid':
-                    submitted && errors.has('Credential-Form.paymentsApiToken'),
-                }"
-              >
-                <label for="paymentsApiToken">Secret</label>
-                <md-input
-                  id="paymentsApiToken"
-                  name="paymentsApiToken"
-                  type="password"
-                  v-model="paymentsCredential.apiToken"
-                  v-validate="'required|min:3'"
-                />
-                <span class="md-error" v-if="submitted">
-                  {{ errors.first("Credential-Form.paymentsApiToken") }}
-                </span>
-              </md-field>
-            </div>
-          </div>
-
-          <div class="md-layout md-gutter">
-            <div
-              class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
-            >
-              <md-field>
-                <label>Customers</label>
-                <md-input value="Customers" disabled />
-              </md-field>
-            </div>
-            <div
-              class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
-            >
-              <md-field
-                :class="{
-                  'md-invalid':
-                    submitted &&
-                    errors.has('Credential-Form.customersApiToken'),
-                }"
-              >
-                <label for="customersApiToken">Secret</label>
-                <md-input
-                  id="customersApiToken"
-                  name="customersApiToken"
-                  type="password"
-                  v-model="customersCredential.apiToken"
-                  v-validate="'required|min:3'"
-                />
-                <span class="md-error" v-if="submitted">
-                  {{ errors.first("Credential-Form.customersApiToken") }}
-                </span>
-              </md-field>
-            </div>
-          </div>
-
-          <div class="md-layout md-gutter">
-            <div
-              class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
-            >
-              <md-field>
-                <label>Agents</label>
-                <md-input value="Agents" disabled />
-              </md-field>
-            </div>
-            <div
-              class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
-            >
-              <md-field
-                :class="{
-                  'md-invalid':
-                    submitted && errors.has('Credential-Form.agentsApiToken'),
-                }"
-              >
-                <label for="agentsApiToken">Secret</label>
-                <md-input
-                  id="agentsApiToken"
-                  name="agentsApiToken"
-                  type="password"
-                  v-model="agentsCredential.apiToken"
-                  v-validate="'required|min:3'"
-                />
-                <span class="md-error" v-if="submitted">
-                  {{ errors.first("Credential-Form.agentsApiToken") }}
-                </span>
-              </md-field>
-            </div>
-          </div>
-        </div>
-        <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <div class="md-layout md-alignment-center-right">
-          <md-button class="md-raised md-primary" type="submit">
-            {{ $tc("words.save") }}
-          </md-button>
-        </div>
+  <form
+    class="credential"
+    @submit.prevent="submitCredentialForm"
+    data-vv-scope="Credential-Form"
+  >
+    <div class="md-layout md-gutter">
+      <div
+        class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
+      >
+        <md-field
+          :class="{
+            'md-invalid': submitted && errors.has('Credential-Form.apiUrl'),
+          }"
+        >
+          <label for="apiUrl">
+            {{ $tc("phrases.apiEndpoint") }}
+          </label>
+          <md-input
+            id="apiUrl"
+            name="apiUrl"
+            v-model="baseUrl"
+            v-validate="'required'"
+            placeholder="https://demo.prospect.energy/api/v1/in"
+          />
+          <span class="md-error" v-if="submitted">
+            {{ errors.first("Credential-Form.apiUrl") }}
+          </span>
+        </md-field>
       </div>
-    </form>
-  </div>
+    </div>
+
+    <div class="md-layout md-gutter">
+      <div
+        class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
+      >
+        <md-field>
+          <label>Installations</label>
+          <md-input value="Installations" disabled />
+        </md-field>
+      </div>
+      <div
+        class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
+      >
+        <md-field
+          :class="{
+            'md-invalid':
+              submitted && errors.has('Credential-Form.installationsApiToken'),
+          }"
+        >
+          <label for="installationsApiToken">Secret</label>
+          <md-input
+            id="installationsApiToken"
+            name="installationsApiToken"
+            type="password"
+            v-model="installationsCredential.apiToken"
+            v-validate="'required|min:3'"
+          />
+          <span class="md-error" v-if="submitted">
+            {{ errors.first("Credential-Form.installationsApiToken") }}
+          </span>
+        </md-field>
+      </div>
+    </div>
+
+    <div class="md-layout md-gutter">
+      <div
+        class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
+      >
+        <md-field>
+          <label>Payments</label>
+          <md-input value="Payments" disabled />
+        </md-field>
+      </div>
+      <div
+        class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
+      >
+        <md-field
+          :class="{
+            'md-invalid':
+              submitted && errors.has('Credential-Form.paymentsApiToken'),
+          }"
+        >
+          <label for="paymentsApiToken">Secret</label>
+          <md-input
+            id="paymentsApiToken"
+            name="paymentsApiToken"
+            type="password"
+            v-model="paymentsCredential.apiToken"
+            v-validate="'required|min:3'"
+          />
+          <span class="md-error" v-if="submitted">
+            {{ errors.first("Credential-Form.paymentsApiToken") }}
+          </span>
+        </md-field>
+      </div>
+    </div>
+
+    <div class="md-layout md-gutter">
+      <div
+        class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
+      >
+        <md-field>
+          <label>Customers</label>
+          <md-input value="Customers" disabled />
+        </md-field>
+      </div>
+      <div
+        class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
+      >
+        <md-field
+          :class="{
+            'md-invalid':
+              submitted && errors.has('Credential-Form.customersApiToken'),
+          }"
+        >
+          <label for="customersApiToken">Secret</label>
+          <md-input
+            id="customersApiToken"
+            name="customersApiToken"
+            type="password"
+            v-model="customersCredential.apiToken"
+            v-validate="'required|min:3'"
+          />
+          <span class="md-error" v-if="submitted">
+            {{ errors.first("Credential-Form.customersApiToken") }}
+          </span>
+        </md-field>
+      </div>
+    </div>
+
+    <div class="md-layout md-gutter">
+      <div
+        class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
+      >
+        <md-field>
+          <label>Agents</label>
+          <md-input value="Agents" disabled />
+        </md-field>
+      </div>
+      <div
+        class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
+      >
+        <md-field
+          :class="{
+            'md-invalid':
+              submitted && errors.has('Credential-Form.agentsApiToken'),
+          }"
+        >
+          <label for="agentsApiToken">Secret</label>
+          <md-input
+            id="agentsApiToken"
+            name="agentsApiToken"
+            type="password"
+            v-model="agentsCredential.apiToken"
+            v-validate="'required|min:3'"
+          />
+          <span class="md-error" v-if="submitted">
+            {{ errors.first("Credential-Form.agentsApiToken") }}
+          </span>
+        </md-field>
+      </div>
+    </div>
+
+    <md-progress-bar md-mode="indeterminate" v-if="loading" />
+    <div class="md-layout md-alignment-center-right">
+      <md-button class="md-raised md-primary" type="submit">
+        {{ $tc("words.save") }}
+      </md-button>
+    </div>
+  </form>
 </template>
 
 <script>

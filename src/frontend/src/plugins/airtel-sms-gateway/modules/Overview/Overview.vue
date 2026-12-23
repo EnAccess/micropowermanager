@@ -1,12 +1,8 @@
 <template>
   <div class="overview-line">
-    <div class="md-layout md-gutter">
-      <div class="md-layout-item md-size-100">
-        <widget color="primary" title="Airtel SMS Gateway Overview">
-          <credential />
-        </widget>
-      </div>
-    </div>
+    <widget color="primary" title="Airtel SMS Gateway Overview">
+      <credential />
+    </widget>
   </div>
 </template>
 

@@ -1,64 +1,56 @@
 <template>
-  <div>
-    <div class="overview-line">
-      <div class="md-layout md-gutter">
-        <div
-          class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-25"
-        >
-          <box
-            :box-color="'blue'"
-            :center-text="true"
-            :header-text="'Sites'"
-            :sub-text="siteService.count.toString()"
-            :box-icon="'settings_input_component'"
-          />
-        </div>
-        <div
-          class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-25"
-        >
-          <box
-            :box-color="'red'"
-            :center-text="true"
-            :header-text="'Meters'"
-            :sub-text="meterService.count.toString()"
-            :box-icon="'settings_input_hdmi'"
-          />
-        </div>
-        <div
-          class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-25"
-        >
-          <box
-            :box-color="'green'"
-            :center-text="true"
-            :header-text="'Customers'"
-            :sub-text="customerService.count.toString()"
-            :box-icon="'supervisor_account'"
-          />
-        </div>
-        <div
-          class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-25"
-        >
-          <box
-            :box-color="'orange'"
-            :center-text="true"
-            :header-text="'Agents'"
-            :sub-text="agentService.count.toString()"
-            :box-icon="'support_agent'"
-          />
-        </div>
+  <div class="overview-line">
+    <div class="md-layout md-gutter">
+      <div
+        class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-25"
+      >
+        <box
+          :box-color="'blue'"
+          :center-text="true"
+          :header-text="'Sites'"
+          :sub-text="siteService.count.toString()"
+          :box-icon="'settings_input_component'"
+        />
       </div>
+      <div
+        class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-25"
+      >
+        <box
+          :box-color="'red'"
+          :center-text="true"
+          :header-text="'Meters'"
+          :sub-text="meterService.count.toString()"
+          :box-icon="'settings_input_hdmi'"
+        />
+      </div>
+      <div
+        class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-25"
+      >
+        <box
+          :box-color="'green'"
+          :center-text="true"
+          :header-text="'Customers'"
+          :sub-text="customerService.count.toString()"
+          :box-icon="'supervisor_account'"
+        />
+      </div>
+      <div
+        class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-25"
+      >
+        <box
+          :box-color="'orange'"
+          :center-text="true"
+          :header-text="'Agents'"
+          :sub-text="agentService.count.toString()"
+          :box-icon="'support_agent'"
+        />
+      </div>
+    </div>
 
-      <div class="overview-line">
-        <div class="md-layout md-gutter">
-          <div
-            class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-100"
-          >
-            <widget color="primary" title="SteamaCo Meter Overview">
-              <credential />
-            </widget>
-          </div>
-        </div>
-      </div>
+    <div class="overview-line">
+      <widget color="primary" title="SteamaCo Meter Overview">
+        <credential />
+      </widget>
     </div>
   </div>
 </template>

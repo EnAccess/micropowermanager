@@ -1,240 +1,215 @@
 <template>
-  <div class="credential">
-    <form
-      @submit.prevent="submitCredentialForm"
-      data-vv-scope="Credential-Form"
-    >
-      <div>
-        <div>
-          <div class="md-subhead">
-            Configure your SunKing SHS API credentials to manage devices through
-            MicroPowerManager.
-            <a
-              href="https://sunking.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learn more about SunKing SHS
-            </a>
-          </div>
+  <form
+    class="credential"
+    @submit.prevent="submitCredentialForm"
+    data-vv-scope="Credential-Form"
+  >
+    <div class="md-subhead">
+      Configure your SunKing SHS API credentials to manage devices through
+      MicroPowerManager.
+      <a href="https://sunking.com/" target="_blank" rel="noopener noreferrer">
+        Learn more about SunKing SHS
+      </a>
+    </div>
+
+    <div class="md-layout md-gutter my-layout">
+      <div class="md-layout-item">
+        <div class="field-with-help">
+          <md-field
+            :class="{
+              'md-invalid': errors.has('Credential-Form.clientId'),
+            }"
+          >
+            <label for="clientId">SunKing Client ID</label>
+            <md-input
+              id="clientId"
+              name="clientId"
+              v-model="credentialService.credential.clientId"
+              v-validate="'required|min:3'"
+            />
+            <span class="md-error">
+              {{ errors.first("Credential-Form.clientId") }}
+            </span>
+          </md-field>
+          <md-icon class="field-help">
+            info_outline
+            <md-tooltip md-direction="top">
+              The public identifier issued by SunKing for your organization.
+              This is NOT the secret — it is safe to share and identifies your
+              account.
+            </md-tooltip>
+          </md-icon>
         </div>
-        <div>
-          <div class="md-layout md-gutter my-layout">
-            <div class="md-layout-item">
-              <div class="field-with-help">
-                <md-field
-                  :class="{
-                    'md-invalid': errors.has('Credential-Form.clientId'),
-                  }"
-                >
-                  <label for="clientId">SunKing Client ID</label>
-                  <md-input
-                    id="clientId"
-                    name="clientId"
-                    v-model="credentialService.credential.clientId"
-                    v-validate="'required|min:3'"
-                  />
-                  <span class="md-error">
-                    {{ errors.first("Credential-Form.clientId") }}
-                  </span>
-                </md-field>
-                <md-icon class="field-help">
-                  info_outline
-                  <md-tooltip md-direction="top">
-                    The public identifier issued by SunKing for your
-                    organization. This is NOT the secret — it is safe to share
-                    and identifies your account.
-                  </md-tooltip>
-                </md-icon>
-              </div>
 
-              <div class="field-with-help">
-                <md-field
-                  :class="{
-                    'md-invalid': errors.has('Credential-Form.clientSecret'),
-                  }"
-                >
-                  <label for="clientSecret">SunKing Client Secret</label>
-                  <md-input
-                    id="clientSecret"
-                    type="password"
-                    name="clientSecret"
-                    v-model="credentialService.credential.clientSecret"
-                    v-validate="'required|min:3'"
-                  />
-                  <span class="md-error">
-                    {{ errors.first("Credential-Form.clientSecret") }}
-                  </span>
-                </md-field>
-                <md-icon class="field-help">
-                  info_outline
-                  <md-tooltip md-direction="top">
-                    The confidential password paired with your Client ID. Keep
-                    it private and never share it — do not paste the Client ID
-                    here, or authentication will fail.
-                  </md-tooltip>
-                </md-icon>
-              </div>
-              <div
-                class="advanced-toggle"
-                @click="showAdvanced = !showAdvanced"
-              >
-                <md-icon
-                  class="toggle-icon"
-                  :class="{ expanded: showAdvanced }"
-                >
-                  {{
-                    showAdvanced
-                      ? "keyboard_arrow_down"
-                      : "keyboard_arrow_right"
-                  }}
-                </md-icon>
+        <div class="field-with-help">
+          <md-field
+            :class="{
+              'md-invalid': errors.has('Credential-Form.clientSecret'),
+            }"
+          >
+            <label for="clientSecret">SunKing Client Secret</label>
+            <md-input
+              id="clientSecret"
+              type="password"
+              name="clientSecret"
+              v-model="credentialService.credential.clientSecret"
+              v-validate="'required|min:3'"
+            />
+            <span class="md-error">
+              {{ errors.first("Credential-Form.clientSecret") }}
+            </span>
+          </md-field>
+          <md-icon class="field-help">
+            info_outline
+            <md-tooltip md-direction="top">
+              The confidential password paired with your Client ID. Keep it
+              private and never share it — do not paste the Client ID here, or
+              authentication will fail.
+            </md-tooltip>
+          </md-icon>
+        </div>
+        <div class="advanced-toggle" @click="showAdvanced = !showAdvanced">
+          <md-icon class="toggle-icon" :class="{ expanded: showAdvanced }">
+            {{ showAdvanced ? "keyboard_arrow_down" : "keyboard_arrow_right" }}
+          </md-icon>
 
-                <span>Advanced Options</span>
-              </div>
+          <span>Advanced Options</span>
+        </div>
 
-              <!-- Advanced Fields (Collapsible) -->
-              <transition name="expand">
-                <div v-if="showAdvanced" class="advanced-section">
-                  <div class="field-with-help">
-                    <md-field
-                      :class="{
-                        'md-invalid': errors.has('Credential-Form.authUrl'),
-                      }"
-                    >
-                      <label for="authUrl">SunKing SHS Auth URL</label>
-                      <md-input
-                        id="authUrl"
-                        name="authUrl"
-                        v-model="credentialService.credential.authUrl"
-                        v-validate="'required|min:3'"
-                      />
-                      <span class="md-error">
-                        {{ errors.first("Credential-Form.authUrl") }}
-                      </span>
-                    </md-field>
-                    <md-icon class="field-help">
-                      info_outline
-                      <md-tooltip md-direction="top">
-                        The OAuth token endpoint used to authenticate. Only
-                        change this if SunKing has given you a different URL
-                        from the default.
-                      </md-tooltip>
-                    </md-icon>
-                  </div>
-
-                  <div class="field-with-help">
-                    <md-field
-                      :class="{
-                        'md-invalid': errors.has('Credential-Form.apiUrl'),
-                      }"
-                    >
-                      <label for="apiUrl">SunKing SHS API URL</label>
-                      <md-input
-                        id="apiUrl"
-                        name="apiUrl"
-                        v-model="credentialService.credential.apiUrl"
-                        v-validate="'required|min:3'"
-                      />
-                      <span class="md-error">
-                        {{ errors.first("Credential-Form.apiUrl") }}
-                      </span>
-                    </md-field>
-                    <md-icon class="field-help">
-                      info_outline
-                      <md-tooltip md-direction="top">
-                        The base URL for SunKing API requests. Only change this
-                        if SunKing has given you a different URL from the
-                        default.
-                      </md-tooltip>
-                    </md-icon>
-                  </div>
-                </div>
-              </transition>
-            </div>
-
-            <div class="md-layout-item md-small-size-100">
-              <div class="info-box">
-                <h3>Client ID vs. Client Secret</h3>
-                <ul>
-                  <li>
-                    The
-                    <strong>Client ID</strong>
-                    is the public identifier for your account.
-                  </li>
-                  <li>
-                    The
-                    <strong>Client Secret</strong>
-                    is the private password paired with the Client ID. Keep it
-                    confidential.
-                  </li>
-                </ul>
-                <p class="info-warning">
-                  <md-icon>warning</md-icon>
-                  Both are issued by SunKing. Copy each value into its matching
-                  field exactly as provided. Swapping them is the most common
-                  cause of failed authentication.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div class="md-layout md-gutter status-row">
-            <div class="md-layout-item md-small-hide"></div>
-            <div class="md-layout-item">
-              <md-card
-                class="md-elevation-1 md-secondary status-card md-with-hover"
+        <!-- Advanced Fields (Collapsible) -->
+        <transition name="expand">
+          <div v-if="showAdvanced" class="advanced-section">
+            <div class="field-with-help">
+              <md-field
                 :class="{
-                  'md-disabled':
-                    testStatus === 'idle' || testStatus === 'loading',
-                  'md-primary': testStatus === 'success',
-                  'md-accent': testStatus === 'error',
+                  'md-invalid': errors.has('Credential-Form.authUrl'),
                 }"
               >
-                <md-card-content>
-                  <div>
-                    <strong>Status:</strong>
-                    {{ statusLabel }}
-                  </div>
-
-                  <div v-if="testStatus === 'idle'">
-                    Credentials not tested yet.
-                  </div>
-
-                  <div v-if="testStatus === 'loading'">
-                    Testing credentials…
-                  </div>
-
-                  <div v-if="testStatus === 'success'">
-                    Credentials are valid and ready to use.
-                  </div>
-
-                  <div v-if="testStatus === 'error'">
-                    Invalid credentials:
-                    {{ testStatusMessage }}
-                  </div>
-                </md-card-content>
-              </md-card>
+                <label for="authUrl">SunKing SHS Auth URL</label>
+                <md-input
+                  id="authUrl"
+                  name="authUrl"
+                  v-model="credentialService.credential.authUrl"
+                  v-validate="'required|min:3'"
+                />
+                <span class="md-error">
+                  {{ errors.first("Credential-Form.authUrl") }}
+                </span>
+              </md-field>
+              <md-icon class="field-help">
+                info_outline
+                <md-tooltip md-direction="top">
+                  The OAuth token endpoint used to authenticate. Only change
+                  this if SunKing has given you a different URL from the
+                  default.
+                </md-tooltip>
+              </md-icon>
             </div>
-            <div class="md-layout-item md-small-hide"></div>
+
+            <div class="field-with-help">
+              <md-field
+                :class="{
+                  'md-invalid': errors.has('Credential-Form.apiUrl'),
+                }"
+              >
+                <label for="apiUrl">SunKing SHS API URL</label>
+                <md-input
+                  id="apiUrl"
+                  name="apiUrl"
+                  v-model="credentialService.credential.apiUrl"
+                  v-validate="'required|min:3'"
+                />
+                <span class="md-error">
+                  {{ errors.first("Credential-Form.apiUrl") }}
+                </span>
+              </md-field>
+              <md-icon class="field-help">
+                info_outline
+                <md-tooltip md-direction="top">
+                  The base URL for SunKing API requests. Only change this if
+                  SunKing has given you a different URL from the default.
+                </md-tooltip>
+              </md-icon>
+            </div>
           </div>
-        </div>
-        <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <div class="md-layout md-alignment-center-right">
-          <md-button
-            class="md-raised md-accent"
-            type="button"
-            @click="testCredentials"
-          >
-            Test Credentials
-          </md-button>
-          <md-button class="md-raised md-primary" type="submit">
-            {{ $tc("words.save") }}
-          </md-button>
+        </transition>
+      </div>
+
+      <div class="md-layout-item md-small-size-100">
+        <div class="info-box">
+          <h3>Client ID vs. Client Secret</h3>
+          <ul>
+            <li>
+              The
+              <strong>Client ID</strong>
+              is the public identifier for your account.
+            </li>
+            <li>
+              The
+              <strong>Client Secret</strong>
+              is the private password paired with the Client ID. Keep it
+              confidential.
+            </li>
+          </ul>
+          <p class="info-warning">
+            <md-icon>warning</md-icon>
+            Both are issued by SunKing. Copy each value into its matching field
+            exactly as provided. Swapping them is the most common cause of
+            failed authentication.
+          </p>
         </div>
       </div>
-    </form>
-  </div>
+    </div>
+
+    <div class="md-layout md-gutter status-row">
+      <div class="md-layout-item md-small-hide"></div>
+      <div class="md-layout-item">
+        <md-card
+          class="md-elevation-1 md-secondary status-card md-with-hover"
+          :class="{
+            'md-disabled': testStatus === 'idle' || testStatus === 'loading',
+            'md-primary': testStatus === 'success',
+            'md-accent': testStatus === 'error',
+          }"
+        >
+          <md-card-content>
+            <div>
+              <strong>Status:</strong>
+              {{ statusLabel }}
+            </div>
+
+            <div v-if="testStatus === 'idle'">Credentials not tested yet.</div>
+
+            <div v-if="testStatus === 'loading'">Testing credentials…</div>
+
+            <div v-if="testStatus === 'success'">
+              Credentials are valid and ready to use.
+            </div>
+
+            <div v-if="testStatus === 'error'">
+              Invalid credentials:
+              {{ testStatusMessage }}
+            </div>
+          </md-card-content>
+        </md-card>
+      </div>
+      <div class="md-layout-item md-small-hide"></div>
+    </div>
+
+    <md-progress-bar md-mode="indeterminate" v-if="loading" />
+    <div class="md-layout md-alignment-center-right">
+      <md-button
+        class="md-raised md-accent"
+        type="button"
+        @click="testCredentials"
+      >
+        Test Credentials
+      </md-button>
+      <md-button class="md-raised md-primary" type="submit">
+        {{ $tc("words.save") }}
+      </md-button>
+    </div>
+  </form>
 </template>
 
 <script>

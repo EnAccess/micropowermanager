@@ -1,210 +1,191 @@
 <template>
-  <div class="credential">
-    <form
-      @submit.prevent="submitCredentialForm"
-      data-vv-scope="Credential-Form"
-    >
-      <div>
-        <div>
-          <div class="md-subhead">
-            Configure your Spark SHS API credentials to manage devices through
-            MicroPowerManager.
-            <a
-              href="https://sparkenergy.io/"
-              target="_blank"
-              rel="noopener noreferrer"
+  <form
+    class="credential"
+    @submit.prevent="submitCredentialForm"
+    data-vv-scope="Credential-Form"
+  >
+    <div class="md-subhead">
+      Configure your Spark SHS API credentials to manage devices through
+      MicroPowerManager.
+      <a
+        href="https://sparkenergy.io/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Learn more about Spark SHS
+      </a>
+    </div>
+
+    <div class="md-layout md-gutter my-layout">
+      <div class="md-layout-item">
+        <md-field
+          :class="{
+            'md-invalid': errors.has('Credential-Form.clientId'),
+          }"
+        >
+          <label for="clientId">Spark SHS client_id</label>
+          <md-input
+            id="clientId"
+            name="clientId"
+            v-model="credentialService.credential.clientId"
+            v-validate="'required|min:3'"
+            placeholder="Your Spark SHS client_id"
+          />
+          <span class="md-error">
+            {{ errors.first("Credential-Form.clientId") }}
+          </span>
+        </md-field>
+        <md-field
+          :class="{
+            'md-invalid': errors.has('Credential-Form.clientSecret'),
+          }"
+        >
+          <label for="clientSecret">Spark SHS client_secret</label>
+          <md-input
+            id="clientSecret"
+            name="clientSecret"
+            v-model="credentialService.credential.clientSecret"
+            v-validate="'required|min:3'"
+            placeholder="Your Spark SHS client_secret"
+            type="password"
+          />
+          <span class="md-error">
+            {{ errors.first("Credential-Form.clientSecret") }}
+          </span>
+        </md-field>
+        <div class="advanced-toggle" @click="showAdvanced = !showAdvanced">
+          <md-icon class="toggle-icon" :class="{ expanded: showAdvanced }">
+            {{ showAdvanced ? "keyboard_arrow_down" : "keyboard_arrow_right" }}
+          </md-icon>
+
+          <span>Advanced Options</span>
+        </div>
+
+        <!-- Advanced Fields (Collapsible) -->
+        <transition name="expand">
+          <div v-if="showAdvanced" class="advanced-section">
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.authUrl'),
+              }"
             >
-              Learn more about Spark SHS
-            </a>
+              <label for="authUrl">Spark SHS Auth URL</label>
+              <md-input
+                id="authUrl"
+                name="authUrl"
+                v-model="credentialService.credential.authUrl"
+                v-validate="'required|min:3'"
+                placeholder="Your Spark SHS auth_url"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.authUrl") }}
+              </span>
+            </md-field>
+
+            <md-field
+              :class="{
+                'md-invalid': errors.has('Credential-Form.apiUrl'),
+              }"
+            >
+              <label for="apiUrl">Spark SHS API URL</label>
+              <md-input
+                id="apiUrl"
+                name="apiUrl"
+                v-model="credentialService.credential.apiUrl"
+                v-validate="'required|min:3'"
+                placeholder="Your Spark SHS api_url"
+              />
+              <span class="md-error">
+                {{ errors.first("Credential-Form.apiUrl") }}
+              </span>
+            </md-field>
           </div>
-        </div>
-        <div>
-          <div class="md-layout md-gutter my-layout">
-            <div class="md-layout-item">
-              <md-field
-                :class="{
-                  'md-invalid': errors.has('Credential-Form.clientId'),
-                }"
+        </transition>
+      </div>
+
+      <div class="md-layout-item md-small-size-100">
+        <div class="info-box">
+          <h3>How to get your credentials:</h3>
+          <ol>
+            <li>
+              Log into the
+              <a
+                href="https://platform.ruralspark.com/"
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                <label for="clientId">Spark SHS client_id</label>
-                <md-input
-                  id="clientId"
-                  name="clientId"
-                  v-model="credentialService.credential.clientId"
-                  v-validate="'required|min:3'"
-                  placeholder="Your Spark SHS client_id"
-                />
-                <span class="md-error">
-                  {{ errors.first("Credential-Form.clientId") }}
-                </span>
-              </md-field>
-              <md-field
-                :class="{
-                  'md-invalid': errors.has('Credential-Form.clientSecret'),
-                }"
-              >
-                <label for="clientSecret">Spark SHS client_secret</label>
-                <md-input
-                  id="clientSecret"
-                  name="clientSecret"
-                  v-model="credentialService.credential.clientSecret"
-                  v-validate="'required|min:3'"
-                  placeholder="Your Spark SHS client_secret"
-                  type="password"
-                />
-                <span class="md-error">
-                  {{ errors.first("Credential-Form.clientSecret") }}
-                </span>
-              </md-field>
-              <div
-                class="advanced-toggle"
-                @click="showAdvanced = !showAdvanced"
-              >
-                <md-icon
-                  class="toggle-icon"
-                  :class="{ expanded: showAdvanced }"
-                >
-                  {{
-                    showAdvanced
-                      ? "keyboard_arrow_down"
-                      : "keyboard_arrow_right"
-                  }}
-                </md-icon>
-
-                <span>Advanced Options</span>
-              </div>
-
-              <!-- Advanced Fields (Collapsible) -->
-              <transition name="expand">
-                <div v-if="showAdvanced" class="advanced-section">
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.authUrl'),
-                    }"
-                  >
-                    <label for="authUrl">Spark SHS Auth URL</label>
-                    <md-input
-                      id="authUrl"
-                      name="authUrl"
-                      v-model="credentialService.credential.authUrl"
-                      v-validate="'required|min:3'"
-                      placeholder="Your Spark SHS auth_url"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.authUrl") }}
-                    </span>
-                  </md-field>
-
-                  <md-field
-                    :class="{
-                      'md-invalid': errors.has('Credential-Form.apiUrl'),
-                    }"
-                  >
-                    <label for="apiUrl">Spark SHS API URL</label>
-                    <md-input
-                      id="apiUrl"
-                      name="apiUrl"
-                      v-model="credentialService.credential.apiUrl"
-                      v-validate="'required|min:3'"
-                      placeholder="Your Spark SHS api_url"
-                    />
-                    <span class="md-error">
-                      {{ errors.first("Credential-Form.apiUrl") }}
-                    </span>
-                  </md-field>
-                </div>
-              </transition>
-            </div>
-
-            <div class="md-layout-item md-small-size-100">
-              <div class="info-box">
-                <h3>How to get your credentials:</h3>
-                <ol>
-                  <li>
-                    Log into the
-                    <a
-                      href="https://platform.ruralspark.com/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Spark Portal
-                    </a>
-                    and confirm you can see devices.
-                  </li>
-                  <li>
-                    Credentials (client_id and client_secret) are provided by
-                    SparkSHS support.
-                  </li>
-                </ol>
-              </div>
-            </div>
-          </div>
-
-          <div class="md-layout md-gutter">
-            <div class="md-layout-item md-small-hide"></div>
-            <div class="md-layout-item">
-              <md-card
-                class="md-elevation-1 md-secondary status-card md-with-hover"
-                :class="{
-                  'md-disabled': testStatus === 'idle',
-                  'md-disabled': testStatus === 'loading',
-                  'md-primary': testStatus === 'success',
-                  'md-accent': testStatus === 'error',
-                }"
-              >
-                <md-card-content>
-                  <div>
-                    <strong>Status:</strong>
-                    <span
-                      :class="{
-                        idle: testStatus === 'idle',
-                        loading: testStatus === 'loading',
-                        success: testStatus === 'success',
-                        error: testStatus === 'error',
-                      }"
-                    >
-                      {{ statusLabel }}
-                    </span>
-                  </div>
-
-                  <div v-if="testStatus === 'idle'">
-                    Credentials not tested yet.
-                  </div>
-
-                  <div v-if="testStatus === 'loading'">
-                    Testing credentials…
-                  </div>
-
-                  <div v-if="testStatus === 'success'">
-                    Credentials are valid and ready to use.
-                  </div>
-
-                  <div v-if="testStatus === 'error'">
-                    Invalid credentials:
-                    {{ testStatusMessage }}
-                  </div>
-                </md-card-content>
-                <md-progress-bar md-mode="indeterminate" v-if="loading" />
-              </md-card>
-            </div>
-            <div class="md-layout-item md-small-hide"></div>
-          </div>
-        </div>
-        <div class="md-layout md-alignment-center-right">
-          <md-button
-            class="md-raised md-accent"
-            type="button"
-            @click="testCredentials"
-          >
-            Test Credentials
-          </md-button>
-          <md-button class="md-raised md-primary" type="submit">
-            {{ $tc("words.save") }}
-          </md-button>
+                Spark Portal
+              </a>
+              and confirm you can see devices.
+            </li>
+            <li>
+              Credentials (client_id and client_secret) are provided by SparkSHS
+              support.
+            </li>
+          </ol>
         </div>
       </div>
-    </form>
-  </div>
+    </div>
+
+    <div class="md-layout md-gutter">
+      <div class="md-layout-item md-small-hide"></div>
+      <div class="md-layout-item">
+        <md-card
+          class="md-elevation-1 md-secondary status-card md-with-hover"
+          :class="{
+            'md-disabled': testStatus === 'idle',
+            'md-disabled': testStatus === 'loading',
+            'md-primary': testStatus === 'success',
+            'md-accent': testStatus === 'error',
+          }"
+        >
+          <md-card-content>
+            <div>
+              <strong>Status:</strong>
+              <span
+                :class="{
+                  idle: testStatus === 'idle',
+                  loading: testStatus === 'loading',
+                  success: testStatus === 'success',
+                  error: testStatus === 'error',
+                }"
+              >
+                {{ statusLabel }}
+              </span>
+            </div>
+
+            <div v-if="testStatus === 'idle'">Credentials not tested yet.</div>
+
+            <div v-if="testStatus === 'loading'">Testing credentials…</div>
+
+            <div v-if="testStatus === 'success'">
+              Credentials are valid and ready to use.
+            </div>
+
+            <div v-if="testStatus === 'error'">
+              Invalid credentials:
+              {{ testStatusMessage }}
+            </div>
+          </md-card-content>
+          <md-progress-bar md-mode="indeterminate" v-if="loading" />
+        </md-card>
+      </div>
+      <div class="md-layout-item md-small-hide"></div>
+    </div>
+
+    <div class="md-layout md-alignment-center-right">
+      <md-button
+        class="md-raised md-accent"
+        type="button"
+        @click="testCredentials"
+      >
+        Test Credentials
+      </md-button>
+      <md-button class="md-raised md-primary" type="submit">
+        {{ $tc("words.save") }}
+      </md-button>
+    </div>
+  </form>
 </template>
 
 <script>

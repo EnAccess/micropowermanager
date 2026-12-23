@@ -1,15 +1,7 @@
 <template>
-  <div>
-    <widget color="primary" title="Prospect Overview">
-      <div class="md-layout md-gutter">
-        <div
-          class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-100"
-        >
-          <Credential />
-        </div>
-      </div>
-    </widget>
-  </div>
+  <widget color="primary" title="Prospect Overview">
+    <Credential />
+  </widget>
 </template>
 
 <script>
