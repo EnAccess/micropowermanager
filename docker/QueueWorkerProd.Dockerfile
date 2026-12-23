@@ -30,6 +30,7 @@ RUN docker-php-ext-install \
     zip
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg
 RUN docker-php-ext-configure pcntl --enable-pcntl
+
 # install the redis extension with PIE
 COPY --from=ghcr.io/php/pie:bin /pie /usr/bin/pie
 RUN pie install phpredis/phpredis:6.3.0 && docker-php-ext-enable redis
