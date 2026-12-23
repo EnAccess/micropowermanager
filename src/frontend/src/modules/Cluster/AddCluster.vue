@@ -2,44 +2,38 @@
   <widget :title="$tc('phrases.newCluster')" color="primary">
     <div class="cluster-form">
       <form class="details" novalidate @submit.prevent="saveCluster">
-        <section>
+        <section class="boundary">
           <div class="md-subheading">{{ $tc("words.boundary") }}</div>
-          <p class="hint">{{ boundaryDescription }}</p>
-          <md-button
-            v-if="previousBoundary && !isOutlining"
-            class="md-dense md-primary inline-button"
-            @click="undo"
-          >
-            {{ $tc("words.undo") }}
-          </md-button>
           <p v-if="isSubmitted && !boundary" class="error" role="alert">
             {{ $tc("phrases.boundaryRequired") }}
           </p>
+          <p v-else class="hint">
+            {{ boundaryDescription }}
+          </p>
         </section>
 
-        <section>
-          <md-field
-            :class="{ 'md-invalid': errors.has($tc('phrases.clusterName')) }"
-          >
-            <label for="clusterName">{{ $tc("phrases.clusterName") }}</label>
-            <md-input
-              id="clusterName"
-              v-model="name"
-              :name="$tc('phrases.clusterName')"
-              v-validate="'required|min:3'"
-            />
-            <span class="md-error">
-              {{ errors.first($tc("phrases.clusterName")) }}
-            </span>
-          </md-field>
+        <md-field
+          class="name-field"
+          :class="{ 'md-invalid': errors.has($tc('phrases.clusterName')) }"
+        >
+          <label for="clusterName">{{ $tc("phrases.clusterName") }}</label>
+          <md-input
+            id="clusterName"
+            v-model="name"
+            :name="$tc('phrases.clusterName')"
+            v-validate="'required|min:3'"
+          />
           <md-button
             v-if="placeName && !name"
-            class="md-dense md-primary inline-button"
+            class="md-dense md-primary use-name-button"
             @click="name = placeName"
           >
             {{ $tc("phrases.useName", 1, { name: placeName }) }}
           </md-button>
-        </section>
+          <span class="md-error">
+            {{ errors.first($tc("phrases.clusterName")) }}
+          </span>
+        </md-field>
 
         <md-field
           :class="{ 'md-invalid': errors.has($tc('phrases.clusterManager')) }"
@@ -64,7 +58,7 @@
 
         <md-button
           type="submit"
-          class="md-raised md-primary create-button"
+          class="md-raised md-primary"
           :disabled="isSaving || isOutlining"
         >
           {{ $tc("phrases.createCluster") }}
@@ -185,7 +179,6 @@ export default {
       managerId: null,
       // { geometry, placeName, isEdited }; `placeName` is null when hand-drawn.
       boundary: null,
-      previousBoundary: null,
       // The open outline, in the same form, with `isBoundary` set while the
       // boundary itself is edited. `boundary` changes when it is used.
       outline: null,
@@ -305,7 +298,7 @@ export default {
       }
     },
     onOutlineDeleted() {
-      if (this.isEditingBoundary) this.replaceBoundary(null)
+      if (this.isEditingBoundary) this.setBoundary(null)
       this.cancelOutline()
     },
     cancelOutline() {
@@ -321,19 +314,13 @@ export default {
       if (this.isDrawing) this.$refs.map.finishDrawing()
       const { geometry, placeName, isEdited } = this.outline
       if (geometry !== this.boundary?.geometry) {
-        this.replaceBoundary({ geometry, placeName, isEdited })
+        this.setBoundary({ geometry, placeName, isEdited })
       }
       this.closeOutline()
     },
-    replaceBoundary(boundary) {
-      this.previousBoundary = this.boundary
+    setBoundary(boundary) {
       this.boundary = boundary
       this.$refs.map.showBoundary(boundary?.geometry)
-    },
-    undo() {
-      this.boundary = this.previousBoundary
-      this.previousBoundary = null
-      this.$refs.map.showBoundary(this.boundary.geometry)
     },
     async saveCluster() {
       this.isSubmitted = true
@@ -364,25 +351,40 @@ export default {
 
 <style scoped lang="scss">
 .cluster-form {
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
+  // The window height without the navigation, the title bar and the page margin.
+  height: calc(100vh - 161px);
+  min-height: 600px;
 }
 
 .details {
   display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
+  padding: 0.5rem 1.5rem;
+
+  .boundary,
+  .md-field {
+    flex: 1 1 200px;
+    width: auto;
+  }
+
+  .name-field {
+    flex: 2 1 280px;
+  }
+
+  > .md-button {
+    margin: 6px 0;
+  }
 }
 
-.inline-button {
+.use-name-button {
   min-width: 0;
-  margin: 0 0.5rem 0 -8px;
+  max-width: 60%;
+  margin: 0;
   text-transform: none;
-}
-
-.create-button {
-  margin: auto 0 0;
 }
 
 .hint {
@@ -397,8 +399,8 @@ export default {
 
 .map {
   position: relative;
-  height: 70vh;
-  min-height: 500px;
+  flex: 1;
+  min-height: 0;
 }
 
 .overlay {
@@ -473,7 +475,13 @@ export default {
 
 @media (max-width: 960px) {
   .cluster-form {
-    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .map {
+    flex: none;
+    height: 70vh;
+    min-height: 500px;
   }
 
   // Clears the map credits, which wrap onto two lines here.
