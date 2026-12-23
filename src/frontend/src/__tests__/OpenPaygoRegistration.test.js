@@ -8,7 +8,7 @@ import Vue from "vue"
 const componentSource = fs.readFileSync(
   path.join(
     __dirname,
-    "../plugins/openpaygo-manufacturer/modules/Registration/Registration.vue",
+    "../plugins/openpaygo-vending/modules/Registration/Registration.vue",
   ),
   "utf8",
 )
@@ -19,8 +19,8 @@ const componentScript = componentSource
 const componentContext = {
   module: { exports: {} },
   notify: {},
-  ApplianceService: function () {},
-  OpenPaygoService: function () {},
+  ApplianceManufacturerFields: { render: () => null },
+  OpenPaygoVendingService: function () {},
   Widget: {},
 }
 vm.runInNewContext(componentScript, componentContext)
@@ -35,12 +35,13 @@ function operatorForm() {
     registration: {
       serialNumber: "MPMREGISTER01",
       applianceId: 5,
-      secretKeyHex: "0123456789abcdef0123456789abcdef",
+      manufacturerId: 3,
+      secretKey: "0123456789abcdef0123456789abcdef",
       startingCode: "728",
-      nextCounter: "0",
+      tokenCount: "0",
       timeDivider: "1",
     },
-    openPaygoService: {
+    openPaygoVendingService: {
       registerDevice: jest.fn().mockResolvedValue({ id: 1 }),
     },
   }
@@ -69,10 +70,10 @@ describe("OpenPAYGO registration", () => {
   it("accepts a zero initial counter and converts provisioning numbers", async () => {
     const form = operatorForm()
     await form.register()
-    expect(form.openPaygoService.registerDevice).toHaveBeenCalledWith(
+    expect(form.openPaygoVendingService.registerDevice).toHaveBeenCalledWith(
       expect.objectContaining({
         startingCode: 728,
-        nextCounter: 0,
+        tokenCount: 0,
         timeDivider: 1,
       }),
     )
@@ -81,13 +82,14 @@ describe("OpenPAYGO registration", () => {
   it.each([
     ["serialNumber", "short"],
     ["applianceId", null],
-    ["secretKeyHex", "not-a-device-key"],
+    ["manufacturerId", null],
+    ["secretKey", "not-a-device-key"],
     ["startingCode", "0"],
     ["startingCode", "1000000000"],
     ["startingCode", "   "],
-    ["nextCounter", "-1"],
-    ["nextCounter", "65534"],
-    ["nextCounter", null],
+    ["tokenCount", "-1"],
+    ["tokenCount", "65534"],
+    ["tokenCount", null],
     ["timeDivider", "0"],
     ["timeDivider", "256"],
     ["timeDivider", "1.5"],
@@ -96,13 +98,13 @@ describe("OpenPAYGO registration", () => {
     form.registration[field] = value
     await form.register()
     expect(form.validationErrors[field]).toBeTruthy()
-    expect(form.openPaygoService.registerDevice).not.toHaveBeenCalled()
+    expect(form.openPaygoVendingService.registerDevice).not.toHaveBeenCalled()
   })
 
   it("clears the form, including the secret, after a successful registration", async () => {
     const form = operatorForm()
     await form.register()
-    expect(form.registration.secretKeyHex).toBe("")
+    expect(form.registration.secretKey).toBe("")
     expect(form.registration.serialNumber).toBe("")
     expect(form.alertNotify).toHaveBeenCalledWith(
       "success",
@@ -114,12 +116,12 @@ describe("OpenPAYGO registration", () => {
   it("clears the secret when the page is left", () => {
     const form = operatorForm()
     registrationPage.beforeDestroy.call(form)
-    expect(form.registration.secretKeyHex).toBe("")
+    expect(form.registration.secretKey).toBe("")
   })
 
   it("shows a duplicate serial error and leaves the form available for correction", async () => {
     const form = operatorForm()
-    form.openPaygoService.registerDevice.mockRejectedValue({
+    form.openPaygoVendingService.registerDevice.mockRejectedValue({
       message: "The serial number has already been taken.",
     })
     await form.register()
@@ -127,7 +129,7 @@ describe("OpenPAYGO registration", () => {
       "error",
       "The serial number has already been taken.",
     )
-    expect(form.registration.secretKeyHex).not.toBe("")
+    expect(form.registration.secretKey).not.toBe("")
     expect(form.loading).toBe(false)
   })
 })

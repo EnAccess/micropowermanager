@@ -4,8 +4,9 @@ order: 6
 
 # OpenPAYGO Token Engine (openpaygo-webserver)
 
-MicroPowerManager generates OpenPAYGO tokens through [openpaygo-webserver](https://hub.docker.com/r/enaccess/openpaygo-webserver), a token engine you run next to MicroPowerManager.
+The **OpenPAYGO Vending** plugin generates OpenPAYGO tokens through [openpaygo-webserver](https://hub.docker.com/r/enaccess/openpaygo-webserver), a token engine you run next to MicroPowerManager.
 This page explains how to deploy it.
+Once it is running, operators import device keys as described in the [OpenPAYGO Vending guide](../integrations-guide/manufacturer/openpaygo-vending-integration.md).
 
 ## What openpaygo-webserver is
 
@@ -58,6 +59,8 @@ To check that the backend can reach it, call the health check from the backend c
 ```bash
 docker compose exec backend-dev curl -s http://openpaygo-webserver:8000/health
 ```
+
+Operators can also open **OpenPAYGO Vending** → **Overview**, where the **OpenPAYGO token service** card shows the engine's version when the backend can reach it.
 
 ## Upgrading openpaygo-webserver
 

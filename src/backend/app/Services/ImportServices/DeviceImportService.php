@@ -248,10 +248,31 @@ class DeviceImportService extends AbstractImportService {
     public function createMeter(string $serialNumber, int $manufacturerId, int $tariffId): Device {
         $meter = $this->buildMeter($serialNumber, $manufacturerId, $tariffId, null, '', '');
 
+        return $this->createUnownedDevice(DeviceType::Meter, $meter->id, $serialNumber);
+    }
+
+    /**
+     * Registers an unowned solar home system or e-bike, whichever the appliance is.
+     */
+    public function createApplianceDevice(string $serialNumber, int $manufacturerId, Appliance $appliance): Device {
+        $attributes = [
+            'serial_number' => $serialNumber,
+            'manufacturer_id' => $manufacturerId,
+            'appliance_id' => $appliance->id,
+        ];
+
+        if ($appliance->appliance_type_id === ApplianceType::APPLIANCE_TYPE_E_BIKE) {
+            return $this->createUnownedDevice(DeviceType::EBike, EBike::query()->create($attributes)->id, $serialNumber);
+        }
+
+        return $this->createUnownedDevice(DeviceType::SolarHomeSystem, SolarHomeSystem::query()->create($attributes)->id, $serialNumber);
+    }
+
+    private function createUnownedDevice(DeviceType $deviceType, int $unitId, string $serialNumber): Device {
         return Device::query()->create([
             'person_id' => null,
-            'device_type' => DeviceType::Meter->value,
-            'device_id' => $meter->id,
+            'device_type' => $deviceType->value,
+            'device_id' => $unitId,
             'device_serial' => $serialNumber,
         ]);
     }

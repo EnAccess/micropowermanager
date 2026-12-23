@@ -206,7 +206,9 @@ By default Telescope will be disabled. Configure the below environment variables
 Certain MicroPowerManager plugins require configuration before they can be used.
 Find below a reference of configurations which are required if the corresponding plugin is used.
 
-#### OpenPAYGO webserver
+#### OpenPAYGO Vending
+
+For detailed information see [OpenPAYGO Token Engine](openpaygo-token-engine.md)
 
 | Environment Variable      | Default                           | Description                                                  |
 | ------------------------- | --------------------------------- | ------------------------------------------------------------ |
