@@ -6,7 +6,13 @@
 import { mapComponent } from "@/mixins/mapComponent.js"
 import { notify } from "@/mixins/notify.js"
 import { ICONS, MARKER_TYPE, markerTooltip } from "@/services/MappingService.js"
-import { EventBus } from "@/shared/eventbus.js"
+
+// Removing a corner of a triangle empties it, which the draw tool reports as an
+// update right before it deletes the boundary.
+const hasOnlyFilledPolygons = ({ type, coordinates }) =>
+  (type === "MultiPolygon" ? coordinates : [coordinates]).every(
+    (polygon) => polygon.length > 0,
+  )
 
 export default {
   name: "ClusterMap",
@@ -18,50 +24,52 @@ export default {
     },
   },
   mounted() {
-    if (this.polygon || this.edit || this.remove) {
-      this.engine.enableDraw({ polygon: this.polygon, trash: this.remove })
-    }
-    // this.$emit on draw.create throws for reasons tied to the draw lifecycle,
-    // so the created polygon is published over the EventBus instead.
-    this.engine.onDraw("create", (features) =>
-      EventBus.$emit("customDrawnSet", this.featureToGeoDataItem(features[0])),
+    if (!this.edit) return
+    this.engine.enableDraw({ trash: this.remove })
+    this.engine.onDraw("create", ({ features: [boundary] }) => {
+      this.engine.removeOtherBoundaries(boundary.id)
+      this.$emit("boundaryDrawn", boundary.geometry)
+      this.$emit("drawingChanged", false)
+    })
+    this.engine.onDraw("update", ({ features: [boundary] }) => {
+      if (hasOnlyFilledPolygons(boundary.geometry)) {
+        this.$emit("boundaryEdited", boundary.geometry)
+      }
+    })
+    this.engine.onDraw("delete", () => this.$emit("boundaryDeleted"))
+    this.engine.onDraw("modechange", ({ mode }) =>
+      this.$emit("drawingChanged", mode === "draw_polygon"),
     )
-    this.engine.onDraw("update", (features) =>
-      this.$emit("customDrawnEdited", [this.featureToGeoDataItem(features[0])]),
-    )
-    this.engine.onDraw("delete", (features) =>
-      this.$emit("customDrawnDeleted", features),
+    this.engine.onDraw("render", () =>
+      this.$emit("cornersChanged", this.engine.drawnCornerCount()),
     )
   },
   methods: {
-    // Convert a drawn/edited GeoJSON Polygon feature into the "manual" geoData
-    // item the cluster forms consume. GeoJSON coordinates are [lng, lat].
-    featureToGeoDataItem(feature) {
-      const ring = feature.geometry.coordinates[0] || []
-      const { sumLat, sumLon } = ring.reduce(
-        (acc, [lng, lat]) => {
-          acc.sumLat += lat
-          acc.sumLon += lng
-          return acc
-        },
-        { sumLat: 0, sumLon: 0 },
-      )
-      const count = ring.length || 1
-      return this.mappingService.manualDrawingLocationConvert({
-        type: "manual",
-        geojson: { type: "Polygon", coordinates: feature.geometry.coordinates },
-        display_name: "",
-        selected: false,
-        draw_type: "draw",
-        lat: sumLat / count,
-        lon: sumLon / count,
-      })
-    },
     drawCluster() {
-      this.drawClusterFeatures({ editable: this.edit })
+      if (this.edit) {
+        this.setBoundary(this.mappingService.geoData[0].geometry)
+      } else {
+        this.drawClusterFeatures()
+      }
     },
-    getDrawnPolygonGeometry() {
-      return this.engine.getDrawnPolygonGeometry()
+    showPlace(place) {
+      this.engine.showPlace(place)
+    },
+    setBoundary(geometry) {
+      this.engine.setBoundary(geometry)
+    },
+    getBoundary() {
+      return this.engine.getBoundary()
+    },
+    startDrawing() {
+      this.engine.startDrawing()
+      this.$emit("drawingChanged", true)
+    },
+    finishDrawing() {
+      this.engine.finishDrawing()
+    },
+    cancelDrawing() {
+      this.engine.cancelDrawing()
     },
     setMiniGridMarkers() {
       this.mappingService.markingInfos

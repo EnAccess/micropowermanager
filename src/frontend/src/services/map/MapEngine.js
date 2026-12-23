@@ -52,6 +52,8 @@ const POLYGON_SOURCE = "mpm-polygons"
 const POLYGON_FILL_LAYER = "mpm-polygons-fill"
 const POLYGON_LINE_LAYER = "mpm-polygons-line"
 const POLYGON_LABEL_LAYER = "mpm-polygons-label"
+const PLACE_SOURCE = "mpm-place"
+const PLACE_COLOR = "#1565c0"
 
 // Every [lng, lat] position of a GeoJSON geometry, as one flat list for
 // computing its bounding box.
@@ -402,38 +404,96 @@ export class MapEngine {
     this.map.addControl(this.locationEditControl, "top-right")
   }
 
-  // Polygon drawing/editing with mapbox-gl-draw's default look.
-  enableDraw({ polygon = false, trash = false } = {}) {
+  // Outline a searched place with a dashed line and move the camera to it; null
+  // removes the outline. `place` is a GeoJSON Feature with a `bbox`.
+  showPlace(place) {
+    this.whenReady(() => {
+      const data = { type: "FeatureCollection", features: place ? [place] : [] }
+      const source = this.map.getSource(PLACE_SOURCE)
+      if (source) {
+        source.setData(data)
+      } else {
+        this.map.addSource(PLACE_SOURCE, { type: "geojson", data })
+        this.map.addLayer({
+          id: PLACE_SOURCE,
+          type: "line",
+          source: PLACE_SOURCE,
+          paint: {
+            "line-color": PLACE_COLOR,
+            "line-width": 2,
+            "line-dasharray": [3, 2],
+          },
+        })
+      }
+      if (!place) return
+      const [west, south, east, north] = place.bbox
+      this.showPositions([
+        [west, south],
+        [east, north],
+      ])
+    })
+  }
+
+  // Boundary drawing/editing with mapbox-gl-draw's default look. The draw tool
+  // holds one finished boundary, plus the new one while it is being drawn.
+  enableDraw({ trash = false } = {}) {
     this.whenReady(() => {
       if (this.draw) return
       this.draw = new MapboxDraw({
         displayControlsDefault: false,
-        controls: { polygon, trash },
+        controls: { trash },
       })
+      // Double-clicking a boundary opens it for editing its corners.
+      this.map.doubleClickZoom.disable()
       this.map.addControl(this.draw, "top-right")
     })
   }
 
-  // Listen to a mapbox-gl-draw event ("create", "update" or "delete").
+  // Listen to a mapbox-gl-draw event, e.g. "create" or "update".
   onDraw(event, callback) {
-    this.map.on(`draw.${event}`, (drawEvent) => callback(drawEvent.features))
+    this.map.on(`draw.${event}`, callback)
   }
 
-  addDrawFeature(geometry) {
+  setBoundary(geometry) {
     this.whenReady(() => {
+      this.draw.deleteAll()
       this.draw.add({ type: "Feature", properties: {}, geometry })
       this.scheduleFit()
     })
   }
 
-  clearDraw() {
-    this.whenReady(() => this.draw?.deleteAll())
+  getBoundary() {
+    return this.draw?.getAll().features[0]?.geometry ?? null
   }
 
-  getDrawnPolygonGeometry() {
-    const polygon = this.draw
-      ?.getAll()
-      .features.find((feature) => feature.geometry.type === "Polygon")
-    return polygon ? polygon.geometry : null
+  // Keep only the boundary with this draw id.
+  removeOtherBoundaries(id) {
+    const otherIds = this.draw
+      .getAll()
+      .features.map((feature) => feature.id)
+      .filter((otherId) => otherId !== id)
+    this.draw.delete(otherIds)
+  }
+
+  startDrawing() {
+    this.whenReady(() => {
+      this.draw.changeMode("draw_polygon")
+      this.drawingId = this.draw.getAll().features.at(-1).id
+    })
+  }
+
+  finishDrawing() {
+    this.whenReady(() => this.draw.changeMode("simple_select"))
+  }
+
+  cancelDrawing() {
+    this.whenReady(() => this.draw.trash())
+  }
+
+  // Corners placed so far in the current drawing. Its ring also holds the
+  // position under the cursor and the closing repeat of the first corner.
+  drawnCornerCount() {
+    const ring = this.draw.get(this.drawingId)?.geometry.coordinates[0] ?? []
+    return Math.max(0, ring.length - 2)
   }
 }

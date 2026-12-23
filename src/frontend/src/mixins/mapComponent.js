@@ -33,7 +33,6 @@ export const mapComponent = {
   data() {
     return {
       engine: null,
-      geoDataItems: [],
       clusterPolygons: [],
     }
   },
@@ -83,68 +82,19 @@ export const mapComponent = {
         ),
       )
     },
-    // Normalize the mapping service's geoData (GeoJSON Features and/or the app's
-    // "manual" draw items) into plain GeoJSON Features carrying a clusterId.
-    normalizeClusterFeatures() {
-      const geoData = this.mappingService.geoData
-      const features = Array.isArray(geoData) ? geoData : [geoData]
-      return features.map((feature) => {
-        if (feature.type === "manual" && feature.geojson) {
-          return {
-            type: "Feature",
-            geometry: feature.geojson,
-            properties: {
-              clusterId: -1,
-              name: feature.display_name || "",
-              draw_type: feature.draw_type || "draw",
-            },
-          }
-        }
-        if (feature.type !== "Feature") {
-          throw new Error("Expected GeoJSON Feature, got: " + feature.type)
-        }
-        return {
-          ...feature,
-          properties: {
-            ...feature.properties,
-            clusterId: feature.properties?.clusterId || -1,
-          },
-        }
-      })
-    },
-    // Render the cluster polygon(s) held by the mapping service. When `editable`
-    // the polygon is loaded into the draw tool for vertex editing; otherwise it
-    // is shown as a colored, clickable fill with a cluster-name tooltip.
-    drawClusterFeatures({ editable = false, single = false } = {}) {
-      this.geoDataItems.splice(0)
-      let features = this.normalizeClusterFeatures()
-      if (single) features = features.slice(0, 1)
+    // Show the cluster polygon(s) held by the mapping service as colored,
+    // clickable fills labelled with the cluster name.
+    drawClusterFeatures({ single = false } = {}) {
+      const { geoData } = this.mappingService
+      const features = single ? geoData.slice(0, 1) : geoData
       this.clusterPolygons = features.map((feature) => feature.geometry)
-
-      if (editable) {
-        this.engine.clearDraw()
-        features.forEach((feature) =>
-          this.engine.addDrawFeature(feature.geometry),
-        )
-        return
-      }
-      features.forEach((feature) =>
-        this.geoDataItems.push({
-          type: "manual",
-          geojson: feature.geometry,
-          display_name: feature.properties?.name || "",
-          clusterId: feature.properties?.clusterId ?? -1,
-        }),
-      )
       this.engine.renderPolygons(features, {
         color: (feature) =>
           this.mappingService.strToHex(feature.properties?.name || ""),
         label: (feature) => feature.properties?.name || "",
         onClick: (feature) => {
-          const clusterId = feature.properties?.clusterId ?? -1
-          if (clusterId !== -1) {
-            this.$router.push({ path: "/clusters/" + clusterId })
-          }
+          const { clusterId } = feature.properties
+          if (clusterId) this.$router.push({ path: "/clusters/" + clusterId })
         },
       })
     },
