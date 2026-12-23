@@ -23,7 +23,9 @@
             :id="tailObj.component"
             :md-label="stepLabel(tailObj.component)"
           >
-            <component :is="tailObj.component" />
+            <md-card>
+              <component :is="tailObj.component" />
+            </md-card>
           </md-step>
         </md-steppers>
       </md-dialog-content>
@@ -135,31 +137,43 @@ export default {
 </script>
 
 <style scoped lang="scss">
-// Cap the dialog at the viewport and scroll only the step content, so the
-// header and the stepper stay visible on long steps such as `Plugins`.
+// Cap the dialog at the viewport. The content below the header scrolls, and
+// the stepper navigation sticks to its top on long steps such as `Plugins`.
 .md-dialog ::v-deep .md-dialog-container {
   max-height: 90vh;
 }
 
 .md-dialog-content {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding-top: 1.5rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 0;
 }
 
 .tail-stepper {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
   width: 940px;
   max-width: 100%;
-  text-align: center;
+  padding-top: 1.5rem;
 
   // Vue Material sets an inline height on the wrapper for its slide animation.
   ::v-deep .md-steppers-wrapper {
     height: auto !important;
-    overflow-y: auto;
+  }
+
+  // The wrapper clips its overflow for the slide animation, so the step card
+  // keeps room for its shadow. The navigation card gets the same inset to
+  // stay as wide as the step card.
+  $shadow-room: 6px;
+
+  ::v-deep .md-steppers-navigation {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: #fff;
+    margin: 0 $shadow-room;
+  }
+
+  ::v-deep .md-stepper {
+    padding: 16px $shadow-room $shadow-room;
   }
 }
 

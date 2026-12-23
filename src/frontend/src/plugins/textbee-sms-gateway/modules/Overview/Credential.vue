@@ -3,8 +3,8 @@
     <form @submit.prevent="submitCredentialForm" :data-vv-scope="formScope">
       <div class="widget-line">
         <widget color="primary" title="TextBee API Credentials">
-          <md-card>
-            <md-card-content>
+          <div class="section">
+            <div>
               <p>
                 Send SMS through Android phones registered on your TextBee
                 account.
@@ -94,21 +94,21 @@
                   </md-field>
                 </div>
               </div>
-            </md-card-content>
+            </div>
             <md-progress-bar md-mode="indeterminate" v-if="loading" />
-            <md-card-actions>
+            <div class="md-layout md-alignment-center-right">
               <md-button class="md-raised md-primary" type="submit">
                 {{ $tc("words.save") }}
               </md-button>
-            </md-card-actions>
-          </md-card>
+            </div>
+          </div>
         </widget>
       </div>
 
       <div class="widget-line">
         <widget color="primary" title="Incoming Messages Webhook">
-          <md-card>
-            <md-card-content>
+          <div class="section">
+            <div>
               <p>
                 To receive SMS in MicroPowerManager, create a webhook
                 subscription for
@@ -120,8 +120,8 @@
                 <label>Webhook URL</label>
                 <md-input :value="incomingMessagesUrl" readonly />
               </md-field>
-            </md-card-content>
-            <md-card-actions md-alignment="left">
+            </div>
+            <div class="md-layout md-alignment-center-left">
               <md-button
                 class="md-primary"
                 @click="copyToClipboard(incomingMessagesUrl)"
@@ -129,15 +129,15 @@
                 <md-icon>content_copy</md-icon>
                 Copy
               </md-button>
-            </md-card-actions>
-          </md-card>
+            </div>
+          </div>
         </widget>
       </div>
 
       <div class="widget-line">
         <widget color="primary" title="Advanced: Routes per mobile network">
-          <md-card>
-            <md-card-content>
+          <div class="section">
+            <div>
               <p>
                 Only needed where SMS between mobile networks are often lost, as
                 in Mozambique. Leave this empty otherwise.
@@ -261,16 +261,16 @@
                   Add route
                 </md-button>
               </template>
-            </md-card-content>
+            </div>
             <template v-if="showRoutes">
               <md-progress-bar md-mode="indeterminate" v-if="loading" />
-              <md-card-actions>
+              <div class="md-layout md-alignment-center-right">
                 <md-button class="md-raised md-primary" type="submit">
                   {{ $tc("words.save") }}
                 </md-button>
-              </md-card-actions>
+              </div>
             </template>
-          </md-card>
+          </div>
         </widget>
       </div>
     </form>
@@ -438,6 +438,10 @@ export default {
 <style lang="scss" scoped>
 .widget-line + .widget-line {
   margin-top: 1rem;
+}
+
+.section {
+  padding: 16px;
 }
 
 .api-key {

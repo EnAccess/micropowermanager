@@ -1,7 +1,11 @@
 <template>
-  <form @submit.prevent="submitCredentialForm" data-vv-scope="Credential-Form">
-    <md-card>
-      <md-card-header>
+  <form
+    class="credential"
+    @submit.prevent="submitCredentialForm"
+    data-vv-scope="Credential-Form"
+  >
+    <div>
+      <div>
         <div class="md-title">EgoSMS Gateway Configuration</div>
         <div class="md-subhead">
           Send SMS through your
@@ -10,8 +14,8 @@
           </a>
           account.
         </div>
-      </md-card-header>
-      <md-card-content>
+      </div>
+      <div>
         <md-field
           :class="{ 'md-invalid': errors.has('Credential-Form.username') }"
         >
@@ -58,14 +62,14 @@
             {{ errors.first("Credential-Form.senderId") }}
           </span>
         </md-field>
-      </md-card-content>
+      </div>
       <md-progress-bar md-mode="indeterminate" v-if="loading" />
-      <md-card-actions>
+      <div class="md-layout md-alignment-center-right">
         <md-button class="md-raised md-primary" type="submit">
           {{ $tc("words.save") }}
         </md-button>
-      </md-card-actions>
-    </md-card>
+      </div>
+    </div>
   </form>
 </template>
 
@@ -108,3 +112,9 @@ export default {
 </script>
 
 <style lang="scss" scoped></style>
+
+<style scoped lang="scss">
+.credential {
+  padding: 16px;
+}
+</style>

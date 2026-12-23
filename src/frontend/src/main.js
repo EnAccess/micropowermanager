@@ -18,8 +18,8 @@ import {
   userHasPermissions,
 } from "@/Helpers/PermissionGuard.js"
 import AgentTransactionDetail from "@/modules/Agent/AgentTransactionDetail.vue"
-import Settings from "@/modules/Settings/Configuration/MainSettings.vue"
 import PluginsTailStep from "@/modules/Settings/Configuration/PluginsTailStep.vue"
+import SettingsTailStep from "@/modules/Settings/Configuration/SettingsTailStep.vue"
 import AirtelTransactionDetail from "@/modules/Transactions/AirtelTransactionDetail.vue"
 import FlutterwaveTransactionDetail from "@/modules/Transactions/FlutterwaveTransactionDetail.vue"
 import MesombTransactionDetail from "@/modules/Transactions/MesombTransactionDetail.vue"
@@ -60,7 +60,6 @@ import TextbeeSmsGateway from "@/plugins/textbee-sms-gateway/modules/Overview/Cr
 import Viber from "@/plugins/viber-messaging/modules/Overview/Credential.vue"
 import VodacomMzPaymentProvider from "@/plugins/vodacom-mz-payment-provider/modules/Overview/Credential.vue"
 import WaveMoney from "@/plugins/wave-money-payment-provider/modules/Overview/Credential.vue"
-import WaveComTransaction from "@/plugins/wavecom-payment-provider/modules/Component.vue"
 import { attachAuthStore } from "@/repositories/Client/AxiosClient.js"
 import Snackbar from "@/shared/Snackbar.vue"
 
@@ -78,14 +77,13 @@ Vue.component("SmsTransactionDetail", SmsTransactionDetail)
 Vue.component("SwiftaTransactionDetail", SwiftaTransactionDetail)
 Vue.component("ThirdPartyTransactionDetail", ThirdPartyTransactionDetail)
 Vue.component("VodacomMzTransactionDetail", VodacomMzTransactionDetail)
-Vue.component("WaveComTransaction", WaveComTransaction)
 Vue.component("WaveComTransactionDetail", WaveComTransactionDetail)
 Vue.component("WaveMoneyTransactionDetail", WaveMoneyTransactionDetail)
 
 // Registration tail components. The registration tail keys each step on the
 // plugin's slug (MpmPlugin value), so these must be registered under that exact
 // slug. A plugin without a registration step simply has no entry here.
-Vue.component("Settings", Settings)
+Vue.component("Settings", SettingsTailStep)
 Vue.component("Plugins", PluginsTailStep)
 Vue.component("africas_talking", AfricasTalking)
 Vue.component("airtel_payment_provider", AirtelPaymentProvider)

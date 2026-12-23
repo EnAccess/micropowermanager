@@ -1,19 +1,18 @@
 <template>
-  <div>
+  <div class="credential">
     <form
       @submit.prevent="submitCredentialForm"
       data-vv-scope="Credential-Form"
-      class="Credential-Form"
     >
-      <md-card>
-        <md-card-header>
+      <div>
+        <div>
           <div class="md-subhead">
             Sell electricity tokens for your Calin prepaid meters. When a
             customer pays, a kWh token is created automatically. You'll need the
             User ID and API key from Calin.
           </div>
-        </md-card-header>
-        <md-card-content>
+        </div>
+        <div>
           <md-field
             :class="{
               'md-invalid': errors.has('Credential-Form.userId'),
@@ -103,9 +102,9 @@
             </span>
             <span v-if="checkStatus === 'error'">{{ checkStatusMessage }}</span>
           </div>
-        </md-card-content>
+        </div>
         <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <md-card-actions>
+        <div class="md-layout md-alignment-center-right">
           <md-button
             class="md-raised md-accent"
             type="button"
@@ -121,8 +120,8 @@
           >
             {{ $tc("words.save") }}
           </md-button>
-        </md-card-actions>
-      </md-card>
+        </div>
+      </div>
     </form>
   </div>
 </template>
@@ -190,6 +189,10 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.credential {
+  padding: 16px;
+}
+
 .md-field.md-has-password ::v-deep .md-toggle-password {
   right: 32px;
 }

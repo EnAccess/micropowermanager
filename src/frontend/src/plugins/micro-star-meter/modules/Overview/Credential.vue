@@ -1,12 +1,12 @@
 <template>
-  <div class="md-layout md-gutter">
+  <div class="credential md-layout md-gutter">
     <form
       @submit.prevent="submitCredentialForm"
       data-vv-scope="Credential-Form"
-      class="Credential-Form md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
+      class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
     >
-      <md-card>
-        <md-card-content style="min-height: 80%">
+      <div>
+        <div style="min-height: 80%">
           <div class="md-layout-item md-size-100">
             <div
               class="md-layout-item md-small-size-100 md-xsmall-size-100 md-medium-size-100 md-size-100"
@@ -56,19 +56,19 @@
               </div>
             </div>
           </div>
-        </md-card-content>
+        </div>
         <md-progress-bar md-mode="indeterminate" v-if="loading" />
-        <md-card-actions>
+        <div class="md-layout md-alignment-center-right">
           <md-button class="md-raised md-primary" type="submit">Save</md-button>
-        </md-card-actions>
-      </md-card>
+        </div>
+      </div>
     </form>
 
     <div
       class="md-layout-item md-xlarge-size-50 md-large-size-50 md-medium-size-50 md-small-size-100"
     >
-      <md-card>
-        <md-card-content>
+      <div>
+        <div>
           <div class="md-layout md-gutter">
             <div class="md-layout-item md-size-100">
               <span>Please upload your certificate file.</span>
@@ -87,8 +87,8 @@
               </div>
             </div>
           </div>
-        </md-card-content>
-        <md-card-actions>
+        </div>
+        <div class="md-layout md-alignment-center-right">
           <md-button
             role="button"
             class="md-raised"
@@ -106,9 +106,9 @@
           >
             Upload File
           </md-button>
-        </md-card-actions>
+        </div>
         <md-progress-bar md-mode="indeterminate" v-if="certLoading" />
-      </md-card>
+      </div>
     </div>
   </div>
 </template>
@@ -219,12 +219,8 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.md-card {
-  height: 100% !important;
-}
-
-.Credential-Form {
-  height: 100% !important;
+.credential {
+  padding: 16px;
 }
 
 .cert-p {

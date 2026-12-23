@@ -2,7 +2,9 @@
   <div class="overview-line">
     <div class="md-layout md-gutter">
       <div class="md-layout-item md-size-100">
-        <credential />
+        <widget color="primary" title="EgoSMS Gateway Overview">
+          <credential />
+        </widget>
       </div>
     </div>
   </div>
@@ -11,9 +13,11 @@
 <script>
 import Credential from "./Credential.vue"
 
+import Widget from "@/shared/Widget.vue"
+
 export default {
   name: "Overview",
-  components: { Credential },
+  components: { Credential, Widget },
 }
 </script>
 
