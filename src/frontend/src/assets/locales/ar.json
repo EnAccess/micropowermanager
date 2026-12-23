@@ -193,6 +193,7 @@
     "clusterHasNoGeoData": "لا توجد بيانات جغرافية للمجموعة",
     "clusterManager": "مدير المجموعة",
     "clusterMap": "خريطة المجموعات",
+    "clusterName": "اسم المجموعة",
     "clusterUpdated": "تم تحديث المجموعة بنجاح",
     "clustersDashboard": "لوحة تحكم المجموعات",
     "collectedSinceLastVisit": "المحصل منذ آخر زيارة",

@@ -193,6 +193,7 @@
     "clusterHasNoGeoData": "Cluster has no geo data",
     "clusterManager": "Cluster manager",
     "clusterMap": "Cluster Map",
+    "clusterName": "Cluster name",
     "clusterUpdated": "Cluster updated successfully",
     "clustersDashboard": "Clusters Dashboard",
     "collectedSinceLastVisit": "Collected Since Last Visit",

@@ -193,6 +193,7 @@
     "clusterHasNoGeoData": "Le cluster n'a pas de données géographiques",
     "clusterManager": "Responsable du cluster",
     "clusterMap": "Carte des regroupements de mini-réseaux",
+    "clusterName": "Nom du cluster",
     "clusterUpdated": "Cluster mis à jour avec succès",
     "clustersDashboard": "Clusters Dashboard",
     "collectedSinceLastVisit": "Collecté depuis la dernière visite",

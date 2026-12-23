@@ -18,15 +18,19 @@
         </section>
 
         <section>
-          <md-field :class="{ 'md-invalid': errors.has($tc('words.name')) }">
-            <label for="clusterName">{{ $tc("words.name") }}</label>
+          <md-field
+            :class="{ 'md-invalid': errors.has($tc('phrases.clusterName')) }"
+          >
+            <label for="clusterName">{{ $tc("phrases.clusterName") }}</label>
             <md-input
               id="clusterName"
               v-model="name"
-              :name="$tc('words.name')"
+              :name="$tc('phrases.clusterName')"
               v-validate="'required|min:3'"
             />
-            <span class="md-error">{{ errors.first($tc("words.name")) }}</span>
+            <span class="md-error">
+              {{ errors.first($tc("phrases.clusterName")) }}
+            </span>
           </md-field>
           <md-button
             v-if="placeName && !name"

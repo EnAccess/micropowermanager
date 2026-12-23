@@ -193,6 +193,7 @@
     "clusterHasNoGeoData": "အစုအဖွဲ့တွင် ပထဝီဝင်ဒေတာ မရှိပါ။",
     "clusterManager": "အစုအဖွဲ့ မန်နေဂျာ",
     "clusterMap": "အစုအဖဲFေြမပံု",
+    "clusterName": "အစုအဖွဲ့ အမည်",
     "clusterUpdated": "Cluster ကိုအောင်မြင်စွာ အပ်ဒိတ်လုပ်ပြီးပါပြီ။",
     "clustersDashboard": "Clusters Dashboard",
     "collectedSinceLastVisit": "Collected Since Last Visit",
