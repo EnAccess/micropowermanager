@@ -6,7 +6,8 @@
 import { mapComponent } from "@/mixins/mapComponent.js"
 import { notify } from "@/mixins/notify.js"
 import { ICONS, MARKER_TYPE, markerTooltip } from "@/services/MappingService.js"
-import { EventBus } from "@/shared/eventbus.js"
+
+const BOUNDARY_COLOR = "#28aae1"
 
 export default {
   name: "ClusterMap",
@@ -18,50 +19,59 @@ export default {
     },
   },
   mounted() {
-    if (this.polygon || this.edit || this.remove) {
-      this.engine.enableDraw({ polygon: this.polygon, trash: this.remove })
-    }
-    // this.$emit on draw.create throws for reasons tied to the draw lifecycle,
-    // so the created polygon is published over the EventBus instead.
-    this.engine.onDraw("create", (features) =>
-      EventBus.$emit("customDrawnSet", this.featureToGeoDataItem(features[0])),
+    if (!this.edit) return
+    this.engine.enableDraw({ trash: this.remove })
+    this.engine.onDraw("create", ({ features: [outline] }) =>
+      this.$emit("outlineDrawn", outline.geometry),
     )
-    this.engine.onDraw("update", (features) =>
-      this.$emit("customDrawnEdited", [this.featureToGeoDataItem(features[0])]),
+    this.engine.onDraw("update", ({ features: [outline] }) =>
+      this.$emit("outlineEdited", outline.geometry),
     )
-    this.engine.onDraw("delete", (features) =>
-      this.$emit("customDrawnDeleted", features),
+    this.engine.onDraw("delete", () => this.$emit("outlineDeleted"))
+    this.engine.onDraw("render", () =>
+      this.$emit("drawChanged", {
+        mode: this.engine.draw.getMode(),
+        cornerCount: this.engine.drawnCornerCount(),
+      }),
     )
   },
   methods: {
-    // Convert a drawn/edited GeoJSON Polygon feature into the "manual" geoData
-    // item the cluster forms consume. GeoJSON coordinates are [lng, lat].
-    featureToGeoDataItem(feature) {
-      const ring = feature.geometry.coordinates[0] || []
-      const { sumLat, sumLon } = ring.reduce(
-        (acc, [lng, lat]) => {
-          acc.sumLat += lat
-          acc.sumLon += lng
-          return acc
-        },
-        { sumLat: 0, sumLon: 0 },
-      )
-      const count = ring.length || 1
-      return this.mappingService.manualDrawingLocationConvert({
-        type: "manual",
-        geojson: { type: "Polygon", coordinates: feature.geometry.coordinates },
-        display_name: "",
-        selected: false,
-        draw_type: "draw",
-        lat: sumLat / count,
-        lon: sumLon / count,
-      })
-    },
     drawCluster() {
-      this.drawClusterFeatures({ editable: this.edit })
+      if (this.edit) {
+        const { geometry } = this.mappingService.geoData[0]
+        this.showBoundary(geometry)
+        this.openOutline(geometry, { isBoundary: true })
+      } else {
+        this.drawClusterFeatures()
+      }
     },
-    getDrawnPolygonGeometry() {
-      return this.engine.getDrawnPolygonGeometry()
+    showBoundary(geometry) {
+      this.engine.renderPolygons(
+        geometry ? [{ type: "Feature", properties: {}, geometry }] : [],
+        {
+          color: () => BOUNDARY_COLOR,
+          label: () => "",
+          onClick: () => this.$emit("boundaryClicked"),
+        },
+      )
+    },
+    showArea(bbox) {
+      this.engine.showArea(bbox)
+    },
+    openOutline(geometry, options) {
+      this.engine.openOutline(geometry, options)
+    },
+    closeOutline() {
+      this.engine.closeOutline()
+    },
+    getOutline() {
+      return this.engine.getOutline()
+    },
+    startDrawing() {
+      this.engine.startDrawing()
+    },
+    finishDrawing() {
+      this.engine.finishDrawing()
     },
     setMiniGridMarkers() {
       this.mappingService.markingInfos

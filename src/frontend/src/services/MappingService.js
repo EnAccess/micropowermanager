@@ -4,7 +4,6 @@ import miniGridIcon from "@/assets/icons/miniGrid.png"
 import miniGridIcon2 from "@/assets/icons/miniGrid2.png"
 import shsIcon from "@/assets/icons/shs.png"
 import villageMarkerIcon from "@/assets/icons/village.png"
-import { ErrorHandler } from "@/Helpers/ErrorHandler.js"
 import MappingRepository from "@/repositories/MappingRepository.js"
 
 // Country bounding boxes, looked up at most once per page load: Nominatim asks
@@ -54,96 +53,14 @@ export class MappingService {
     this.constantMarkerUrl = null
     this.markerUrl = null
     this.markingInfos = []
-    this.locations = []
-    this.geoDataItems = []
-    this.editableLayers = null
-    this.markingInfo = {
-      id: 0,
-      name: "",
-      lat: 0,
-      lon: 0,
-      markerType: null,
-      deviceType: null,
-      iconUrl: null,
-    }
     this.geoData = []
-    this.searchedOrDrawnItems = []
   }
 
-  async getSearchResult(name, filteredTypes) {
-    try {
-      const { data, error, status } = await this.repository.get(name)
-      if (status !== 200) return new ErrorHandler(error, "http", status)
-
-      const normalizedFeatures = (data.features || [])
-        .map((f) => this.normalizeFeatureGeometry(f))
-        .filter(Boolean)
-
-      const filteredFeatures = this.filterGeoJSONFeatures(
-        normalizedFeatures,
-        filteredTypes,
-      )
-
-      // Store for list display
-      this.searchedOrDrawnItems = filteredFeatures.map((feature) => ({
-        feature: feature,
-        display_name:
-          feature.properties?.display_name || feature.properties?.name || "",
-        searched: true,
-      }))
-
-      return this.searchedOrDrawnItems
-    } catch (e) {
-      const errorMessage = e.response.data.data.message
-      return new ErrorHandler(errorMessage, "http")
-    }
-  }
-
-  filterGeoJSONFeatures(features, filteredTypes) {
-    if (Object.keys(filteredTypes).length === 0) {
-      return features
-    }
-
-    return features.filter((feature) => {
-      const geoType = feature.geometry?.type?.toLowerCase()
-      return geoType && geoType in filteredTypes
-    })
-  }
-
-  /**
-   * Converts non-polygon geometries (Point, LineString) into a Polygon
-   * derived from the feature's bounding box. This ensures downstream code
-   * that expects a polygon geometry always receives one.
-   */
-  normalizeFeatureGeometry(feature) {
-    const polygonTypes = ["Polygon", "MultiPolygon"]
-    if (polygonTypes.includes(feature.geometry?.type)) {
-      return feature
-    }
-
-    // Fall back to bbox → bounding rectangle polygon
-    const bbox = feature.bbox
-    if (!bbox || bbox.length < 4) {
-      console.warn("Feature has no usable geometry or bbox, skipping:", feature)
-      return null
-    }
-
-    const [minLon, minLat, maxLon, maxLat] = bbox
-    return {
-      ...feature,
-      geometry: {
-        type: "Polygon",
-        coordinates: [
-          [
-            [minLon, minLat],
-            [maxLon, minLat],
-            [maxLon, maxLat],
-            [minLon, maxLat],
-            [minLon, minLat],
-          ],
-        ],
-      },
-    }
+  // Places matching `name`, as GeoJSON Features with a `bbox`. Their geometry is
+  // the outline where OpenStreetMap has one, otherwise a point or line.
+  async getSearchResult(name) {
+    const { data } = await this.repository.get(name)
+    return data.features
   }
 
   strToHex(str) {
@@ -158,50 +75,6 @@ export class MappingService {
       colour += ("00" + value.toString(16)).substr(-2)
     }
     return colour
-  }
-
-  focusLocation(geo) {
-    let tmp = []
-    tmp.push(geo)
-    return tmp
-  }
-
-  manualDrawingLocationConvert(geoDataItem) {
-    const locations = []
-    for (const coordinates of geoDataItem.geojson.coordinates) {
-      for (const coordinate of coordinates) {
-        const { lat, lng } = coordinate
-        if (lat === undefined && lng === undefined) {
-          locations.push(coordinate)
-        } else {
-          locations.push([lat, lng])
-        }
-      }
-    }
-    geoDataItem.geojson.coordinates[0] = [...locations]
-
-    return geoDataItem
-  }
-
-  createMarkingInformation(
-    id,
-    name,
-    serialNumber,
-    lat,
-    lon,
-    deviceType = null,
-    iconUrl = null,
-  ) {
-    this.markingInfo = {
-      id: id,
-      serialNumber: serialNumber,
-      name: name,
-      lat: lat,
-      lon: lon,
-      deviceType: deviceType,
-      iconUrl: iconUrl,
-    }
-    return this.markingInfo
   }
 
   setMarkingInfos(markingInfos) {
@@ -263,10 +136,6 @@ export class MappingService {
 
   setMarkerUrl(markerUrl) {
     this.markerUrl = markerUrl
-  }
-
-  getGeoData() {
-    return this.geoData
   }
 
   // Bounding box ([[west, south], [east, north]]) of `country`, or null when it

@@ -8,7 +8,6 @@
         <div class="content">
           <slot />
         </div>
-        <footer-bar />
       </div>
     </div>
 
@@ -51,8 +50,6 @@
 import Vue from "vue"
 import { mapGetters } from "vuex"
 
-import FooterBar from "../layouts/FooterBar.vue"
-
 import MobileTopNavbar from "./MobileTopNavbar.vue"
 import TopNavbar from "./TopNavbar.vue"
 
@@ -64,7 +61,6 @@ export default {
   name: "default",
   components: {
     TopNavbar,
-    FooterBar,
     SideBar,
     MobileTopNavbar,
     TailWizard,

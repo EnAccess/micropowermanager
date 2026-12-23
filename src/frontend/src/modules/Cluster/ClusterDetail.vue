@@ -12,7 +12,7 @@
             <md-button md-menu-trigger>
               <md-icon>keyboard_arrow_down</md-icon>
               {{ $tc("words.cluster") }}:
-              {{ clusterData.name }}
+              {{ cluster.name }}
             </md-button>
             <md-menu-content>
               <md-menu-item @click="goToAllClusters">
@@ -137,7 +137,9 @@ export default {
   },
   data() {
     return {
+      // Dashboard figures from the cache; the name and outline are in `cluster`.
       clusterData: {},
+      cluster: {},
       mappingService: new MappingService(),
       editMappingService: new MappingService(),
       clusterService: new ClusterService(),
@@ -145,14 +147,6 @@ export default {
       loading: false,
       editDialogActive: false,
       editName: "",
-      boxData: {
-        revenue: {
-          period: "-",
-          total: "-",
-        },
-        people: "-",
-        meters: "-",
-      },
       revenue: [],
     }
   },
@@ -171,17 +165,21 @@ export default {
     },
   },
   methods: {
-    loadClusterData(id) {
+    async loadClusterData(id) {
       this.clusterId = id
+      this.cluster = {}
       this.$store.dispatch("clusterDashboard/get", id)
       this.clusterData = this.$store.getters["clusterDashboard/getClusterData"]
-      const clusterModel = this.clusterData.clusterData
-      this.boxData["mini_grids"] =
-        clusterModel && clusterModel.mini_grids
-          ? clusterModel.mini_grids.length
-          : 0
       this.revenue = this.clusterData.citiesRevenue
-      this.setClusterMapData()
+      try {
+        const cluster = await this.clusterService.getClusterGeoLocation(id)
+        // The user may have switched to another cluster while this one loaded.
+        if (id !== this.clusterId) return
+        this.cluster = Object.freeze(cluster)
+        this.setClusterMapData()
+      } catch (e) {
+        this.alertNotify("error", e.message)
+      }
     },
     setCluster(clusterId) {
       this.$router.replace("/clusters/" + clusterId)
@@ -191,9 +189,7 @@ export default {
     },
     setClusterMapData() {
       const markingInfos = []
-      const cluster = this.clusterData.clusterData || this.clusterData
-
-      this.mappingService.setClusterGeoData(cluster)
+      this.mappingService.setClusterGeoData(this.cluster)
 
       const miniGridsOfCluster = this.clusterData.clusterData?.mini_grids || []
       miniGridsOfCluster.map((miniGrid) => {
@@ -208,7 +204,7 @@ export default {
           id: miniGrid.id,
           name: miniGrid.name,
           siteName: miniGrid.name,
-          clusterName: cluster.name || "",
+          clusterName: this.cluster.name,
           serialNumber: null,
           lat: lat,
           lon: lon,
@@ -218,6 +214,7 @@ export default {
       })
       this.mappingService.setMarkingInfos(markingInfos)
       this.$refs.clusterMapRef.drawCluster()
+      this.$refs.clusterMapRef.removeExistingMarkers()
       this.$refs.clusterMapRef.setMiniGridMarkers()
     },
     async updateCacheData() {
@@ -260,21 +257,12 @@ export default {
         }
       })
     },
-    addRevenue(data) {
-      this.boxData["revenue"] = {
-        total: data["sum"],
-        period: data["period"],
-      }
-    },
-    addConnections(data) {
-      this.boxData["people"] = data
-      this.boxData["meters"] = data
-    },
     async openEditDialog() {
-      this.editName = this.clusterData.name || ""
+      this.editName = this.cluster.name
       this.editDialogActive = true
-      const cluster = this.clusterData.clusterData || this.clusterData
-      const clusterFeature = this.editMappingService.setClusterGeoData(cluster)
+      const clusterFeature = this.editMappingService.setClusterGeoData(
+        this.cluster,
+      )
       await this.$nextTick()
       const editMap = this.$refs.clusterEditMapRef
       if (!editMap) return
@@ -292,7 +280,7 @@ export default {
         const clusterData = {
           name: this.editName.trim(),
         }
-        const geometry = this.$refs.clusterEditMapRef?.getDrawnPolygonGeometry()
+        const geometry = this.$refs.clusterEditMapRef?.getOutline()
         if (geometry) {
           clusterData.geo_json = {
             type: "Feature",
@@ -305,15 +293,6 @@ export default {
         this.alertNotify("success", this.$tc("phrases.clusterUpdated"))
         await this.$store.dispatch("clusterDashboard/list")
         this.loadClusterData(this.clusterId)
-        if (clusterData.geo_json) {
-          // The dashboard store is cache-backed and may still hold the old
-          // polygon — redraw the page map from the just-saved geometry.
-          this.mappingService.setClusterGeoData({
-            geo_json: clusterData.geo_json,
-            name: clusterData.name,
-          })
-          this.$refs.clusterMapRef.drawCluster()
-        }
       } catch (e) {
         this.alertNotify("error", e.message || this.$tc("phrases.updateFailed"))
       }
@@ -323,7 +302,7 @@ export default {
         type: "question",
         title: this.$tc("phrases.deleteCluster"),
         text: this.$tc("phrases.deleteClusterNotify", 0, {
-          name: this.clusterData.name,
+          name: this.cluster.name,
         }),
         width: "35%",
         confirmButtonText: this.$tc("words.confirm"),
