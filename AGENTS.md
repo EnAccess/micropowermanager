@@ -104,13 +104,44 @@ Apply the following guidelines to all code:
 
 Apply the following to all code:
 
-- Do not write organizational comments that summarize the code.
-  Comments should only be written in order to explain "why" the code is written in some way in the case there is a reason that is tricky / non-obvious.
-  Comments should not refrence old behaviour (previously existing behaviour) not present in the code, always ensure the reference if necessary is on existing code behaviour.
 - Use full words for variable names (no abbreviations like "q" for "queue").
 - Explicit is better than implicit.
 - Encourage a low level of code nesting.
   Return early, use appropriate data structures instead.
+
+### Comments
+
+Doc strings (for example PHPDoc) and inline comments follow different rules.
+
+**Doc strings** document an interface for its callers and for tools such as type checkers and API doc generators.
+They say **what** something does and what callers need to know to use it, and can be verbose where it makes sense.
+They do not say **how** it does it: implementation details and technical complexity stay hidden behind the interface.
+
+**Inline comments** should be used extremely sparingly: almost all code should have none.
+If your code seems to need a comment, treat that as a sign that it is not well structured.
+Refactor it until the logical flow is clear from the code alone, for example with better names, smaller functions or early returns.
+
+The only reason left for an inline comment is a **why** that code cannot express: an external API quirk, a hidden constraint or a surprising ordering.
+
+- **Do not say what the code does.**
+- **Do not say what the code does not do.**
+  "X rather than Y" and "X without Y" usually defend your choice to the reviewer.
+
+| Inline comment                                                          | Verdict                                                  |
+| ----------------------------------------------------------------------- | -------------------------------------------------------- |
+| `// Loop over the meters and save them.`                                | Delete: says what the code does.                         |
+| `// Compute the bounding box without pulling in a geometry library.`    | Delete: what the code does, plus a rejected alternative. |
+| `// Center and zoom are no longer stored.`                              | Delete: old behaviour.                                   |
+| `// A key rather than a message so the text follows a language switch.` | Rewrite: `// The text must follow a language switch.`    |
+| `// SMPP requires international numbers without the leading plus sign.` | Keep: an external constraint that explains the code.     |
+
+**Both comment types** are written for someone who sees only the current code: not the diff, the previous version, the task or the alternatives you considered.
+Do not mention old behaviour.
+What changed, and why, belongs in the PR description.
+
+Before finishing, reread every doc string and inline comment you added or changed in the diff.
+Rewrite or delete any that only make sense to someone who knows the old code or this task.
+Delete any inline comment that does not give a non-obvious reason.
 
 ### Backend guidelines
 
